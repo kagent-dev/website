@@ -16,6 +16,8 @@ You must set exactly one of these fields on a binding. An `mcp` binding can refe
 
 An `mcp` binding references an MCP server. The optional `tools` list limits which of that server's tools the agent gets. On the kagent and Codex harnesses, a list narrows the binding to the tools that you name. To give the agent every tool that the server offers, omit the list or leave it empty.
 
+{{< version exclude-if="1.0.x,0.x" >}}When a successful MCP tool result includes renderable image content, the kagent UI chat shows the images inline with the tool result. PNG, JPEG, GIF, and WebP images render in chat. Other image types, failed tool results, and oversized image payloads stay in the text result.{{< /version >}}
+
 ```yaml
 tools:
   - mcp:
