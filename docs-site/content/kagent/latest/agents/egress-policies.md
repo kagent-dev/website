@@ -15,7 +15,7 @@ A policy can also have the gateway add a credential to each request, either a va
 
 Create the resource that you want to grant access to. The examples on this page use the `kagent` namespace.
 * **Agent**: [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have the `my-first-agent` Agent. Use commands in the "Agent" tabs in the following steps.
-* **Standalone sandbox**: Create the `scratch` SandboxTemplate, as described in [Create a SandboxTemplate]({{< link path="about/substrate-runtime/standalone-sandboxes#create-a-sandboxtemplate" >}}). Use commands in the "Standalone sandbox" tabs in the following steps.
+* **Standalone sandbox**: Create a SandboxTemplate named `python`, as described in [Create a SandboxTemplate]({{< link path="sandboxes/templates#create-a-sandboxtemplate" >}}). Use commands in the "Standalone sandbox" tabs in the following steps.
 
 ## Grant access to a destination
 
@@ -39,7 +39,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    {{% tab name="Standalone sandbox" %}}
    Create a Sandbox from the template, and run the check in it. The check uses `bash`, so the tools image of the template must include `bash`.
    ```bash
-   export SANDBOX_ID=$(kagent sandbox create scratch --request-id egress-check -o json | jq -r '.id')
+   export SANDBOX_ID=$(kagent sandbox create python --request-id egress-check -o json | jq -r '.id')
    kagent sandbox exec $SANDBOX_ID -- bash -c 'exec 3<>/dev/tcp/registry.npmjs.org/443 && echo reachable || echo blocked'
    ```
 
@@ -93,7 +93,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    {{% tab name="Standalone sandbox" %}}
    Every Sandbox that is created from the template receives the grant.
    ```bash
-   kubectl patch sandboxtemplate scratch -n kagent --type merge \
+   kubectl patch sandboxtemplate python -n kagent --type merge \
      -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"}]}}'
    ```
    {{% /tab %}}
@@ -109,7 +109,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    {{% /tab %}}
    {{% tab name="Standalone sandbox" %}}
    ```bash
-   kubectl get sandboxtemplate scratch -n kagent \
+   kubectl get sandboxtemplate python -n kagent \
      -o jsonpath='{range .status.conditions[?(@.type=="EgressPoliciesApplied")]}{.status} {.reason} {.message}{end}'
    ```
    {{% /tab %}}
@@ -151,17 +151,19 @@ Create an EgressPolicy that lists the destinations that you want to grant access
 
    The update is asynchronous, so if the result still says `blocked`, wait a few seconds and send the request again.
 
-The grant reaches existing workloads as well as new ones. kagent updates the policy of every running and suspended Actor without restarting it. For an Agent, this update covers every {{< gloss "Session" >}}Session{{< /gloss >}}. For a SandboxTemplate, the update covers every Sandbox that was created from the template. The update is asynchronous, so a request that is sent immediately after the change might still use the previous policy.
+The grant reaches existing workloads as well as new ones. kagent updates the policy of every running and suspended Actor without restarting it. For an Agent, this update covers every {{< gloss "Session" >}}Session{{< /gloss >}}. For a SandboxTemplate, the update covers every Sandbox that was created from the template. The update is asynchronous, so a request that is sent immediately after the change might still use the previous policy. A grant is not part of a snapshot. If you revoke a grant while a Session or Sandbox is suspended, the grant stays revoked when the Session or Sandbox resumes.
 
 ## Inject a credential
 
 The gateway can add a credential to each request for an origin. The agent sends the header with a placeholder value, and the gateway replaces this value as the request passes through. The credential is not stored in the agent's revision and never reaches the sandbox. The following steps inject a value from a Kubernetes Secret. To inject a token that identifies the calling agent, see [Inject the Actor's token](#inject-the-actors-token).
 
-1. Create the Secret in the namespace of the EgressPolicy. To rotate the credential later, update the Secret. The gateway reads the value from the Secret, so the agent's revision does not change.
+1. Create the Secret in the namespace of the EgressPolicy. To rotate the credential later, update the Secret. The gateway reads the value from the Secret, so the agent's revision does not change. The gateway caches a credential for up to five minutes, so requests can carry the previous value until the cache refreshes. You do not need to restart the agent or the sandbox.
    ```bash
    kubectl create secret generic ticket-auth -n kagent \
      --from-literal=token=<your-api-token>
    ```
+
+   Deleting the Secret revokes the whole grant, not only the credential. The policy becomes invalid, the `EgressPoliciesApplied` condition reports `InvalidEgressPolicy`, and requests to the destination fail. Recreating the Secret restores the grant. If the new Secret holds a different value, the gateway can keep injecting the previous value until its credential cache refreshes.
 
 2. Create an EgressPolicy with an `authentication` block for the destination.
    ```yaml
@@ -202,7 +204,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    {{% /tab %}}
    {{% tab name="Standalone sandbox" %}}
    ```bash
-   kubectl patch sandboxtemplate scratch -n kagent --type merge \
+   kubectl patch sandboxtemplate python -n kagent --type merge \
      -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
    ```
    {{% /tab %}}
@@ -257,7 +259,7 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
    {{% /tab %}}
    {{% tab name="Standalone sandbox" %}}
    ```bash
-   kubectl patch sandboxtemplate scratch -n kagent --type merge \
+   kubectl patch sandboxtemplate python -n kagent --type merge \
      -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
    ```
    {{% /tab %}}
@@ -291,7 +293,9 @@ A grant conflict happens in the following cases:
 - A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
 - The compiled policy would exceed 256 rules.
 
-In a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="about/substrate-runtime/networking-and-egress#diagnose-a-denied-request" >}}).
+The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
+
+In a Session or a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`, and BusyBox `wget` reports `bad address`. A plain HTTP request that still reaches the gateway, such as one sent to an IP address, is refused with `403 Forbidden`. An HTTPS request to an IP address fails during the TLS handshake. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="about/substrate-runtime/networking-and-egress#diagnose-a-denied-request" >}}).
 
 A destination that redirects to another origin needs a grant for that origin as well. For example, a package registry often serves downloads from a separate host, so an install fails at that host until the policy grants it too.
 
@@ -300,6 +304,8 @@ A destination that redirects to another origin needs a grant for that origin as 
 An origin can have only one value for each scheme, host, and port. The scheme must be `http` or `https`. When the port is omitted, kagent uses `443` for `https` and `80` for `http`. The API server rejects an origin that contains a path, a query, a fragment, user information, or an IP address.
 
 A wildcard can replace the leftmost label of the hostname. For example, `https://*.example.com` matches `api.example.com`, but it matches neither `example.com` nor `a.b.example.com`. The API server rejects `*` and `https://*.com`.
+
+A wildcard origin cannot take a credential, because the API server rejects an `authentication` block on a wildcard origin. When a wildcard and an exact origin with a credential both match a request, the exact origin's credential wins, and the gateway injects it. The credential applies only to that scheme, host, and port. A request to another host that the wildcard matches, or to the same host on another port, arrives with its placeholder unchanged.
 
 The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations. The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
 
@@ -314,6 +320,16 @@ The API server rejects an `egressPolicyRefs` list that selects more than 16 poli
 
 You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, or **Actor JWT**. You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="ui/launch-ui" >}}).
 
+Select a policy in the list to open its details page. The page lists each destination with its header, prefix, and credential. The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
+
+The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why. A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
+
+If someone saves the policy after you open it, the form shows **Your copy is out of date** and asks you to reload. Reloading discards your unsaved changes, so make them again after the reload.
+
+When you delete a policy that Agents or SandboxTemplates still select, the confirmation dialog states how many of them you can see. Those resources lose access to the policy's destinations immediately, and the deletion cannot be undone.
+
+When you create or edit an Agent, the **Egress policies** field lists the policies in the Agent's namespace, because an Agent cannot select a policy from another namespace. The **Details** section of a conversation with the Agent lists the selected policies under **Egress policies**, and each one links to its policy page.
+
 For who can reach this path, see [Access control](#access-control).
 
 ## Access control
@@ -321,6 +337,10 @@ For who can reach this path, see [Access control](#access-control).
 An EgressPolicy is namespace-scoped, and kagent does not check who may select it. A user who can create or edit an Agent or a SandboxTemplate in a namespace can select every EgressPolicy in that namespace and use its credentials. Treat the namespace as the boundary for sharing policies and the Secrets that they reference. To give each team a namespace of its own, see [Run agents in multiple namespaces]({{< link path="operations/multiple-namespaces" >}}).{{% upstream %}} For more information about how Kubernetes role-based access control (RBAC) governs who can write these resources, see [The Kubernetes plane]({{< link path="about/substrate-runtime/identity#the-kubernetes-plane" >}}).{{% /upstream %}}
 
 To control who can grant access, give the permission to create and edit EgressPolicy resources only to administrators. The kagent controller also writes EgressPolicy resources, with its own service account, for the **Policies** page of the kagent UI and the `EgressPolicyService` API.{{% upstream %}} By default, kagent does not authenticate that path, so any caller that reaches the kagent API can create, edit, or delete a policy regardless of their Kubernetes permissions. For more information, see [Resources that the API writes]({{< link path="about/substrate-runtime/identity#resources-that-the-api-writes" >}}).{{% /upstream %}}
+
+{{% downstream %}}
+To control who can read and change EgressPolicy resources through the **Policies** page and the `EgressPolicyService` API, grant the `kagent:egress-policies` resource in an EnterpriseKagentRBACPolicy resource. The `view` level lists and reads EgressPolicy resources, and the `manage` level creates, updates, and deletes them. Both levels accept the `namespace` and `name` constraints. For more information, see [Restrict access to specific resources]({{< link path="security/policies#restrict-access-to-specific-resources" >}}).
+{{% /downstream %}}
 
 The gateway keeps a credential out of the sandbox, but it cannot stop an allowed destination from returning the credential in a response. Grant a credential only to a destination that you trust with it.
 
@@ -336,7 +356,7 @@ The gateway keeps a credential out of the sandbox, but it cannot stop an allowed
    {{% /tab %}}
    {{% tab name="Standalone sandbox" %}}
    ```bash
-   kubectl patch sandboxtemplate scratch -n kagent --type json \
+   kubectl patch sandboxtemplate python -n kagent --type json \
      -p '[{"op":"remove","path":"/spec/egressPolicyRefs"}]'
    ```
    {{% /tab %}}
@@ -352,5 +372,5 @@ The gateway keeps a credential out of the sandbox, but it cannot stop an allowed
 
 {{< cards >}}
   {{< card link=`{{< link path="about/substrate-runtime/networking-and-egress" >}}` title="Egress control" subtitle="Learn how the egress gateway authorizes each connection." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/standalone-sandboxes" >}}` title="Standalone sandboxes" subtitle="Create sandboxes that agents and scripts can run commands in." >}}
+  {{< card link=`{{< link path="sandboxes" >}}` title="Sandboxes" subtitle="Create sandboxes that people, applications, and agents can run commands in." >}}
 {{< /cards >}}
