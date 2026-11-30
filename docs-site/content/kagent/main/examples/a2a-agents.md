@@ -246,7 +246,7 @@ Setting `contextId` lists the tasks of that one Session. Leaving it out lists th
 
 3. Read the response. It holds the page of `tasks`, the `pageSize` that applied, and `totalSize`, which counts every task that matches the filters across all pages. The `nextPageToken` value is empty on the last page, so a caller keeps requesting pages until `nextPageToken` comes back empty. To read the artifacts of a task that a list returned, set `includeArtifacts` or call `GetTask` with the task's `id`.
 
-   {{< version exclude-if="1.0.x,0.x" >}}A response can contain fewer tasks than `pageSize` when the tasks are large. Each `ListTasks` page stays below 12 MiB before gRPC framing. When the next task would make the page too large, the page ends and the response includes `nextPageToken`. If one task is larger than the limit, the page contains only that task.{{< /version >}}
+   When the tasks are large, a response can contain fewer tasks than `pageSize`. Each `ListTasks` page stays below 12 MiB before gRPC framing. When the next task would make the page too large, the page ends, and the response includes `nextPageToken`. If one task is larger than the limit, the page contains only that task.
 
 ## Read token usage {#read-token-usage}
 

@@ -16,8 +16,6 @@ You must set exactly one of these fields on a binding. An `mcp` binding can refe
 
 An `mcp` binding references an MCP server. The optional `tools` list limits which of that server's tools the agent gets. On the kagent and Codex harnesses, a list narrows the binding to the tools that you name. To give the agent every tool that the server offers, omit the list or leave it empty.
 
-{{< version exclude-if="1.0.x,0.x" >}}When a successful MCP tool result includes renderable image content, the kagent UI chat shows the images inline with the tool result. PNG, JPEG, GIF, and WebP images render in chat. Other image types, failed tool results, and oversized image payloads stay in the text result.{{< /version >}}
-
 ```yaml
 tools:
   - mcp:
@@ -164,6 +162,10 @@ The following fields control which namespaces can bind the server.
 | `allowedNamespaces.selector` | A label selector over namespaces, with `matchLabels` and `matchExpressions`. Required when `from` is set to `Selector`. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
 
 For the bundled `kagent-tool-server`, see [Reach kagent-tool-server from another namespace]({{< link path="reference/tools-ecosystem#reach-kagent-tool-server-from-another-namespace" >}}).
+
+### Images in tool results {#images-in-tool-results}
+
+On the kagent harness, the chat in the kagent UI shows the images that a successful MCP tool result returns, inline with the tool result. PNG, JPEG, GIF, and WebP images render, up to 2 MiB each, encoded as base64. Images of other types, images from a failed tool result, and images over a size limit appear in the text result as placeholders.
 
 ## Subagents as tools
 
