@@ -246,6 +246,8 @@ Setting `contextId` lists the tasks of that one Session. Leaving it out lists th
 
 3. Read the response. It holds the page of `tasks`, the `pageSize` that applied, and `totalSize`, which counts every task that matches the filters across all pages. The `nextPageToken` value is empty on the last page, so a caller keeps requesting pages until `nextPageToken` comes back empty. To read the artifacts of a task that a list returned, set `includeArtifacts` or call `GetTask` with the task's `id`.
 
+   When the tasks are large, a response can contain fewer tasks than `pageSize`. Each `ListTasks` page stays below 12 MiB before gRPC framing. When the next task would make the page too large, the page ends, and the response includes `nextPageToken`. If one task is larger than the limit, the page contains only that task.
+
 ## Read token usage {#read-token-usage}
 
 The `kagent` harness reports the model tokens that a task uses through the optional usage extension, `https://kagent.dev/extensions/usage/v1`. The agent card of an Agent on this harness advertises the extension. A `byo` image that is built with the Go or Python helper also reports usage, but the agent card does not advertise the extension. The `codex` and `claude` harnesses do not report usage.
