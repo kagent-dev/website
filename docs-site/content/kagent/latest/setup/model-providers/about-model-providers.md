@@ -173,7 +173,7 @@ Use these fields to control discovery and the generated ModelConfigs.
 | `modelConfigTemplate.auth` | Optional. The invocation credentials for generated ModelConfigs. Set at most one of `actorJwt`, `secretRef`, and `tokenPassthrough`. Discovery credentials are not inherited. |
 | `modelConfigTemplate.allowedNamespaces` | Optional. The namespaces that can reference generated ModelConfigs and their invocation credentials. The default admits only the ModelProviderConfig namespace. |
 
-ModelProviderConfig status reports conditions, observed generation, and model count. It does not store the model inventory, the last discovery time, or Secret hashes. Refresh model discovery to list the provider's models.
+ModelProviderConfig status reports conditions, observed generation, and model count. It does not store the model inventory, the last discovery time, or Secret hashes.
 
 ## Use a ModelConfig
 
