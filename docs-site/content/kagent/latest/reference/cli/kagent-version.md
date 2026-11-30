@@ -4,13 +4,14 @@ description: Print the kagent version.
 weight: 530
 ---
 
-Print the kagent version
+Print the kagent version. With --client, print only the CLI version without contacting the server.
 
 ```bash
 kagent version [flags]
 ```
 
 **Flags:**
+- `--client` - Print only the CLI version without contacting the server
 - `-h, --help` - help for version
 
 **Global Flags:**
