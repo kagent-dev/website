@@ -163,6 +163,10 @@ The following fields control which namespaces can bind the server.
 
 For the bundled `kagent-tool-server`, see [Reach kagent-tool-server from another namespace]({{< link path="reference/tools-ecosystem#reach-kagent-tool-server-from-another-namespace" >}}).
 
+### Images in tool results {#images-in-tool-results}
+
+On the kagent harness, the chat in the kagent UI shows the images that a successful MCP tool result returns, inline with the tool result. PNG, JPEG, GIF, and WebP images render, up to 2 MiB each, encoded as base64. Images of other types, images from a failed tool result, and images over a size limit appear in the text result as placeholders.
+
 ## Subagents as tools
 
 A `subAgent` binding references another AgentTemplate in the same namespace so that one agent can route work to another agent. The model reads the `description` when it decides whether to route work here. A description that states plainly what the bound agent is for therefore matters more than the detail of its configuration.
