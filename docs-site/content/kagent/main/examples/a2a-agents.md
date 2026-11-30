@@ -54,7 +54,7 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 
 {{< reuse "kagent-docs/snippets/grpcurl-prerequisites.md" >}}
 
-The examples in the rest of this page use `grpcurl` to call the gRPC transport. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`; the `Call it over HTTP` section near the end of this page shows the equivalent `curl` calls.
+The examples in the rest of this page use `grpcurl` to call the gRPC transport. To call the same service over HTTP/JSON-RPC with `curl`, see [Call an agent over HTTP/JSON-RPC](#call-an-agent-over-httpjson-rpc).
 
 ## Read the agent card
 
@@ -486,16 +486,16 @@ Answering a pause needs the human-in-the-loop extension, which a caller requests
 
 A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
 
-## Call it over HTTP
+## Call an agent over HTTP/JSON-RPC
 
-The examples so far call the gRPC transport with `grpcurl`. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`, where the URL path selects the Agent instead of a `tenant` field. Both forms below reach the same service the `grpcurl` examples use, with the same `A2A-Version: 1.0` header.
+The `grpcurl` examples in this page call the gRPC transport. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`, where the URL path selects the Agent instead of a `tenant` field. Both transports take the same `A2A-Version: 1.0` header.
 
 1. Read the Agent's card with the JSON-RPC interface URL.
    ```bash
    curl -s localhost:8083/agents/kagent/my-first-agent/.well-known/agent-card.json
    ```
 
-   The card advertises the JSON-RPC URL first, then the gRPC interface. Point every JSON-RPC call at the first `supportedInterfaces` entry, whose `url` is `http://<controller>/agents/<namespace>/<name>`. A hand-assembled HTTP call sets the Agent in the URL and needs no `tenant`; a `tenant` that an HTTP request does supply must match its URL.
+   The card advertises the JSON-RPC URL first, then the gRPC interface. Point every JSON-RPC call at the `supportedInterfaces` entry whose `protocolBinding` is `JSONRPC`. That entry's `url` is `http://<controller>/agents/<namespace>/<name>`. A hand-assembled HTTP call sets the Agent in the URL and needs no `tenant`. A `tenant` that an HTTP request does supply must match its URL.
 
 2. Send a message with a JSON-RPC `2.0` request. The body mirrors the `SendMessage` call from [Send a message](#send-a-message): `messageId`, `role`, and at least one `parts` entry. Omitting both a `contextId` and a task ID starts a new Session.
    ```bash
@@ -518,7 +518,7 @@ The examples so far call the gRPC transport with `grpcurl`. The controller serve
 
    The reply is the same task the `SendMessage` gRPC call returns: the answer arrives in `artifacts`, and `contextId` is the Session ID to repeat on a follow-up message.
 
-3. The JSON-RPC surface uses the pinned upstream A2A v1 SDK method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Those are the v1 names for what older A2A clients called `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
+The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Older A2A clients called six of them `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
 
 ## Clean up
 
