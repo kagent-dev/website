@@ -9,6 +9,15 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'migrate-openshell-claude-code-to-agent-substrate-kagent',
+        image: '/images/blog/thumbnails/migrate-openshell-claude-code-to-agent-substrate-kagent.webp',
+        publishDate: '2026-12-02',
+        title: 'Running Claude Code on Agent Substrate: What Changes from OpenShell',
+        description: 'Running Claude Code in an OpenShell sandbox? Move it to kagent 1.x and Agent Substrate with no image to build: the Claude runtime is built in, and idle agents stop holding compute.',
+        authorId: 'hugoguerrero',
+        category: 'Tutorial',
+    },
+    {
         slug: 'kagent-agents-as-mcp-tasks',
         image: '/images/blog/thumbnails/kagent-agents-as-mcp-tasks.webp',
         publishDate: '2026-11-25',
@@ -87,15 +96,6 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Discobox, OpenShell, E2B, SPACE, Agent Substrate, and other agent sandboxes make very different assumptions. This post introduces four axes for comparing them: boundary and access controls, environment, lifecycle, and interface and experience.',
         authorId: 'christianposta',
         category: 'Deep Dive',
-    },
-    {
-        slug: 'migrate-openshell-claude-code-to-agent-substrate-kagent',
-        image: '/images/blog/thumbnails/migrate-openshell-claude-code-to-agent-substrate-kagent.webp',
-        publishDate: '2026-10-07',
-        title: 'Running Claude Code on Agent Substrate: What Changes from OpenShell',
-        description: 'Running Claude Code in an OpenShell sandbox? Move it to kagent 1.x and Agent Substrate with no image to build: the Claude runtime is built in, and idle agents stop holding compute.',
-        authorId: 'hugoguerrero',
-        category: 'Tutorial',
     },
     {
         slug: 'kagent-agent-substrate-sandboxes',
