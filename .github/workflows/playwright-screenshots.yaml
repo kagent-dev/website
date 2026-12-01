@@ -27,6 +27,10 @@ on:
       - docs-site/playwright/provisioners/**
       - docs-site/assets/kagent-docs/versions/kagent.md
       - docs-site/assets/kagent-docs/versions/agent-substrate.md
+      # The latest label that selects each conref arm comes from here. Deliberate: most
+      # hugo.yaml edits (menus, params) cannot move a pixel and cost a no-op run, but a
+      # release relabel need not touch a conref, and missing it is the invisible failure.
+      - docs-site/hugo.yaml
       - .github/workflows/playwright-screenshots.yaml
 
 # Queue overlapping runs so two of them can't force-push the same PR branch at once.
@@ -70,12 +74,36 @@ jobs:
         with:
           path: website
 
+      # conref-version.py reads hugo.yaml with PyYAML. Pinned interpreter, as in
+      # update-ref-docs.yaml, rather than the runner image's system Python.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the version helper's dependency
+        run: pip install pyyaml
+
+      # The latest docs line shows the released UI, so build the UI source at the release
+      # tag the install guide pins. The default branch carries unreleased UI changes: the
+      # conversation rename in kagent#3776 moved this capture's route and test IDs, and
+      # every mock run failed from 2026-11-30 until this pin.
+      - name: Resolve the docs-pinned kagent release
+        id: release
+        working-directory: website/docs-site
+        # Assign first: inside the echo argument the helper's exit status is lost, and a
+        # failure would write `version=` and fail later at a checkout of ref `v`.
+        run: |
+          version="$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
       # The mock backend is a service worker the released image does not ship, so the
       # capture needs the UI source, not a published image.
       - name: Check out kagent (for the UI source)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kagent
+          ref: v${{ steps.release.outputs.version }}
           path: kagent
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -211,20 +239,25 @@ jobs:
           sudo install -m 0755 /tmp/kind /usr/local/bin/kind
           kind --version
 
+      # conref-version.py reads hugo.yaml with PyYAML. Pinned interpreter, as in
+      # update-ref-docs.yaml, rather than the runner image's system Python.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the version helper's dependency
+        run: pip install pyyaml
+
       - name: Install the kagent CLI
         working-directory: website/docs-site
         run: |
           # `kagent install` installs the charts of its own release, so the CLI version IS
           # the chart version. Read it from the same conref the install guide renders; the
-          # provisioner refuses to run if the two disagree.
-          version="$(python3 - assets/kagent-docs/versions/kagent.md <<'PY'
-          import re, sys
-          txt = open(sys.argv[1]).read()
-          m = re.search(r'include-if="[^"]*\blatest\b[^"]*"[^>]*>}}([^<{]+)', txt)
-          print((m.group(1) if m else txt).strip())
-          PY
-          )"
-          curl -fsSL https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent \
+          # provisioner refuses to run if the two disagree. The helper fails rather than
+          # returning raw shortcode text, so a relabel cannot pass a garbage version.
+          version="$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)"
+          curl -fsSL "https://raw.githubusercontent.com/kagent-dev/kagent/refs/tags/v${version}/scripts/get-kagent" \
             | bash -s -- --version "v${version}"
           kagent version
 

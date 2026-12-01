@@ -22,9 +22,9 @@
       "$note": "ui/launch-ui.md — the Substrate page"
     },
     "kagent-ui-chat.png": {
-      "light": "assets/img/kagent-ui-chat.png",
-      "dark": "assets/img/kagent-ui-chat-dark.png",
-      "$note": "ui/launch-ui.md — a conversation with an agent. Mock-backed, see tests/chat.spec.ts"
+      "light": "assets/img/latest/kagent-ui-chat.png",
+      "dark": "assets/img/latest/kagent-ui-chat-dark.png",
+      "$note": "latest/ui/launch-ui.md only — a conversation with an agent. Mock-backed at the release tag, see tests/chat.spec.ts. The bare assets/img/kagent-ui-chat*.png still serve main/, which shows unreleased UI labels (kagent#3776) and has no capture yet."
     }
   }
 }
