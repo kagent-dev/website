@@ -10,6 +10,7 @@ Thank you for your interest in contributing to Kagent! This document provides gu
 - [Documentation](#documentation)
 - [Testing](#testing)
 - [Contributing Blog Posts](#contributing-blog-posts)
+- [Contributing Build Guides](#contributing-build-guides)
 - [Community](#community)
 - [License](#license)
 - [Questions and Help](#questions-and-help)
@@ -128,6 +129,47 @@ If you need to add a new author, you can do that in the [authors.ts file](https:
 ### Adding an existing blog post
 
 To add an existing blog post, you can add a new entry into the `external-blog-posts.yaml` file. Same guidelines as above apply.
+
+## Contributing Build Guides
+
+Build guides are hands-on, step-by-step walkthroughs, published at [kagent.dev/build-guides](https://kagent.dev/build-guides). Each guide is one folder in `src/buildGuides`. Nothing else has to be edited: the index page, the guide's own page and the sitemap pick it up.
+
+A guide's folder holds:
+
+```
+src/buildGuides/my-first-agent/
+  guide.yaml        The guide's title, description and other details
+  my-first-agent.md The guide
+  attachments.md    Optional. Extra sections, shown after the guide on the same page
+```
+
+1. Name the folder after the guide. The name becomes the URL, so `my-first-agent` is served at `/build-guides/my-first-agent`. Use lowercase letters, numbers and hyphens.
+2. Add a `guide.yaml`. Only `title` and `description` are required.
+
+```yaml
+title: Build your first agent
+description: One or two sentences. Shown on the guide's card and under its title.
+level: Beginner          # Beginner, Intermediate or Advanced
+duration: 30 min         # free text
+tags: [agents, mcp]
+author: Your Name
+updated: 2026-12-01      # YYYY-MM-DD
+order: 1                 # lower numbers come first on the index page
+draft: true              # shown by `npm run dev` only, never published
+```
+
+3. Write the guide as one Markdown file in the folder. Use `##` for the main sections and `###` for the steps inside them; both appear in the "On this page" list. A `# Title` line at the top is optional and is not shown, because the page takes its title from `guide.yaml`.
+4. If the guide has material that does not belong in the main flow, such as troubleshooting or an alternative path, put it in `attachments.md`. It is shown under an "Attachments" heading after the guide. A file with another name works too: set `attachments: <file>` in `guide.yaml`, and `guide: <file>` to say which file is the guide.
+5. Put images in `public/images/build-guides/<guide-name>/` and link to them with an absolute path, such as `![The agent in the UI](/images/build-guides/my-first-agent/agent.png)`.
+6. Run `make serve-web` and open http://localhost:3000/build-guides to check the result. The guide list is read when the server starts, so restart it after you add or rename a guide. Edits to a guide's text show up without a restart.
+
+Things to know:
+
+- Callouts use the GitHub alert syntax: a blockquote that starts with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on its own line.
+- A guide is plain Markdown. Raw HTML in it, such as an `<img>` tag or a placeholder like `<your-namespace>`, is not shown on the page; the build prints a warning with the line number. Use Markdown syntax, or put placeholders in backticks. The same goes for an image linked by a path relative to the guide: it will not load, and the build warns.
+- A guide can be an `.mdx` file if it needs one of the site's components. MDX reads a bare `<` or `{` as the start of a component or an expression, and fails the build, so put such text in backticks.
+- If `guide.yaml` is wrong or missing, `npm run dev` and the builds stop and name the folder and the field.
+- A short guide can also be a single file, `src/buildGuides/<guide-name>.md`, with the fields of `guide.yaml` as YAML frontmatter on top.
 
 ## Style Guide
 

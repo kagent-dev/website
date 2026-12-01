@@ -7,6 +7,10 @@ const remarkVersionSubstitutionPath = fileURLToPath(
   new URL('./scripts/remark-version-substitution.mjs', import.meta.url)
 )
 
+const remarkGithubAlertsPath = fileURLToPath(
+  new URL('./scripts/remark-github-alerts.mjs', import.meta.url)
+)
+
 const nextConfig = {
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
   async redirects() {
@@ -107,9 +111,11 @@ const nextConfig = {
 
 
 const withMDX = createMDX({
+  // Build guides (src/buildGuides) can be plain Markdown as well as MDX.
+  extension: /\.(md|mdx)$/,
   options: {
     // Turbopack requires serializable options: plugins as name/path strings
-    remarkPlugins: ['remark-frontmatter', 'remark-gfm', remarkVersionSubstitutionPath],
+    remarkPlugins: ['remark-frontmatter', 'remark-gfm', remarkVersionSubstitutionPath, remarkGithubAlertsPath],
     rehypePlugins: ['rehype-unwrap-images'],
   },
 })

@@ -30,6 +30,7 @@ const linkCls =
   "text-sm whitespace-nowrap text-gray-600 transition-colors hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200";
 
 const marketingLinks = [
+  { href: "/build-guides", label: "Build Guides" },
   { href: "/blog", label: "Blog" },
   { href: "/tools", label: "Tools" },
   { href: "/agents", label: "Agents" },
@@ -55,8 +56,8 @@ export default function Navbar() {
           <KagentLogoWithText className="h-7" />
         </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden items-center gap-6 md:flex">
+        {/* Desktop nav. Its links, search and icons need about 1110px, so below that the menu button takes over. */}
+        <div className="hidden items-center gap-6 min-[1120px]:flex">
           {/* Docs dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className={`flex items-center gap-1 outline-none ${linkCls}`}>
@@ -112,7 +113,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 min-[1120px]:hidden">
           <ThemeToggle />
           <button
             type="button"
@@ -127,7 +128,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {isMenuOpen && (
-        <div className="border-t border-gray-200 bg-white px-6 py-4 dark:border-white/10 dark:bg-[#030712] md:hidden">
+        <div className="border-t border-gray-200 bg-white px-6 py-4 dark:border-white/10 dark:bg-[#030712] min-[1120px]:hidden">
           <div className="flex flex-col">
             {docsProducts.map(({ href, label, Icon }) => (
               <Link

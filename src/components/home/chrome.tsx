@@ -13,8 +13,30 @@ export const START = `${DOCS}/get-started/your-first-agent`;
 export const GITHUB = "https://github.com/kagent-dev/kagent";
 export const SUBSTRATE = "https://ate.dev/";
 
+/* The homepage's dark colors as theme variables, for pages that render shared (shadcn or MDX) components in its look. */
+export const HOME_PALETTE = {
+  "--background": "0 0% 3.9%",
+  "--foreground": "0 0% 98%",
+  "--card": "0 0% 7.8%",
+  "--card-foreground": "0 0% 98%",
+  "--popover": "0 0% 7.8%",
+  "--popover-foreground": "0 0% 98%",
+  "--primary": "255.1 91.7% 76.3%",
+  "--primary-foreground": "0 0% 3.9%",
+  "--secondary": "0 0% 11%",
+  "--secondary-foreground": "0 0% 98%",
+  "--muted": "0 0% 11%",
+  "--muted-foreground": "0 0% 56.1%",
+  "--accent": "0 0% 11%",
+  "--accent-foreground": "0 0% 98%",
+  "--border": "0 0% 14.9%",
+  "--input": "0 0% 14.9%",
+  "--ring": "255.1 91.7% 76.3%",
+} as React.CSSProperties;
+
 const NAV = [
   { href: DOCS, label: "Docs" },
+  { href: "/build-guides", label: "Build Guides" },
   { href: "/blog", label: "Blog" },
   { href: "/#agents", label: "Agents" },
   { href: "/community", label: "Community" },
@@ -29,7 +51,8 @@ export function HomeHeader() {
         <Image src="/images/kagent-logo-mark.png" alt="" width={36} height={36} />
         kagent
       </Link>
-      <nav className="hidden gap-8 text-sm text-white/80 md:flex">
+      {/* Seven links need about 1000px beside the logo and buttons, so the full nav starts at lg. */}
+      <nav className="hidden gap-6 text-sm text-white/80 lg:flex xl:gap-8">
         {NAV.map((l) => (
           <Link key={l.href} href={l.href} className="hover:text-white">{l.label}</Link>
         ))}

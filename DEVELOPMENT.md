@@ -54,7 +54,12 @@ every target.
 make serve-web      # Next.js dev server at http://localhost:3000
 ```
 
-Marketing pages live in `src/app/` and blog posts in `src/blogContent/`.
+Marketing pages live in `src/app/`, blog posts in `src/blogContent/` and build
+guides in `src/buildGuides/`. Each build guide is one folder holding a
+`guide.yaml`, the guide as Markdown, and optionally its attachments; see
+"Contributing Build Guides" in [CONTRIBUTION.md](CONTRIBUTION.md). `npm run dev`
+and the builds run `scripts/generate-build-guides.mjs`, which turns
+`src/buildGuides/` into `src/lib/build-guides.generated.ts` (not committed).
 
 ## Working on the documentation (Hugo)
 

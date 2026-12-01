@@ -1,0 +1,8 @@
+title: Observing and Evaluating Agent Workloads on Kubernetes
+description: Collect traces, metrics and logs from kagent and Agent Substrate through one OpenTelemetry Collector, and score agent runs with agentevals.
+tags: [observability, opentelemetry, agentevals]
+#draft: true
+level: Intermediate
+duration: 15 min
+author: kagent maintainers
+order: 1

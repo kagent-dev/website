@@ -11,7 +11,8 @@ const pageExtensions = ['.tsx', '.mdx','.js'];
 const DYNAMIC_PATTERNS_TO_EXCLUDE = [
     { prefix: 'blog/', placeholder: '[slug]' },
     { prefix: 'tools/', placeholder: '[categoryId]' },
-    { prefix: 'agents/', placeholder: '[agentId]' }
+    { prefix: 'agents/', placeholder: '[agentId]' },
+    { prefix: 'build-guides/', placeholder: '[slug]' }
 ];
 
 function findPages(dir, excludedDynamicPatterns, pages = []) {
@@ -106,6 +107,17 @@ async function getDynamicRoutes() {
         }
     } catch (error) {
         console.warn(`Error loading tool routes from JSON: ${error.message}`);
+    }
+
+    try {
+        // One URL per published guide. Drafts (`draft: true`) stay out.
+        const { readBuildGuides } = await import('./generate-build-guides.mjs');
+        const guideUrls = readBuildGuides().guides
+            .filter(guide => !guide.draft)
+            .map(guide => `/build-guides/${guide.slug}`);
+        dynamicUrls = dynamicUrls.concat(guideUrls);
+    } catch (error) {
+        console.warn(`Error loading build guide routes: ${error.message}`);
     }
 
     return dynamicUrls;

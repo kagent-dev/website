@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
-/* The homepage header's nav below md: a toggle and a full-width panel under the header. */
+/* The homepage header's nav below lg: a toggle and a full-width panel under the header. */
 export function MobileMenu({ links }: { links: { href: string; label: string; external?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -20,7 +20,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string; ex
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}

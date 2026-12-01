@@ -308,6 +308,10 @@ menu:
     # site root — not under the docs' /docs baseURL. Use params.localHref (emitted
     # verbatim by navbar-link.html) so these stay root-relative and clicking stays
     # on the current host instead of jumping to production kagent.dev.
+    - name: Build Guides
+      weight: 1
+      params:
+        localHref: /build-guides
     - name: Blog
       weight: 2
       params:

@@ -152,7 +152,7 @@ jobs:
             --index-files index.html
             --remap "^https://kagent\.dev/docs/ file://${{ github.workspace }}/docs-site/public/"
             --remap "^file://${{ github.workspace }}/docs-site/public/docs(/.*)?\$ file://${{ github.workspace }}/docs-site/public\$1"
-            --remap "^file://${{ github.workspace }}/docs-site/public/(agents|blog|community|enterprise|tools)/?\$ https://kagent.dev/\$1"
+            --remap "^file://${{ github.workspace }}/docs-site/public/(agents|blog|build-guides|community|enterprise|tools)/?\$ https://kagent.dev/\$1"
             --exclude '^file://\.\.'
             --format json
             --user-agent curl/8.4.0
