@@ -72,12 +72,22 @@ jobs:
         with:
           path: website
 
+      # The latest docs line shows the released UI, so build the UI source at the release
+      # tag the install guide pins. The default branch carries unreleased UI changes: the
+      # conversation rename in kagent#3776 moved this capture's route and test IDs, and
+      # every mock run failed from 2026-11-30 until this pin.
+      - name: Resolve the docs-pinned kagent release
+        id: release
+        working-directory: website/docs-site
+        run: echo "version=$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)" >> "$GITHUB_OUTPUT"
+
       # The mock backend is a service worker the released image does not ship, so the
       # capture needs the UI source, not a published image.
       - name: Check out kagent (for the UI source)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kagent
+          ref: v${{ steps.release.outputs.version }}
           path: kagent
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
