@@ -155,9 +155,9 @@ To configure the agent from Kubernetes instead, add the fields that any AgentTem
 
 ## Create a BYO Harness in the UI
 
-The [kagent UI]({{< link path="ui/launch-ui" >}}) is another route to the same contract, not a separate feature. On the **Agents** page, **New Harness** opens the Harness form; pick `byo` under **Runtime adapter**.
+The [kagent UI]({{< link path="ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
 
-The form asks for the two fields [The A2A contract](#the-a2a-contract) says a `byo` Harness must satisfy: **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create harness** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection; only the moment it is enforced differs — authoring instead of apply.
+The form asks for the two fields that a `byo` Harness must set, as described in [The A2A contract](#the-a2a-contract): **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create harness** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection. The UI enforces the rule when you author the Harness, and the API enforces it when you apply it.
 
 The **Harnesses** tab reports the runtime of each Harness, and shows `byo` for a bring-your-own one.
 
