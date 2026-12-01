@@ -1,7 +1,7 @@
 # kagent UI screenshots
 
-Playwright automation that captures the screenshots of the **kagent product UI** that the 1.x
-docs embed. Every capture serves two purposes at once:
+Playwright automation that captures the screenshots of the **kagent product UI** that the main
+and latest docs embed. Every capture serves two purposes at once:
 
 1. **Docs assets** — regenerate the `docs-site/assets/img/*.png` files the guides display.
 2. **Visual regression** — CI re-captures the UI and, if anything changed, opens a PR with the
@@ -66,20 +66,17 @@ Two constraints on the mock path:
 - **Node ≥24.13.0** additionally for the mock path — that is the kagent UI's own engine floor
   (`ui/package.json`), and its build tooling fails on Node 18 with a `styleText` import error
   from `node:util` that does not name the cause.
-- For live-cluster captures: `kind`, `helm`, `kubectl`, `kubectl-ate`, `jq`, `openssl`, and a
-  model provider API key. The provisioner checks for all of these before it touches the cluster
-  and names whichever is missing, so you find out up front rather than half way through an
-  install.
-- **`kubectl-ate` is not on most machines and must match the Agent Substrate version** the
-  capture installs, because it writes that version's identity material. It is published per
-  release rather than through a package manager:
+- For live-cluster captures: `kind`, `kubectl`, `jq`, the kagent CLI, and a model provider API
+  key. The provisioner checks for all of these before it touches the cluster and names whichever
+  is missing, so you find out up front rather than half way through an install.
+- **The kagent CLI must match the kagent version the docs pin.** The provisioner runs
+  `kagent install`, which installs the charts of the CLI's own release, so it refuses to run
+  when `kagent version` disagrees with `assets/kagent-docs/versions/kagent.md`. Install the
+  matching CLI the same way the install guide does:
   ```sh
-  curl -sSL -o kubectl-ate \
-    "https://github.com/kagent-dev/substrate/releases/download/v<SUBSTRATE_VERSION>/kubectl-ate-$(uname -s | tr '[:upper:]' '[:lower:]')-amd64"
-  chmod +x kubectl-ate && mv kubectl-ate /usr/local/bin/   # or anywhere on PATH
+  curl https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent \
+    | bash -s -- --version v<KAGENT_VERSION>
   ```
-  Read `<SUBSTRATE_VERSION>` from `assets/kagent-docs/versions/agent-substrate.md`, which is the
-  same conref the provisioner reads.
 - One-time setup:
   ```sh
   cd docs-site/playwright
@@ -121,6 +118,24 @@ only tests that the variable is non-empty, and the Launch the UI captures are of
 installed cluster — dashboard, agents list, substrate page — none of which invokes a model.
 Use a real key only for a capture that shows an agent doing something.
 
+## Task: capture an existing sandbox-tools conversation
+
+The sandbox guide uses a completed `code-runner` Session from a live cluster. Run
+the guide first, then pass its Session ID to the opt-in capture. It reads the
+conversation without sending a new request to the agent. The spec skips when the
+ID is absent, so CI does not depend on a particular user's live Session.
+
+```sh
+UI_BASE_URL=http://localhost:8082 SANDBOX_SESSION_ID=<session-id> npm run update:sandbox-tools
+npm run sync-docs
+```
+
+The initial pair was captured from kagent 1.0.1 on `kind-kagent-oss` on 2026-11-19,
+using Session `01a1f4f5-1b50-76de-ad92-a5eb4442c6de`. It shows the end of the actual
+conversation, including sandbox cleanup and the result. The model recovered from
+an earlier invalid base64 tool argument by running Python with `-c`; the screenshot
+does not imply that every run makes exactly the same calls.
+
 ## Task: capture against the mock backend
 
 ```sh
@@ -161,9 +176,11 @@ more thing to get working before a screenshot exists.
 
 ## Task: refresh for a new kagent version
 
-1. **Nothing here pins a version.** The provisioner reads both chart versions from the same
-   conrefs the install guide renders (`assets/kagent-docs/versions/{kagent,agent-substrate}.md`,
-   the `1.x` entry), so bumping the docs is what moves the capture. Do not hardcode a version
+1. **Nothing here pins a version.** The provisioner reads the kagent version from the same
+   conref the install guide renders (`assets/kagent-docs/versions/kagent.md`, the arm for the
+   `hugo.yaml` entry whose `linkVersion` is `latest`, read by `provisioners/conref-version.py`),
+   and `kagent install` brings the Agent Substrate release that version bundles, so bumping the
+   docs is what moves the capture. Do not hardcode a version
    to "get the new UI" — that decouples the screenshot from what a reader installs.
 2. **Re-capture and review the diffs visually.** A diff means the live UI no longer matches the
    committed screenshots, which may mean the *prose* is now wrong too, not just the image. That
@@ -171,16 +188,20 @@ more thing to get working before a screenshot exists.
 
 ### If a version line ever diverges
 
-Today every capture publishes to the bare `assets/img/<file>.png`, shared by whatever
-references it. That is safe right now because **only 1.x uses these images**: the 0.x tree is
-frozen and references images as raw markdown against `static/images/`, never through the
+Every capture except the chat pair publishes to the bare `assets/img/<file>.png`, shared by
+whatever references it. That is safe for those because **only main and latest use these images**: the
+0.x tree is frozen and references images as raw markdown against `static/images/`, never through the
 `reuse-image` shortcodes.
+
+The chat pair already diverges. Its capture builds the UI at the release tag, and main's UI renamed
+chats to conversations (kagent#3776), so the capture publishes to `assets/img/latest/` and serves only
+the latest guide. The bare chat pair still serves main and has no capture of its own yet.
 
 When a second version line does need different images, the theme already has the mechanism —
 `utils/resolve-versioned-image.html` prefers `assets/img/<version-slug>/<file>` over the bare
 path. This site sets `params.folder`, which puts `page-context` in `siteParams` mode, so the
-slug for a `/docs/kagent/1.x/…` page is literally `1.x`. Point the diverging image's `dest` at
-`assets/img/1.x/<file>.png` and leave every other entry bare; no page edit is needed, because
+slug for a `/docs/kagent/main/…` page is literally `main`. Point the diverging image's `dest` at
+`assets/img/main/<file>.png` and leave every other entry bare; no page edit is needed, because
 authors always write the bare `src`.
 
 ---
@@ -262,7 +283,7 @@ name, the pod IP, the `read N ago` line, and the macOS render.
 
 **`AgentInstance` is still the UI's word for a Session.** The API renamed it — the dev server
 proxies `SessionService/ListSessions` — but the Agents page Overview card and the chat surface
-still say `AgentInstance`. `observability/launch-ui.md` carries a note mapping the two, the
+still say `AgentInstance`. `ui/launch-ui.md` carries a note mapping the two, the
 same way it already maps the UI's `Snapshot` label onto a checkpoint. Drop that note when the
 UI catches up.
 
@@ -276,7 +297,7 @@ because the released image ships no mock service worker.
 
 - **Projects are keyed by theme, not by docs version.** The kagent UI exposes a theme control
   Playwright can drive, so light and dark are two real captures and the guides carry a
-  theme-aware pair. Version is not a baseline axis because only 1.x uses these images (see
+  theme-aware pair. Version is not a baseline axis because only main and latest use these images (see
   "If a version line ever diverges"). Adding the version to a project name renames every
   committed baseline, so leave it until a second version is genuinely being captured.
 - **`@playwright/test` is pinned exactly (no caret).** CI triggers on input changes rather
@@ -341,7 +362,7 @@ the job falls back to a placeholder, which is correct rather than a workaround: 
 | `tests/chat.spec.ts` | Mock-backed capture: the seeded conversation |
 | `docs-image-map.json` | Baseline name → `{ light, dark }` destinations under `assets/img`, with a `$note` per image |
 | `scripts/sync-docs-images.mjs` | Copies baselines into `assets/img` |
-| `provisioners/kagent-kind.sh` | kind cluster + Agent Substrate + kagent at docs-pinned versions |
+| `provisioners/kagent-kind.sh` | kind cluster + `kagent install` at the docs-pinned version |
 | `__screenshots__/` | Committed baselines (light + dark per capture) |
 
 ## npm scripts
@@ -360,5 +381,4 @@ the job falls back to a placeholder, which is correct rather than a workaround: 
 | `UI_BASE_URL` | `http://localhost:8082` | The running UI to attach to |
 | `OPENAI_API_KEY` | — | Required by the provisioner (the kagent chart needs a model provider key) |
 | `CLUSTER_NAME` | `kagent-shots` | kind cluster name |
-| `KAGENT_VERSION` | docs conref | Override the kagent chart version for a one-off run |
-| `SUBSTRATE_VERSION` | docs conref | Override the Agent Substrate chart version for a one-off run |
+| `KAGENT_VERSION` | docs conref | Override the kagent version for a one-off run; the CLI on `PATH` must match it |

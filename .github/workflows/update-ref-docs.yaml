@@ -24,9 +24,9 @@ concurrency:
 
 # The docs are a Hugo site under docs-site/ (served at /docs). This workflow
 # generates the reference pages directly as Hugo markdown into docs-site/content:
-#   - kagent CRD API ref -> docs-site/content/kagent/1.x/reference/api-ref.md
+#   - kagent CRD API ref -> docs-site/content/kagent/latest/reference/api-ref.md
 #   - kmcp CRD API ref   -> docs-site/content/kmcp/reference/api-ref.md
-#   - kagent Helm ref    -> docs-site/content/kagent/1.x/reference/helm.md
+#   - kagent Helm ref    -> docs-site/content/kagent/latest/reference/helm.md
 # Each page uses plain Hugo YAML frontmatter (no MDX `export const metadata`).
 #
 # It also refreshes the version conrefs under
@@ -48,7 +48,11 @@ concurrency:
 # 0.10.x is the stable line and still takes patches -- v0.10.2 landed on
 # 2026-09-23 -- so it is not frozen, and the by-hand regeneration it used to
 # need is what let its pages drift in the first place. Publishing a docs
-# release tagged v0.10.2 regenerates 0.x; v1.0.0-alphaN regenerates 1.x.
+# release tagged v0.10.2 regenerates 0.x; v1.0.N regenerates latest.
+#
+# main/ is not generated here. It documents unreleased work, so no release tag
+# describes it, and it took its reference pages from latest/ when 1.0.0 was
+# cut. Its version-split conref spans are asserted unchanged on every run.
 #
 # The two must never write each other's values. Every conref a page of either
 # line reads is version-split, and the conref helper refuses to continue if a
@@ -166,13 +170,14 @@ jobs:
           fi
 
           # Which documented line this release belongs to. Both are live: 0.10.x
-          # is the stable line and still takes patches, 1.0 is the alpha line.
+          # still takes patches, and 1.x is the current release line, documented under
+          # latest/.
           # Everything downstream -- page paths, API version, frontmatter,
           # which conrefs are in scope -- follows from this.
           case "$KAGENT_VERSION" in
             0.*) LINE=0.x ;;
-            1.*) LINE=1.x ;;
-            *)   echo "Error: $KAGENT_VERSION belongs to no documented line. Only 0.x and 1.x exist."; exit 1 ;;
+            1.*) LINE=latest ;;
+            *)   echo "Error: $KAGENT_VERSION belongs to no documented line. Only 0.x and latest (1.x) exist."; exit 1 ;;
           esac
           echo "Documenting the $LINE line."
           echo "line=$LINE" >> "$GITHUB_OUTPUT"
@@ -235,30 +240,38 @@ jobs:
       # Both checkouts are pinned to a release tag. Checking out main here is
       # what let the reference describe unreleased code; see the header comment.
       - name: Checkout kagent repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kagent
           ref: ${{ needs.resolve.outputs.kagent_tag }}
           path: kagent
 
       - name: Checkout kmcp repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kmcp
           ref: ${{ needs.resolve.outputs.kmcp_tag }}
           path: kmcp
 
       - name: Checkout docs repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/website
           path: website
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 'stable'
           cache: false
+
+      # The CLI doc generator imports PyYAML. Pin the interpreter so
+      # every python3 step in this job uses it, instead of the runner image's
+      # system Python (which an ubuntu-latest bump can change or lock down).
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
 
       - name: Set kagent commit SHA
         run: echo "KAGENT_COMMIT=$(cd kagent && git rev-parse --short HEAD)" >> $GITHUB_ENV
@@ -295,11 +308,8 @@ jobs:
               # read none of the 1.x-only conrefs.
               WITH_RUNTIME_IMAGES=false
               WITH_KMCP=false
-              # 0.x predates the environment variable registry: docs/env.md
-              # does not exist at v0.10.1, and no 0.x page documents env vars.
-              WITH_ENV_DOCS=false
               ;;
-            1.x)
+            latest)
               SECTION=reference
               API_DIR=go/api/v1alpha3
               API_TITLE="API reference"
@@ -312,13 +322,12 @@ jobs:
               HELM_WEIGHT=20
               # --weight 30 slots CLI docs after api-ref (10) and helm (20).
               CLI_WEIGHT=30
-              # Version-root-relative path behind the `link` shortcode. 1.x
+              # Version-root-relative path behind the `link` shortcode. latest
               # pages are rebased into the enterprise docs hub, so their
-              # cross-links must not hardcode the 1.x segment.
+              # cross-links must not hardcode the version segment.
               KAGENT_CLI_LINK_PREFIX=reference/cli
               WITH_RUNTIME_IMAGES=true
               WITH_KMCP=true
-              WITH_ENV_DOCS=true
               ;;
             *)
               echo "Error: unknown line '$LINE'."
@@ -345,8 +354,6 @@ jobs:
             echo "CLI_WEIGHT=$CLI_WEIGHT"
             echo "WITH_RUNTIME_IMAGES=$WITH_RUNTIME_IMAGES"
             echo "WITH_KMCP=$WITH_KMCP"
-            echo "WITH_ENV_DOCS=$WITH_ENV_DOCS"
-            echo "KAGENT_ENV_PAGE=docs-site/content/kagent/$LINE/$SECTION/env-vars.md"
           } >> $GITHUB_ENV
 
           echo "Line $LINE -> content/kagent/$LINE/$SECTION/, $API_DIR"
@@ -418,7 +425,16 @@ jobs:
 
           echo "Extracted from kagent ${KAGENT_COMMIT}:"
           check SUBSTRATE_VERSION    "$SUBSTRATE_VERSION"    "$SEMVER"
-          check KMCP_VERSION         "$KMCP_VERSION"         "$SEMVER"
+          # kagent stopped bundling kmcp at 1.0.0-alpha14 (kagent#3223), so its
+          # go.mod no longer requires it. An absent require is a real answer,
+          # not a parse failure: KMCP_VERSION stays empty and versions/kmcp.md
+          # is left alone. A require that IS present must still parse.
+          if grep -q 'github\.com/kagent-dev/kmcp' "$GOMOD"; then
+            check KMCP_VERSION       "$KMCP_VERSION"         "$SEMVER"
+          else
+            KMCP_VERSION=""
+            echo "  KMCP_VERSION = (not bundled; go.mod does not require kmcp)"
+          fi
           check KAGENT_TOOLS_VERSION "$KAGENT_TOOLS_VERSION" "$SEMVER"
           check MAX_KUBE             "$MAX_KUBE"             '^[0-9]+\.[0-9]+$'
 
@@ -432,11 +448,12 @@ jobs:
       # ---------------------------------------------------------------------
       # Runtime image conrefs.
       #
-      # versions/runtime-image.md and versions/runtime-image-claude.md hold a
-      # FULL digest-pinned reference (repository@sha256:...), not a version,
-      # because a Harness `workload.image` rejects a bare tag -- a revision has
-      # to be reproducible. Pages reuse the whole string, so the repository name
-      # is not hardcoded on any page either.
+      # versions/runtime-image.md, versions/runtime-image-claude.md and
+      # versions/runtime-image-codex.md hold a FULL digest-pinned reference
+      # (repository@sha256:...), not a version, because a Harness
+      # `workload.image` rejects a bare tag -- a revision has to be
+      # reproducible. Pages reuse the whole string, so the repository name is
+      # not hardcoded on any page either.
       #
       # A digest exists only once the image is pushed, so unlike every value
       # above this one is read from the REGISTRY rather than from a file in the
@@ -444,13 +461,14 @@ jobs:
       # `git describe` on main: that conref names the release the docs describe,
       # so resolving against it is what keeps the image a reader pins consistent
       # with the chart version the install page tells them to install. It also
-      # means these two follow automatically whenever kagent.md is bumped by
+      # means these three follow automatically whenever kagent.md is bumped by
       # hand, which is the reason that one stays editorial.
       #
       # Image names are NOT the ones the kagent tree suggests. The kagent
       # runtime is golang-adk (values.yaml calls it `agentImage`); the claude
-      # runtime is claude-harness. The `claude-adk` and `codex-adk` strings in
-      # kagent are build stages, and nothing is published under those names.
+      # and codex runtimes are claude-harness and codex-harness. The
+      # `claude-adk` and `codex-adk` strings in kagent are build stages, and
+      # nothing is published under those names.
       #
       # 0.x needs no equivalent: it predates Harness and pins no runtime image.
       # ---------------------------------------------------------------------
@@ -486,7 +504,8 @@ jobs:
 
           # conref basename : GHCR repository
           RUNTIME_IMAGES="runtime-image:kagent-dev/kagent/golang-adk
-          runtime-image-claude:kagent-dev/kagent/claude-harness"
+          runtime-image-claude:kagent-dev/kagent/claude-harness
+          runtime-image-codex:kagent-dev/kagent/codex-harness"
 
           UNRESOLVED=""
           while IFS= read -r line; do
@@ -551,11 +570,14 @@ jobs:
 
           echo "KMCP_LATEST=$KMCP_LATEST" >> $GITHUB_ENV
 
-          # A divergence is now expected and handled, so it is reported rather
-          # than warned about. It is still worth saying out loud: it means the
-          # kagent support matrix and the kmcp guides name different versions on
-          # purpose, which looks like a bug to anyone who has not read this.
-          if [ "$KMCP_LATEST" != "$KMCP_VERSION" ]; then
+          # A divergence is expected, so it is reported rather than warned about.
+          # Since alpha14 the 1.x support matrix has no kmcp row, and nothing in
+          # docs-site reads kmcp.md. Only the kmcp guides read a kmcp conref,
+          # kmcp-latest.md.
+          if [ -z "$KMCP_VERSION" ]; then
+            echo "kmcp: kagent no longer bundles kmcp; kmcp's latest release is $KMCP_LATEST."
+            echo "KMCP_MISMATCH=" >> $GITHUB_ENV
+          elif [ "$KMCP_LATEST" != "$KMCP_VERSION" ]; then
             echo "kmcp split: kagent pins $KMCP_VERSION, kmcp's latest release is $KMCP_LATEST. Writing both."
             echo "KMCP_MISMATCH=\`versions/kmcp.md\` is \`$KMCP_VERSION\` (what kagent bundles) and \`versions/kmcp-latest.md\` is \`$KMCP_LATEST\` (kmcp's newest release). The two naming different versions is expected -- the kagent support matrix and the standalone kmcp guides are answering different questions." >> $GITHUB_ENV
           else
@@ -592,7 +614,7 @@ jobs:
           }
 
           # Version-split conrefs. Each carries one span per documented line:
-          #   {{< version include-if="0.x" >}}A{{< /version >}}{{< version include-if="1.x" >}}B{{< /version >}}
+          #   {{< version include-if="0.x" >}}A{{< /version >}}{{< version include-if="1.0.x" >}}B{{< /version >}}{{< version include-if="1.1.x" >}}C{{< /version >}}
           # Only this run's span is written, and the helper refuses to continue
           # if any other span moved -- that assertion is the whole safety net
           # keeping a 0.10.x run from rewriting 1.x values and vice versa.
@@ -642,10 +664,23 @@ jobs:
           PY_SPAN
           }
 
-          echo "Version-split conrefs (writing the $LINE span):"
-          write_span_conref "$VERSIONS_DIR/kagent.md"          "$LINE" "$KAGENT_VERSION"
-          write_span_conref "$VERSIONS_DIR/agent-substrate.md" "$LINE" "$SUBSTRATE_VERSION"
-          write_span_conref "$VERSIONS_DIR/max-kube.md"        "$LINE" "$MAX_KUBE"
+          # The spans are named for the docs version they describe (0.x, 1.0.x),
+          # while $LINE names the content directory (0.x, latest). Map one to the
+          # other here. When latest moves to a new minor line, change this case,
+          # the `version` values in docs-site/hugo.yaml, and the include-if tokens
+          # in docs-site/assets/kagent-docs/versions/ together.
+          case "$LINE" in
+            0.x)    SPAN=0.x ;;
+            latest) SPAN=1.0.x ;;
+            *)      echo "Error: no conref span for line '$LINE'."; exit 1 ;;
+          esac
+
+          echo "Version-split conrefs (writing the $SPAN span):"
+          write_span_conref "$VERSIONS_DIR/kagent.md"          "$SPAN" "$KAGENT_VERSION"
+          write_span_conref "$VERSIONS_DIR/agent-substrate.md" "$SPAN" "$SUBSTRATE_VERSION"
+          # The Agent Substrate chart is published at the same version as the release.
+          write_span_conref "$VERSIONS_DIR/agent-substrate-chart.md" "$SPAN" "$SUBSTRATE_VERSION"
+          write_span_conref "$VERSIONS_DIR/max-kube.md"        "$SPAN" "$MAX_KUBE"
 
           # Flat conrefs, read only by 1.x pages. On a 0.x run their values
           # would come from the 0.10.x tree and silently replace what the 1.x
@@ -671,7 +706,12 @@ jobs:
             }
 
             echo "Flat conrefs:"
-            write_conref "$VERSIONS_DIR/kmcp.md"         "$KMCP_VERSION"
+            # Empty when kagent no longer bundles kmcp; see the extraction step.
+            if [ -n "$KMCP_VERSION" ]; then
+              write_conref "$VERSIONS_DIR/kmcp.md"       "$KMCP_VERSION"
+            else
+              echo "  kmcp.md: SKIPPED, kagent does not bundle kmcp. Left at $(cat "$VERSIONS_DIR/kmcp.md")"
+            fi
             # Only when it resolved; see the cross-check step above.
             if [ -n "${KMCP_LATEST:-}" ]; then
               write_conref "$VERSIONS_DIR/kmcp-latest.md" "$KMCP_LATEST"
@@ -698,6 +738,11 @@ jobs:
             else
               echo "  runtime-image-claude.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/runtime-image-claude.md")"
             fi
+            if [ -n "${RUNTIME_IMAGE_CODEX:-}" ]; then
+              write_conref "$VERSIONS_DIR/runtime-image-codex.md" "$RUNTIME_IMAGE_CODEX"
+            else
+              echo "  runtime-image-codex.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/runtime-image-codex.md")"
+            fi
           fi
 
       # Three fragments of the PR body that exist only on a 1.x run. Built here
@@ -712,11 +757,12 @@ jobs:
               echo "KMCP_SOURCE_LINE=- **kmcp**: [\`${KMCP_TAG}\`](https://github.com/${{ github.repository_owner }}/kmcp/releases/tag/${KMCP_TAG}) (\`${KMCP_COMMIT}\`)"
               echo "LINE_SCOPE_NOTE="
               echo "FLAT_CONREF_ROWS<<ROWS_EOF"
-              echo "| \`kmcp\` | \`${KMCP_VERSION}\` | \`go/go.mod\` require (what kagent bundles) |"
+              echo "| \`kmcp\` | \`${KMCP_VERSION:-not bundled}\` | \`go/go.mod\` require (what kagent bundles) |"
               echo "| \`kmcp-latest\` | \`${KMCP_LATEST:-unresolved}\` | kmcp's latest release (what the kmcp guides show) |"
               echo "| \`kagent-tools\` | \`${KAGENT_TOOLS_VERSION}\` | \`helm/kagent/Chart-template.yaml\` |"
               echo "| \`runtime-image\` | \`${RUNTIME_IMAGE:-unresolved}\` | GHCR, at \`${KAGENT_TAG}\` |"
               echo "| \`runtime-image-claude\` | \`${RUNTIME_IMAGE_CLAUDE:-unresolved}\` | GHCR, at \`${KAGENT_TAG}\` |"
+              echo "| \`runtime-image-codex\` | \`${RUNTIME_IMAGE_CODEX:-unresolved}\` | GHCR, at \`${KAGENT_TAG}\` |"
               echo "ROWS_EOF"
             } >> $GITHUB_ENV
           else
@@ -725,12 +771,6 @@ jobs:
               echo "LINE_SCOPE_NOTE=No kmcp, kagent-tools or runtime-image conref is touched on a $LINE run: no $LINE page reads them, and their values would come from the ${KAGENT_VERSION%%.*}.x tree."
               echo "FLAT_CONREF_ROWS="
             } >> $GITHUB_ENV
-          fi
-
-          if [ "$WITH_ENV_DOCS" = "true" ]; then
-            echo "ENV_DOCS_NOTE=The environment variable reference is regenerated from \`docs/env.md\` in the kagent checkout, which upstream generates from the registry in \`go/core/pkg/env\` and holds to it in CI. The \`testing\` section is dropped as repository-facing; pass \`--include-section testing\` to publish it." >> $GITHUB_ENV
-          else
-            echo "ENV_DOCS_NOTE=No environment variable reference is generated on a $LINE run: \`docs/env.md\` does not exist at that line's releases." >> $GITHUB_ENV
           fi
 
       - name: Flag whether the conrefs moved
@@ -839,6 +879,12 @@ jobs:
           sed -i 's/</\&lt;/g' "./out.md"
           sed -i 's/>/\&gt;/g' "./out.md"
           sed -i 's/__BR_TAG__/<br \/>/g' "./out.md"
+
+          # crd-ref-docs links the underlying type of a type whose Go definition
+          # is an anonymous struct (S3Object) to a heading that it never emits,
+          # so the link is dead in the page and the link checker reports it.
+          # Keep the type text and drop the link.
+          sed -i -E 's/\[(struct\{[^]]*\})\]\(#struct\{[^)]*\}\)/\1/g' "./out.md"
 
           # crd-ref-docs's markdown renderer emits multiple consecutive blank
           # lines around headings/descriptions. Collapse runs of 2+ blank
@@ -1090,6 +1136,15 @@ jobs:
             path.write_text(text)
             PY
 
+            # Carry over the existing page's `aliases:` block, so a redirect
+            # from a retired URL (such as the env-vars page) survives
+            # regeneration. Reads only the frontmatter, from `aliases:` through
+            # its indented list items.
+            HELM_ALIASES=""
+            if [ -f "$HELM_PAGE" ]; then
+              HELM_ALIASES=$(awk 'NR>1 && /^---$/ {exit} /^aliases:/ {a=1; print; next} a && /^  - / {print; next} {a=0}' "$HELM_PAGE")
+            fi
+
             # Write the Hugo page: plain YAML frontmatter + generated body.
             mkdir -p "$(dirname "$HELM_PAGE")"
             {
@@ -1099,6 +1154,7 @@ jobs:
               echo "description: $HELM_DESC"
               echo "weight: $HELM_WEIGHT"
               echo "author: kagent.dev"
+              [ -n "$HELM_ALIASES" ] && echo "$HELM_ALIASES"
               echo "---"
               echo
             } > "$HELM_PAGE"
@@ -1113,7 +1169,7 @@ jobs:
             head -50 "$HELM_PAGE"
 
       - name: Install Python deps for CLI doc generation
-        run: pip3 install --user pyyaml
+        run: pip install pyyaml
 
       - name: Build kagent CLI binary
         run: |
@@ -1166,31 +1222,6 @@ jobs:
             --out-dir "$KMCP_CLI_DIR" \
             --url-prefix "$KMCP_CLI_URL_PREFIX"
 
-      - name: Generate environment variable reference
-        if: env.WITH_ENV_DOCS == 'true'
-        # kagent generates docs/env.md from the registry in go/core/pkg/env,
-        # and its own CI fails the build when the two drift (make
-        # env-docs-check). So the checked-out file is authoritative and this
-        # step only reshapes it into a page; it does not re-derive anything
-        # from Go source, and needs no build.
-        run: |
-          set -euo pipefail
-          cd "$GITHUB_WORKSPACE/website"
-          SOURCE="$GITHUB_WORKSPACE/kagent/docs/env.md"
-          # Fail loudly rather than skipping. A missing file here means the
-          # release being documented dropped or moved the registry output,
-          # which is a change this job must not paper over by silently
-          # leaving the published page on its previous contents.
-          if [ ! -f "$SOURCE" ]; then
-            echo "Error: $SOURCE not found in the kagent checkout at $KAGENT_VERSION."
-            echo "kagent generates it with 'make env-docs'. If upstream moved or"
-            echo "removed it, update this step and scripts/generate-env-docs.py."
-            exit 1
-          fi
-          python3 scripts/generate-env-docs.py \
-            --source "$SOURCE" \
-            --out "$KAGENT_ENV_PAGE"
-
       - name: Audit generated CLI docs
         run: |
           cd "$GITHUB_WORKSPACE/website"
@@ -1202,7 +1233,7 @@ jobs:
           fi
 
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           path: website
@@ -1210,15 +1241,13 @@ jobs:
           signoff: true
           title: "Update kagent ${{ env.LINE }} reference docs at ${{ env.KAGENT_TAG }}${{ env.CONREFS_CHANGED && ' (version conrefs changed)' || '' }}"
           body: |
-            Regenerates the kagent **${{ env.LINE }}** API and Helm references, its CLI and environment variable pages, and the version conrefs at a released tag. Nothing here was read from either repository's `main`:
+            Regenerates the kagent **${{ env.LINE }}** API and Helm references, its CLI pages, and the version conrefs at a released tag. Nothing here was read from either repository's `main`:
             - **kagent**: [`${{ env.KAGENT_TAG }}`](https://github.com/${{ github.repository_owner }}/kagent/releases/tag/${{ env.KAGENT_TAG }}) (`${{ env.KAGENT_COMMIT }}`)
             ${{ env.KMCP_SOURCE_LINE }}
 
             The `${{ env.LINE }}` span of `versions/kagent.md` moves to `${{ env.KAGENT_VERSION }}`, so the `helm install --version` lines on those pages and the reference content beside them describe the same release. Only this line's spans were written; the other line's are asserted unchanged.
 
             ${{ env.LINE_SCOPE_NOTE }}
-
-            ${{ env.ENV_DOCS_NOTE }}
 
             ${{ env.CONREF_NOTE }}
 
@@ -1230,6 +1259,7 @@ jobs:
             | ------ | ----- | ------ |
             | `kagent` (${{ env.LINE }} span) | `${{ env.KAGENT_VERSION }}` | the release tag this run documents |
             | `agent-substrate` (${{ env.LINE }} span) | `${{ env.SUBSTRATE_VERSION }}` | `go/go.mod` replace target |
+            | `agent-substrate-chart` (${{ env.LINE }} span) | `${{ env.SUBSTRATE_VERSION }}` | `go/go.mod` replace target, the same as `agent-substrate` |
             | `max-kube` (${{ env.LINE }} span) | `${{ env.MAX_KUBE }}` | `Makefile` `KIND_IMAGE_VERSION` |
             ${{ env.FLAT_CONREF_ROWS }}
 

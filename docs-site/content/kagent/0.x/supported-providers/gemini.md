@@ -13,7 +13,7 @@ Make sure that your Google Cloud account has a project with the Gemini API enabl
 
 ## Configuring Gemini
 
-1. Get your API key from [Google AI Studio](https://ai.google.dev/).
+1. Get your API key from [Google AI Studio](https://aistudio.google.com/welcome).
 
 2. Create a Kubernetes Secret that stores the API key.
 
@@ -21,7 +21,7 @@ Make sure that your Google Cloud account has a project with the Gemini API enabl
    kubectl create secret generic kagent-gemini -n kagent --from-literal GOOGLE_API_KEY=<your_api_key>
    ```
 
-3. Create a `ModelConfig` resource using the `Gemini` provider. You can find the latest model names and capabilities on the [Gemini API docs](https://ai.google.dev/gemini-api/docs/models). Replace the `model` field with your chosen model name, such as `gemini-2.5-pro`.
+3. Create a `ModelConfig` resource using the `Gemini` provider. You can find the latest model names and capabilities on the [Gemini API docs](https://aistudio.google.com/docs/models). Replace the `model` field with your chosen model name, such as `gemini-2.5-pro`.
 
 ```yaml
 apiVersion: kagent.dev/v1alpha2

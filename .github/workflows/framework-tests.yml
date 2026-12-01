@@ -43,10 +43,6 @@ on:
       - 'docs-site/go.mod'
       - 'docs-site/go.sum'
       - 'docs-site/hugo.yaml'
-      # Layered on top of hugo.yaml by the build step below, so a change to it
-      # changes what this job renders. Drop this line when the overlay goes
-      # away at the 1.0 release.
-      - 'docs-site/hugo.preview.yaml'
       - 'docs-site/.docs-test.toml'
       - '.github/workflows/framework-tests.yml'
   workflow_dispatch:
@@ -122,21 +118,7 @@ jobs:
           npm ci
           # Capture the build log so hugo-warnings.spec can scan it for ERROR /
           # WARN lines; surface it and fail if the build itself fails.
-          #
-          # The preview overlay and -D are what put content/kagent/1.x/ in this
-          # build at all. That section is withheld from production by a draft
-          # cascade in 1.x/_index.md, so a plain `hugo --config hugo.yaml`
-          # renders ZERO 1.x pages and the `content` scanners below pass green
-          # having walked none of them — which is the whole reason this job
-          # includes docs-site/content/** in its path filter. The overlay also
-          # restores the 1.x entry in params.versions, without which every
-          # {{< version include-if="1.x" >}} renders empty and hugo-warnings
-          # sees a clean log for a build that is quietly missing a docset.
-          # Both are temporary: at the 1.0 release the draft keys and
-          # hugo.preview.yaml go away, and this line reverts to
-          # `hugo --config hugo.yaml --gc --minify`. links.yml and the
-          # Makefile's serve-docs target layer the overlay the same way.
-          hugo --config hugo.yaml,hugo.preview.yaml -D --gc --minify > .build.log 2>&1 || { cat .build.log; exit 1; }
+          hugo --config hugo.yaml --gc --minify > .build.log 2>&1 || { cat .build.log; exit 1; }
 
       - name: Install harness dependencies
         working-directory: docs-theme-extras
@@ -147,13 +129,19 @@ jobs:
       # outright (apt-get update stalls on endless "Ign:" retries instead of
       # failing) — same root cause as the timeout guard above. Point apt at
       # the direct global mirror before Playwright's installer shells out to
-      # apt-get, instead of just waiting longer.
+      # apt-get, instead of just waiting longer. Use https: plain http to
+      # archive.ubuntu.com has also stalled ~30s per index file before apt
+      # falls back to https, which alone used up the 15-minute job budget
+      # (kagent-dev/website#568). The short timeout makes any remaining dead
+      # endpoint fail over in seconds rather than half a minute.
       - name: Work around flaky azure.archive.ubuntu.com apt mirror
         run: |
-          sudo sed -i 's|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g' \
+          sudo sed -i -E 's|http://(azure\.)?archive\.ubuntu\.com|https://archive.ubuntu.com|g' \
             /etc/apt/sources.list \
             /etc/apt/sources.list.d/*.sources \
             /etc/apt/apt-mirrors.txt 2>/dev/null || true
+          printf 'Acquire::http::Timeout "10";\nAcquire::https::Timeout "10";\n' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-timeout >/dev/null
 
       - name: Install Playwright browsers
         working-directory: docs-theme-extras

@@ -1,0 +1,10 @@
+---
+title: Substrate runtime
+description: Learn how Agent Substrate isolates, suspends, and resumes the Actors that run your agents.
+weight: 60
+author: kagent.dev
+aliases:
+  - /kagent/latest/substrate-runtime/
+---
+
+The pages in this section explain how Agent Substrate runs, isolates, and connects every Actor, whether the Actor runs an agent or a standalone Sandbox. To create a Sandbox and run your own commands in it, see [Sandboxes]({{< link path="sandboxes" >}}).
