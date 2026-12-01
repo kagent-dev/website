@@ -50,6 +50,14 @@ updates:
       npm-minor-patch:
         patterns:
           - "*"
+        # The Worker runtime packages can break production at request time,
+        # after a clean build and deploy (kagent-dev/website#606). Dependabot
+        # PRs get no preview, so each of these arrives as its own PR for a
+        # person to load in a browser before merging.
+        exclude-patterns:
+          - "next"
+          - "@opennextjs/cloudflare"
+          - "wrangler"
         update-types:
           - "minor"
           - "patch"
