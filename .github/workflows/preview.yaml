@@ -22,12 +22,12 @@ concurrency:
 
 jobs:
   deploy:
-    # Fork and Dependabot PRs cannot read the Cloudflare secrets, so the upload
-    # would always fail. Skip the whole job for them instead.
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+    # Every PR builds the site, so a dependency bump that breaks the build fails
+    # here. Fork and Dependabot PRs cannot read the Cloudflare secrets, so only
+    # the upload, URL and comment steps are skipped for them (see `upload`).
     runs-on: ubuntu-latest
+    env:
+      CAN_UPLOAD: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     # Declared explicitly so the comment step below does not depend on whatever
     # the repo-wide default token permission happens to be.
     permissions:
@@ -68,6 +68,7 @@ jobs:
       # hyphens), and `<alias>-<worker>` must stay under the 63-char DNS limit, so
       # sanitize and cap the length.
       - name: Compute preview alias from branch name
+        if: env.CAN_UPLOAD == 'true'
         id: alias
         env:
           HEAD_REF: ${{ github.head_ref }}
@@ -80,6 +81,7 @@ jobs:
           echo "Preview alias: $alias"
 
       - name: Upload preview version (does NOT touch production)
+        if: env.CAN_UPLOAD == 'true'
         id: deploy
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -97,6 +99,7 @@ jobs:
           command: versions upload --minify --preview-alias ${{ steps.alias.outputs.alias }}
 
       - name: Print website URLs
+        if: env.CAN_UPLOAD == 'true'
         env:
           # Per-version URL (changes each push) from the wrangler-action output;
           # stable alias URL built from the branch alias + fixed worker/subdomain.
@@ -111,11 +114,9 @@ jobs:
       # the first push creates it, every later push edits that same comment in
       # place rather than piling up a new one per run.
       #
-      # Fork PRs are skipped. They cannot reach the Cloudflare secrets, so the
-      # upload step above fails before this one runs; the guard just makes the
-      # intent explicit.
+      # Fork and Dependabot PRs are skipped, because they have no preview upload.
       - name: Comment preview URLs on the PR
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: env.CAN_UPLOAD == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
