@@ -27,7 +27,9 @@ on:
       - docs-site/playwright/provisioners/**
       - docs-site/assets/kagent-docs/versions/kagent.md
       - docs-site/assets/kagent-docs/versions/agent-substrate.md
-      # The latest label that selects each conref arm comes from here.
+      # The latest label that selects each conref arm comes from here. Deliberate: most
+      # hugo.yaml edits (menus, params) cannot move a pixel and cost a no-op run, but a
+      # release relabel need not touch a conref, and missing it is the invisible failure.
       - docs-site/hugo.yaml
       - .github/workflows/playwright-screenshots.yaml
 
@@ -72,6 +74,16 @@ jobs:
         with:
           path: website
 
+      # conref-version.py reads hugo.yaml with PyYAML. Pinned interpreter, as in
+      # update-ref-docs.yaml, rather than the runner image's system Python.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the version helper's dependency
+        run: pip install pyyaml
+
       # The latest docs line shows the released UI, so build the UI source at the release
       # tag the install guide pins. The default branch carries unreleased UI changes: the
       # conversation rename in kagent#3776 moved this capture's route and test IDs, and
@@ -79,7 +91,11 @@ jobs:
       - name: Resolve the docs-pinned kagent release
         id: release
         working-directory: website/docs-site
-        run: echo "version=$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)" >> "$GITHUB_OUTPUT"
+        # Assign first: inside the echo argument the helper's exit status is lost, and a
+        # failure would write `version=` and fail later at a checkout of ref `v`.
+        run: |
+          version="$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       # The mock backend is a service worker the released image does not ship, so the
       # capture needs the UI source, not a published image.
@@ -223,6 +239,16 @@ jobs:
           sudo install -m 0755 /tmp/kind /usr/local/bin/kind
           kind --version
 
+      # conref-version.py reads hugo.yaml with PyYAML. Pinned interpreter, as in
+      # update-ref-docs.yaml, rather than the runner image's system Python.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the version helper's dependency
+        run: pip install pyyaml
+
       - name: Install the kagent CLI
         working-directory: website/docs-site
         run: |
@@ -231,7 +257,7 @@ jobs:
           # provisioner refuses to run if the two disagree. The helper fails rather than
           # returning raw shortcode text, so a relabel cannot pass a garbage version.
           version="$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)"
-          curl -fsSL https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent \
+          curl -fsSL "https://raw.githubusercontent.com/kagent-dev/kagent/refs/tags/v${version}/scripts/get-kagent" \
             | bash -s -- --version "v${version}"
           kagent version
 
