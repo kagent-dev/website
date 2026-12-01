@@ -19,7 +19,7 @@ The part I kept coming back to is the time between commands. A coding agent spen
 
 In this post we take the OpenShell Claude Code setup and run it on kagent 1.x and Agent Substrate. Each step maps to something you already did in the tutorial, but you do not need to have followed it.
 
-Two notes before we start. First, kagent 1.x is in alpha at the time of writing, and the versions below are the ones I tested. Check the [kagent 1.x docs](https://kagent.dev/docs/kagent/1.x/) for current ones. Second, Claude Code is the easy case. kagent has a built-in runtime for it, so there is no image to build. An agent without a built-in runtime needs more work.
+Two notes before we start. First, I tested this on kagent 1.0.1, which installs Agent Substrate 1.0.0. Check the [kagent 1.x docs](https://kagent.dev/docs/kagent/1.x/) for current versions. Second, Claude Code is the easy case. kagent has a built-in runtime for it, so there is no image to build. An agent without a built-in runtime needs more work.
 
 ## Why move: agents spend their lives waiting
 
@@ -33,13 +33,13 @@ Before the steps, here is the case for doing this at all, because it is the reas
 2. A **worker** is a pod that is already running. A **worker pool** is a set of them that every actor shares. Substrate schedules an actor onto an existing worker instead of starting a new pod per session.
 3. A **snapshot** is the actor's saved state. kagent suspends an actor at every turn boundary, as soon as nothing is running, which includes a task that finished and one that is waiting for a person (`INPUT_REQUIRED`). The snapshot holds process memory, filesystem changes, and the durable volume, and it goes to object storage. The worker is freed. On the next message, the actor is restored onto *any* free worker, not necessarily the one it ran on before.
 
-A suspended actor costs storage, not compute. Agent Substrate's own target for the suspend and resume cycle is 100 milliseconds at the 95th percentile. I did not measure that, so treat it as the project's goal, not a result. kagent's docs state the consequence directly: a worker pool can carry far more actors than it has workers at any one moment.
+A suspended actor costs storage, not compute. Agent Substrate's own target for the suspend and resume cycle is 100 milliseconds at the 95th percentile. kagent's docs state the consequence directly: a worker pool can carry far more actors than it has workers at any one moment.
 
 ![One agent's afternoon shown twice. On a long-lived sandbox the allocation is held through every review, CI run, and approval wait. On an Agent Substrate actor, a worker is used only during the three turns, and the waits are snapshots in object storage.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/01-idle-agent.png)
 
 *The same agent and the same work. Schematic with illustrative timings, not measured data.*
 
-**Where the gain comes from, and where it stops.** The saving scales with idle time. An agent that is busy all day gets little from suspending. A fleet of agents that mostly wait gets a lot. Two limits are worth knowing. A session with no task activity for seven days is deleted by default (`controller.sessionIdleTTL` in the Helm chart changes it, and `0` turns it off), although a task that is running or waiting for approval never expires. And all of this is alpha software.
+**Where the gain comes from, and where it stops.** The saving scales with idle time. An agent that is busy all day gets little from suspending. A fleet of agents that mostly wait gets a lot. One limit is worth knowing. A session with no task activity for seven days is deleted by default (`controller.sessions.idleTtl` in the Helm chart changes it), although a task that is running or waiting for approval never expires.
 
 ## What maps, and what changes
 
@@ -69,34 +69,34 @@ Three differences are worth knowing now, because they explain the rest of the po
 
 Agent Substrate is the runtime, and kagent is the control plane you talk to. The kagent 1.x [installation guide](https://kagent.dev/docs/kagent/1.x/setup/installation/) is the source of truth for this step. Here is the shape of it, so you know what you are signing up for.
 
-1. Check the prerequisites. You need Helm 3, `kubectl`, `jq`, `openssl`, and the `kubectl-ate` plugin. The cluster must run Kubernetes 1.37 or later with the `certificates.k8s.io/v1beta1` API enabled.
-
-2. Install the Substrate CRDs and runtime into the `ate-system` namespace:
+1. Check the prerequisites. You need `kubectl`, `helm`, `jq`, and an Anthropic API key. The cluster must run Kubernetes 1.37 or later and serve the `PodCertificateRequest` and `ClusterTrustBundle` APIs (a default `kind` node on v1.37 does). Plan for at least 4 GB of memory. For a local cluster:
 
    ```bash
-   helm upgrade --install substrate-crds \
-     oci://ghcr.io/kagent-dev/substrate/helm/substrate-crds \
-     --version 0.3.0-alpha3 \
-     --namespace ate-system --create-namespace
-
-   helm upgrade --install substrate \
-     oci://ghcr.io/kagent-dev/substrate/helm/substrate \
-     --version 0.3.0-alpha3 \
-     --namespace ate-system \
-     -f - <<EOF
-   credentialProvider:
-     namespacePolicies:
-     - atespace: kagent
-       allowedNamespaces: [kagent]
-   EOF
+   kind create cluster --name kagent --image kindest/node:v1.37.0
    ```
 
-3. Create the identity material (the CA and JWT pools) with the `kubectl ate admin` commands, extract the root certificate, and roll Substrate out again with `--reuse-values`. Follow the installation guide for these steps; they are where most first-run problems come from. Add one more pool for this guide: the gateway CA that lets the egress gateway inject credentials into HTTPS requests (Step 3). Create it before you wait for the rollout, next to the other pools:
+2. Install the `kagent` CLI, then let it install everything else. The `kagent install` command sets up the CRDs, Substrate with its identity material and the gateway CA that lets the egress gateway inject credentials into HTTPS requests (Step 3), a development PostgreSQL, kagent, and a worker pool:
 
    ```bash
-   kubectl ate admin make-ca-pool --ca-id=1 --name=egress-mitm-ca-pool \
-     --secret-namespace=ate-system --key-type=ECDSAP256
+   curl https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent | bash -s -- --version v1.0.1
+
+   export OPENAI_API_KEY=unused   # the installer wants a default provider key; this guide uses Anthropic
+   kagent install --namespace kagent
+   kubectl rollout status deployment/kagent-controller -n kagent --timeout=300s
+   kubectl get workerpools -n kagent
    ```
+
+   Wait for the node to be `Ready` before you run `kagent install`. Each Helm step waits five minutes, and a pod stuck on the control-plane taint can use that up. On a fresh `kind` cluster, the install took about a minute. However, consider the network speed as it will pull several container images.
+
+3. Install the `kubectl-ate` plugin, which lets you look at actors. Substrate `v1.0.0` is the version that kagent 1.0.1 installs:
+
+   ```bash
+   curl -fsSL -o kubectl-ate \
+     "https://github.com/kagent-dev/substrate/releases/download/v1.0.0/kubectl-ate-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
+   chmod +x kubectl-ate && sudo mv kubectl-ate /usr/local/bin/
+   ```
+
+   The plugin prints `no --token-file given; acting as the shared identity` on every call. It is a warning, and the commands work.
 
 4. Confirm the Substrate pods are running:
 
@@ -104,66 +104,36 @@ Agent Substrate is the runtime, and kagent is the control plane you talk to. The
    kubectl get pods -n ate-system
    ```
 
-5. Install kagent with the Substrate integration enabled and a worker pool created for you. Because this guide uses Anthropic, make it the default provider, so the chart also creates the Secret you need in Step 2:
+You should see a worker pool named `kagent-default`. This is the shared capacity every actor will be scheduled onto. Suspended actors hold no worker. The installer also creates a few default Harnesses (`kagent-default`, `codex-default`, `claude-default`), which this guide does not use.
 
-   ```bash
-   export ANTHROPIC_API_KEY="your-api-key-here"
+`kagent install` takes no Helm flags. To change a chart value later, such as the pool size, put it in a values file and point a CLI config at it. Use this instead of `kubectl scale`: Helm owns the replica count, and a later install fails with a field conflict if you changed it behind its back. Run it with the same provider key as before, because each run sets its own values and keeps none from the last one:
 
-   helm upgrade --install kagent-crds \
-     oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \
-     --version 1.0.0-alpha7 \
-     --namespace kagent --create-namespace --wait
-
-   helm upgrade --install kagent \
-     oci://ghcr.io/kagent-dev/kagent/helm/kagent \
-     --version 1.0.0-alpha7 \
-     --namespace kagent --create-namespace --timeout 10m \
-     -f - <<EOF
-   providers:
-     default: anthropic
-     anthropic:
-       apiKey: ${ANTHROPIC_API_KEY}
-   controller:
-     grpc:
-       reflection: true
-     substrate:
-       enabled: true
-       ateApiEndpoint: dns:///api.ate-system.svc:443
-       atenetRouterURL: http://atenet-router.ate-system.svc:80
-   substrateWorkerPool:
-     create: true
-     replicas: 3
-     workerImage: "ghcr.io/kagent-dev/substrate/ateom-gvisor:v0.3.0-alpha3"
-   EOF
-   ```
-
-6. Verify, and install the kagent CLI at the same version as the controller:
-
-   ```bash
-   kubectl rollout status deployment/kagent-controller -n kagent --timeout=300s
-   kubectl get workerpools -n kagent
-
-   curl https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent | bash -s -- --version v1.0.0-alpha7
-   ```
-
-   You should see a worker pool named `kagent-default`. This is the shared capacity every actor will be scheduled onto. Suspended actors hold no worker. Three is enough for the experiments here, and you can change it later with `helm upgrade kagent ... --reuse-values --set substrateWorkerPool.replicas=<n>`. Scale through Helm, not `kubectl scale`: Helm owns the replica count, and a later `helm upgrade` fails with a field conflict if you changed it behind its back.
+```bash
+cat > kagent-values.yaml <<EOF
+substrateWorkerPool:
+  replicas: 3
+EOF
+cat > kagent-config.yaml <<EOF
+install:
+  kagent:
+    valuesFiles: [kagent-values.yaml]
+EOF
+kagent --config kagent-config.yaml install --namespace kagent
+```
 
 ## Step 2: Tell kagent which model to use
 
 In the OpenShell tutorial, the Claude Code provider profile held your Anthropic key and named the endpoint. In kagent, the key lives in a `Secret` and the model lives in a `ModelConfig`.
 
-1. Check for the secret. If you installed with Anthropic as the default provider in Step 1, the chart already created `kagent-anthropic`:
+1. Create the secret. In Step 1 the installer got a placeholder provider key, so nothing for Anthropic exists yet:
 
    ```bash
-   kubectl get secret kagent-anthropic -n kagent
-   ```
-
-   If it is not there, create it:
-
-   ```bash
+   export ANTHROPIC_API_KEY="your-api-key-here"
    kubectl create secret generic kagent-anthropic -n kagent \
      --from-literal ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
    ```
+
+   If you installed kagent with Anthropic as the default provider, the chart already created `kagent-anthropic`, and you can skip this.
 
 2. Save this as `modelconfig-anthropic.yaml`:
 
@@ -189,22 +159,22 @@ In the OpenShell tutorial, the Claude Code provider profile held your Anthropic 
    kubectl apply -f modelconfig-anthropic.yaml
    ```
 
-## Step 3: Understand egress before you hit a 403
+## Step 3: Understand egress before you hit a denial
 
 This is the step where the two models differ most, so slow down for it.
 
 In OpenShell, the policy said which hosts and paths the sandbox could reach, and you edited it from the outside while the agent ran. Agent Substrate starts from the opposite default. The gateway denies outbound traffic unless a rule allows it, and an actor with no policy gets no outbound connection at all. kagent builds the policy from the `AgentTemplate`: the model provider endpoint, remote MCP servers, HTTP tools, and skill sources that the template names become the allow-list. As the docs put it, a destination becomes reachable by being named in the template.
 
-![Claude Code sends placeholder credentials to the egress gateway, which checks the allow-list from the AgentTemplate, terminates TLS, and swaps in the real key before calling api.anthropic.com and api.githubcopilot.com. A git clone to github.com and an unrequested call to a Datadog log intake are denied with a 403.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/04-egress-credential-injection.png)
+![Claude Code sends placeholder credentials to the egress gateway, which checks the allow-list from the AgentTemplate, terminates TLS, and swaps in the real key before calling api.anthropic.com and api.githubcopilot.com. A git clone to github.com and an unrequested call to a Datadog log intake are blocked.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/04-egress-credential-injection.png)
 
 *Default-deny egress in action. Set `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` to remove the unrequested call.*
 
 The credential works differently from the tutorial too:
 
-1. **The key never enters the actor.** kagent turns the `ModelConfig` secret into a binding on the gateway: for requests to `api.anthropic.com`, replace the `x-api-key` header with the current value of the Secret. The gateway can do that because it terminates the TLS connection, which is why you created the gateway CA in Step 1.
+1. **The key never enters the actor.** kagent turns the `ModelConfig` secret into a binding on the gateway: for requests to `api.anthropic.com`, replace the `x-api-key` header with the current value of the Secret. The gateway can do that because it terminates the TLS connection, which is why Step 1 set up a gateway CA.
 2. **The agent sees a placeholder.** Claude Code insists on having an API key, so it gets an inert value, `kagent-credential-injected`. I checked from inside a running actor: `ANTHROPIC_API_KEY` starts with `kagent-crede`, not with your key.
 3. **The actor trusts the gateway's CA automatically.** Substrate mounts the CA bundle and sets the standard CA environment variables. Claude Code runs on Node, so it picks up `NODE_EXTRA_CA_CERTS`. Do not set those variables yourself: the harness rejects overrides.
-4. **Denials are visible.** A blocked request returns a `403`, and the gateway logs `actor egress policy denied` with the actor and host. This is the counterpart of `openshell logs`:
+4. **Denials are visible.** What a blocked request looks like depends on the destination. On 1.0.x, a host the template does not name, such as `github.com`, does not resolve from inside the actor. Earlier releases returned a `403` from the gateway for it. Some calls still reach the gateway and get a `403`, such as the Datadog call below, and the gateway logs those. The gateway log is the counterpart of `openshell logs`:
 
    ```bash
    kubectl logs -n ate-system deploy/atenet-egress -c agentgateway -f
@@ -225,10 +195,10 @@ In OpenShell, the sandbox is defined by flags on a command. In kagent 1.x it is 
 1. Find the image. kagent publishes the Claude runtime as `ghcr.io/kagent-dev/kagent/claude-harness`, tagged with the kagent version. Substrate pins images by digest, not by tag, so look up the digest of the tag that matches your install:
 
    ```bash
-   docker buildx imagetools inspect ghcr.io/kagent-dev/kagent/claude-harness:1.0.0-alpha7
+   docker buildx imagetools inspect ghcr.io/kagent-dev/kagent/claude-harness:1.0.1
    ```
 
-   The first line to read is `Digest:`. For `1.0.0-alpha7` it is `sha256:1bce31de2ffe651c23f1fc64d57d6625d937ad4e8e46836f4f2208128f2c2bb0`, and it covers both `linux/amd64` and `linux/arm64`. Note that the tag has no `v` in front, unlike the Git tag. It is the digest of the multi-platform index, which is the one to use.
+   The first line to read is `Digest:`. For `1.0.1` it is `sha256:111d28bc8552469b028d91ecd2352c9d44811aba07be12b1e6868db7948f904e`, and it covers both `linux/amd64` and `linux/arm64`. Note that the tag has no `v` in front, unlike the Git tag. It is the digest of the multi-platform index, which is the one to use.
 
 2. Save this as `claude.yaml`:
 
@@ -244,7 +214,7 @@ In OpenShell, the sandbox is defined by flags on a command. In kagent 1.x it is 
        - name: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
          value: "1"   # skip Claude Code's own telemetry calls, which default-deny egress blocks
      workload:
-       image: ghcr.io/kagent-dev/kagent/claude-harness@sha256:1bce31de2ffe651c23f1fc64d57d6625d937ad4e8e46836f4f2208128f2c2bb0
+       image: ghcr.io/kagent-dev/kagent/claude-harness@sha256:111d28bc8552469b028d91ecd2352c9d44811aba07be12b1e6868db7948f904e
      substrate:
        workerPoolRef:
          name: kagent-default
@@ -267,8 +237,9 @@ In OpenShell, the sandbox is defined by flags on a command. In kagent 1.x it is 
      name: claude
      namespace: kagent
    spec:
-     templateRef:
-       name: claude-template
+     template:
+       ref:
+         name: claude-template
      harnessRef:
        name: claude-harness
    ```
@@ -281,7 +252,7 @@ In OpenShell, the sandbox is defined by flags on a command. In kagent 1.x it is 
 
 4. Compare it to the tutorial. `claude: {}` selects the built-in Claude runtime, and it is always empty. There is no `workload.command`, because the image already knows what to run. `workload.image` replaces `--from`, and there is no Dockerfile on your side. The `env` entry is the only setting I changed from the defaults. There is also no credential in the Harness. Its `env` accepts literal values only, so the Anthropic key lives in the `ModelConfig` and reaches Claude through the gateway. `workerPoolRef` says which shared capacity the agent runs on, and `snapshotPolicy.location` is where state goes when the actor suspends, which OpenShell did not give you.
 
-A note on what is in the image. It is Alpine with Claude Code (version 2.1.260 in this release), `git`, `ripgrep`, and `bash`. There is no `gh`, no Python, and no Node. If your OpenShell image had your own toolchain, this is the one place where the move is not free. I did not try to build on top of the harness image.
+A note on what is in the image. It is Alpine with Claude Code, `git`, `ripgrep`, and `bash`. There is no `gh`, no Python, and no Node. If your OpenShell image had your own toolchain, this is the one place where the move is not free. I did not try to build on top of the harness image.
 
 ![Inside an actor, the kagent gateway talks A2A over gRPC to kagent-claude, which drives claude -p with JSON; both use the durable /data volume (workspace and claude directories), and model calls leave through the egress gateway to api.anthropic.com.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/03-inside-the-actor.png)
 
@@ -356,11 +327,10 @@ A note on what is in the image. It is Alpine with Claude Code (version 2.1.260 i
    kagent agent invoke --session $SESSION_ID --task "Run: git clone https://github.com/kagent-dev/kagent.git /data/workspace/k  and tell me exactly what happened, including the error text."
    ```
 
-   Claude reports a failure with the gateway's message, and the gateway log shows the same denial:
+   Claude reports a failure. On 1.0.x the host does not resolve from inside the actor:
 
    ```text
-   remote: actor egress policy denied TLS destination
-   fatal: unable to access 'https://github.com/kagent-dev/kagent.git/': The requested URL returned error: 403
+   fatal: unable to access 'https://github.com/kagent-dev/kagent.git/': Could not resolve host: github.com
    ```
 
    This is the denial you would have fixed in OpenShell by editing `network_policies`. Here there is no policy to edit, and that is intentional. Step 6 shows how to give Claude GitHub access in the way kagent supports.
@@ -368,10 +338,10 @@ A note on what is in the image. It is Alpine with Claude Code (version 2.1.260 i
 7. You can also open the kagent UI to see sessions:
 
    ```bash
-   kubectl port-forward -n kagent svc/kagent-ui 8082:8080
+   kagent dashboard
    ```
 
-   Then browse to `http://localhost:8082`.
+   The command will open a browser pointing to `http://localhost:8082`.
 
 8. When you are done, delete the session:
 
@@ -440,57 +410,42 @@ The OpenShell tutorial gives Claude a GitHub token through a provider, lets the 
 
    Applying the file did two things at once. The template now names `api.githubcopilot.com`, so the gateway allows it. And the `Authorization` header is a binding on the gateway, so Claude never holds the token. I checked inside a running actor: the MCP credential variable starts with `kagent-crede`, like the Anthropic key.
 
-4. Ask for the push. Create a new session and send a task. `requireApproval: true` makes Claude pause before each call:
-
-   ```bash
-   export SESSION_ID=$(kagent agent session create --agent claude -o json | jq -r '.session.id')
-   kagent agent invoke --session $SESSION_ID --task "In <owner>/<repo>, create a branch called claude-hello, then add hello_world.py (a one-line Python hello world) to it using the GitHub tools. Do not ask me for a token."
-   ```
-
-   The CLI stops at the first gate:
+4. Ask for the push from the kagent UI. The UI shows each approval request with its Approve and Reject buttons, so it is the clearest place to watch this step. If the dashboard from Step 5 is not open, run `kagent dashboard`. Open **Agents**, select **claude**, and send this message in a new chat. A new chat is a new session, with its own actor. `requireApproval: true` makes Claude pause before each GitHub call:
 
    ```text
-   Claude requires approval before calling mcp__github-mcp__create_branch.
-   Input required to continue this Session.
+   In <owner>/<repo>, create a branch called claude-hello-docs, then add hello_world.py (a one-line Python hello world) to it using the GitHub tools. Do not ask me for a token.
    ```
 
-   While it waits, the actor is `ACTOR_STATE_PAUSED` with no worker, so a pending approval does not hold compute. This is the answer to the OpenShell tutorial's denied push, with a difference: nothing was denied. Claude asked, and the request carries the tool name and its arguments, so you can see the repository, the branch, and the file path before you decide.
+   The chat stops at the first gate and shows an amber card, "The agent is asking permission to run a tool":
 
-5. Answer the request. The kagent UI shows pending approvals for a session. The CLI has no approve command, so the examples repo (linked at the end) has a small script that sends the same A2A message the UI does (it needs the port-forward from Step 5). First, look at what is pending:
+   ![The kagent chat for the claude agent. Claude called mcp__github-mcp__create_branch with the branch, owner, and repo arguments shown, and an amber card below it names the tool and offers Approve, Reject, and Cancel request.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/08-ui-approval-request.png)
+
+   *The first gate. The call above the card carries its arguments: the branch, the owner, and the repository.*
+
+   While it waits, the actor is suspended with no worker, so a pending approval does not hold compute. This is the answer to the OpenShell tutorial's denied push, with a difference: nothing was denied. Claude asked, and the request carries the tool name and its arguments, so you can see the repository, the branch, and the file path before you decide.
+
+5. Click **Approve**. The chat records "Tool access approved" for `create_branch`, Claude continues, and the next gate is the file write. The arguments now show the path Claude chose, `hello_world.py`, and the branch it is writing to:
+
+   ![The chat after approving create_branch, which shows a green Tool access approved card. Claude then called mcp__github-mcp__create_or_update_file with branch claude-hello-docs and path hello_world.py, and a new amber card asks for approval.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/09-ui-file-write-gate.png)
+
+   *The second gate, on the file write. Nothing has been pushed yet.*
+
+6. This is the iteration loop from the tutorial. Say the file name is wrong. Click **Reject**. The card asks for an optional reason. Type one that tells Claude what to change:
+
+   ![The rejection form on the amber card, with the reason Name the file hello.py, not hello_world.py typed in and the Send rejection, Back, and Cancel request buttons below it.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/10-ui-reject-with-reason.png)
+
+   *The reason is a message back to Claude, not a note for you.*
+
+   Click **Send rejection**. Nothing is pushed. In the version I ran, the task does not end here: Claude reads your reason, tries again with `hello.py`, and stops at a new gate. The rejected call shows as failed with your reason in the error text, and the retry is waiting for you:
+
+   ![The chat after the rejection: a red Rejected card with the reason, a failed create_or_update_file call, Claude saying it will use hello.py, a new create_or_update_file call with path hello.py, and a new amber approval card.](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/11-ui-rejection-and-retry.png)
+
+   *The rejection and the retry in one view. The path in the new call is now `hello.py`.*
+
+7. Click **Approve** on the retry. Claude commits the file and reports the branch and commit. Check it:
 
    ```bash
-   ./scripts/approve.sh $SESSION_ID pending
-   ```
-
-   ```text
-   pending on task 01a116f2-abdf-7039-98fd-364bb12ec667:
-     mcp__github-mcp__create_branch {"branch":"claude-hello","owner":"<owner>","repo":"<repo>"}
-   ```
-
-   Approve it, and wait for the next gate, which is the file write:
-
-   ```bash
-   ./scripts/approve.sh $SESSION_ID
-   ./scripts/approve.sh $SESSION_ID pending
-   ```
-
-6. This is the iteration loop from the tutorial. Say the file name is wrong. Reject the write with a reason:
-
-   ```bash
-   ./scripts/approve.sh $SESSION_ID reject "Name the file hello.py, not hello_world.py"
-   ```
-
-   Nothing is pushed. Claude receives the rejection, and the task ends. Send a follow-up in the same session, and approve the retry:
-
-   ```bash
-   kagent agent invoke --session $SESSION_ID --task "Go ahead and push it again, using the file name from my rejection reason."
-   ./scripts/approve.sh $SESSION_ID
-   ```
-
-   The retry asks for `hello.py`, and after you approve it the file is on the branch. Check it:
-
-   ```bash
-   gh api "repos/<owner>/<repo>/contents?ref=claude-hello" --jq '.[].name'
+   gh api "repos/<owner>/<repo>/contents?ref=claude-hello-docs" --jq '.[].name'
    ```
 
    ```text
@@ -498,16 +453,16 @@ The OpenShell tutorial gives Claude a GitHub token through a provider, lets the 
    hello.py
    ```
 
-   `scripts/push-test.sh <owner>/<repo>` runs this whole flow for you and checks the result.
+   The UI is not the only way to answer a gate. The CLI has no approve command, but the examples repo (linked at the end) has the same decision as a few `curl` commands against the A2A endpoint, and `scripts/push-test.sh <owner>/<repo>` runs this whole flow for you and checks the result.
 
 ![Six steps of a GitHub push with approval: ask, pause, approve create_branch, reject a file write with a reason, retry, approve; below it, the same loop in OpenShell (denied push, logs, policy edit, policy set, retry) next to the kagent loop (Claude asks, you see the tool and arguments, approve or reject, retry).](/images/blog/migrate-openshell-claude-code-to-agent-substrate-kagent/07-approval-loop.png)
 
 *GitHub is a tool server. The repository boundary is your token's scope.*
 
-7. Clean up the session, the Secret, and the test repository when you are done:
+8. Clean up the session, the Secret, and the test repository when you are done. The session ID is in the chat's URL (`/agents/<session-id>/chat`):
 
    ```bash
-   kagent agent session delete $SESSION_ID
+   kagent agent session delete <session-id>
    kubectl delete secret github-mcp-auth -n kagent
    ```
 
@@ -527,7 +482,7 @@ Moving off a dedicated sandbox has a price, so here is the ledger.
 6. **Approval gates that cost nothing while they wait.** The agent pauses and frees its worker until you decide.
 7. **An agent definition in Git.** It is a set of Kubernetes resources you can review and version.
 
-**What you take on.** A Kubernetes cluster at 1.37 or later, a worker pool to operate, and an object store for snapshots. Digest-pinned images and a registry-aware workflow. An alpha release line. And a different mental model: you declare what an agent may reach instead of writing path rules, and GitHub access goes through a tool server and not through `git push`. The image is fixed, so a custom toolchain needs more work than it did in OpenShell. And local files do not travel with `--upload`. I found no CLI command that copies a directory into an agent's actor, so code gets in through the GitHub tools or through the prompt.
+**What you take on.** A Kubernetes cluster at 1.37 or later, a worker pool to operate, and an object store for snapshots. Digest-pinned images and a registry-aware workflow. And a different mental model: you declare what an agent may reach instead of writing path rules, and GitHub access goes through a tool server and not through `git push`. The image is fixed, so a custom toolchain needs more work than it did in OpenShell. And local files do not travel with `--upload`. I found no CLI command that copies a directory into an agent's actor, so code gets in through the GitHub tools or through the prompt.
 
 If you run a few short-lived sandboxes on a laptop, OpenShell is a fine tool and you may not need any of this. The move starts to pay for itself when the number of agents that are open but idle is what drives your bill: a team where many people keep a coding agent open all day, long tasks that wait on review or CI, or approval flows where a human answers hours later. If your agents are busy most of the time, the saving is smaller, and the other reasons (built-in runtime, egress policy, credential injection) have to carry the case.
 
