@@ -27,6 +27,8 @@ on:
       - docs-site/playwright/provisioners/**
       - docs-site/assets/kagent-docs/versions/kagent.md
       - docs-site/assets/kagent-docs/versions/agent-substrate.md
+      # The latest label that selects each conref arm comes from here.
+      - docs-site/hugo.yaml
       - .github/workflows/playwright-screenshots.yaml
 
 # Queue overlapping runs so two of them can't force-push the same PR branch at once.
@@ -216,14 +218,9 @@ jobs:
         run: |
           # `kagent install` installs the charts of its own release, so the CLI version IS
           # the chart version. Read it from the same conref the install guide renders; the
-          # provisioner refuses to run if the two disagree.
-          version="$(python3 - assets/kagent-docs/versions/kagent.md <<'PY'
-          import re, sys
-          txt = open(sys.argv[1]).read()
-          m = re.search(r'include-if="[^"]*\blatest\b[^"]*"[^>]*>}}([^<{]+)', txt)
-          print((m.group(1) if m else txt).strip())
-          PY
-          )"
+          # provisioner refuses to run if the two disagree. The helper fails rather than
+          # returning raw shortcode text, so a relabel cannot pass a garbage version.
+          version="$(python3 playwright/provisioners/conref-version.py assets/kagent-docs/versions/kagent.md)"
           curl -fsSL https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent \
             | bash -s -- --version "v${version}"
           kagent version
