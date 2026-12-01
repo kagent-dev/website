@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { START } from "@/components/home/chrome";
-import { DraftChip, GuideChips, GuideTags } from "@/components/build-guides/guide-meta";
+import { DraftChip, GuideChips, GuideTags, VerifiedChip } from "@/components/build-guides/guide-meta";
 import { buildGuides, type BuildGuide } from "@/lib/build-guides";
 
 export const metadata: Metadata = {
@@ -17,7 +17,10 @@ function GuideCard({ guide, index }: { guide: BuildGuide; index: number }) {
         <span aria-hidden className="font-geistmono text-sm text-violet-300/80">
           {String(index + 1).padStart(2, "0")}
         </span>
-        {guide.draft && <DraftChip />}
+        <span className="flex flex-wrap justify-end gap-2">
+          {guide.verified && <VerifiedChip />}
+          {guide.draft && <DraftChip />}
+        </span>
       </div>
 
       <div className="mb-4 empty:hidden">

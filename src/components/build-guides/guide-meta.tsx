@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { BadgeCheck, Clock } from "lucide-react";
 import type { BuildGuide, BuildGuideLevel } from "@/lib/build-guides";
 
 const LEVEL: Record<BuildGuideLevel, string> = {
@@ -15,11 +15,24 @@ export function DraftChip() {
   );
 }
 
-/* The level and time chips shown on a guide's card and at the top of its page. */
-export function GuideChips({ guide, showDraft = false }: { guide: BuildGuide; showDraft?: boolean }) {
-  if (!guide.level && !guide.duration && !(showDraft && guide.draft)) return null;
+export function VerifiedChip() {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-violet-200">
+      <BadgeCheck aria-hidden className="h-3.5 w-3.5" />
+      Verified
+    </span>
+  );
+}
+
+/*
+ * The level and time chips shown on a guide's card and at the top of its page.
+ * With showStatus, the verified and draft chips too; the card shows those in its top corner instead.
+ */
+export function GuideChips({ guide, showStatus = false }: { guide: BuildGuide; showStatus?: boolean }) {
+  if (!guide.level && !guide.duration && !(showStatus && (guide.verified || guide.draft))) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {showStatus && guide.verified && <VerifiedChip />}
       {guide.level && (
         <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${LEVEL[guide.level]}`}>
           {guide.level}
@@ -31,7 +44,7 @@ export function GuideChips({ guide, showDraft = false }: { guide: BuildGuide; sh
           {guide.duration}
         </span>
       )}
-      {showDraft && guide.draft && <DraftChip />}
+      {showStatus && guide.draft && <DraftChip />}
     </div>
   );
 }

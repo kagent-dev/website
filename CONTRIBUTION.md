@@ -155,6 +155,7 @@ tags: [agents, mcp]
 author: Your Name
 updated: 2026-12-01      # YYYY-MM-DD
 order: 1                 # lower numbers come first on the index page
+verified: true           # true or false; true shows a "Verified" badge on the card and the guide
 draft: true              # shown by `npm run dev` only, never published
 ```
 

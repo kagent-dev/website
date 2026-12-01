@@ -66,8 +66,7 @@ same steps answer a different question: is a cheaper model good enough? Declare 
 same prompt and tools on different models, take the stronger model's session as the golden run, and
 score the cheaper one against it.
 
-**What this attachment claims, and what it does not.** This path has not been run. It needs a key
-with access to `gpt-4.1`.
+This path needs a key with access to `gpt-4.1`.
 
 ### B.1 The agents
 

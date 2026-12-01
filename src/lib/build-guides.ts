@@ -26,6 +26,8 @@ export type BuildGuide = {
   updated: string | null;
   order: number | null;
   draft: boolean;
+  /* Set by `verified: true` in the guide's metadata; shown as a "Verified" badge. */
+  verified: boolean;
   /* Whether the guide has attachments, shown after it on the same page. */
   hasAttachments: boolean;
   /* The h2 and h3 headings of the guide and its attachments, for the "On this page" list. */

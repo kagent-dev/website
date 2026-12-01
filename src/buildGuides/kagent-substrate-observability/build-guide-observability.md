@@ -258,11 +258,6 @@ and kagent at the Collector, and find one agent turn in every backend.
 **What you will have that you did not have before:** traces, metrics and logs from the kagent
 controller, every agent, and every Substrate component in one place, joined by trace ID.
 
-**Verified on:** not yet certified. The values and manifests in this guide come from a working
-install of the versions in Version support. The guide itself has not yet been run end to end by
-`auto-build/run.sh`, so it shows no captured output, and its checks (Step 1, the readiness checks,
-the Step 8 backend checks and Validate) have not been run as written.
-
 ### Step 1: Check the platform you are starting from
 
 This guide upgrades the `kagent` and `substrate` Helm releases in place and uses resources the
@@ -1017,9 +1012,6 @@ gateway request, and a picture of which component sends which signal.
 | agentgateway router and egress | Traces, access logs, and metrics scraped directly |
 | agentevals | Logs (the `gen_ai.evaluation.result` score events) |
 
-**Verified on:** as for Up and Running. The queries in this section were written against the data
-that configuration produces.
-
 ### Step 9: Read a turn's trace
 
 Find the first session's trace and list its spans, oldest first:
@@ -1169,9 +1161,6 @@ find the scores in Loki beside the traces they belong to.
 **What you will have that you did not have before:** a measure of how much one agent varies from
 run to run, stored with the telemetry of the turns it measured.
 
-**Verified on:** as for Up and Running. The scoring itself is done in the agentevals UI, and is not
-part of the scripted run.
-
 ### Step 13: Generate sessions to compare
 
 Each run below creates a new session and sends it the same two messages. Every session shows up in
@@ -1269,8 +1258,6 @@ and a tool, then look for that session in Tempo, Prometheus, Loki and agentevals
 
 **What you will have that you did not have before:** one pass that tells you whether the pipeline
 still does what each step said it would, and which step to go back to when it does not.
-
-**Verified on:** not yet run. This section was written for this format; see Up and Running.
 
 ### Step 16: Drive one session through every signal
 

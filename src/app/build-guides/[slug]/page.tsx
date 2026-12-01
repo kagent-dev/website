@@ -45,7 +45,7 @@ export default async function BuildGuidePage({ params }: Props) {
       </Link>
 
       <header className="mt-8 max-w-3xl">
-        <GuideChips guide={guide} showDraft />
+        <GuideChips guide={guide} showStatus />
         <h1 className="mt-5 text-4xl font-medium leading-[1.1] tracking-tight md:text-5xl">{guide.title}</h1>
         <p className="mt-5 text-lg leading-relaxed text-ks-muted">{guide.description}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ks-muted">

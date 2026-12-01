@@ -38,7 +38,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MARKDOWN = /\.mdx?$/;
 const METADATA_FILES = ["guide.yaml", "guide.yml"];
 const DEFAULT_ATTACHMENTS = "attachments.md";
-const KNOWN_KEYS = ["title", "description", "level", "duration", "tags", "author", "updated", "order", "draft", "guide", "attachments"];
+const KNOWN_KEYS = ["title", "description", "level", "duration", "tags", "author", "updated", "order", "draft", "verified", "guide", "attachments"];
 
 /* Mirrors generateAnchorId in src/lib/utils.ts, which sets the heading ids on the page. */
 function anchorId(text) {
@@ -121,6 +121,9 @@ function readMetadata(data, where, problems, warnings) {
   const updated = data.updated instanceof Date ? data.updated.toISOString().slice(0, 10) : data.updated;
   if (updated !== undefined && !isDate(updated)) fail(`"updated" must be a date like 2026-12-01`);
   if (data.order !== undefined && typeof data.order !== "number") fail(`"order" must be a number`);
+  for (const key of ["draft", "verified"]) {
+    if (data[key] !== undefined && typeof data[key] !== "boolean") fail(`"${key}" must be true or false`);
+  }
 
   const unknown = Object.keys(data).filter((key) => !KNOWN_KEYS.includes(key));
   if (unknown.length > 0) warnings.push(`${where}: ${unknown.map((k) => `"${k}"`).join(", ")} is not a field the site uses`);
@@ -135,6 +138,7 @@ function readMetadata(data, where, problems, warnings) {
     updated: updated ?? null,
     order: data.order ?? null,
     draft: data.draft === true,
+    verified: data.verified === true,
   };
 }
 
