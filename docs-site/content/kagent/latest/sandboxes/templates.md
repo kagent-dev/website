@@ -91,6 +91,8 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
    | `Preparing` | kagent is still building the snapshot. Wait, then check again. |
    | `Prepared` | The template is ready, and callers can create Sandboxes from it. |
    | `ActorTemplateRetrying` | The snapshot build failed, and kagent retries it after 15 seconds, 1 minute, 4 minutes, and then every 10 minutes. The message names the failure reason, the retry number, and its time, such as `golden build failed (GoldenActorCrashed), retry 1 at 2026-11-18T21:05:03Z`. Common causes are an image that the Workers cannot pull and a missing or wrong guest image. For the full error, read the controller logs. |
+   | `PreparationFailed` | kagent could not compile the template into a runtime, so it builds no snapshot. When `config.sandboxes.guestImage` is empty, the controller logs `sandbox workload and guest images must be pinned by sha256 digest`. Set the guest image in `sandbox-values.yaml` and apply it to the release. The template then prepares without being recreated. For any other cause, read the controller logs. |
+   | `WorkerPoolNotFound` | The WorkerPool that `substrate.workerPoolRef.name` names does not exist in the template's namespace. Create the WorkerPool, or set the field to an existing one. |
 
 3. Confirm that callers can see the template.
    ```bash
