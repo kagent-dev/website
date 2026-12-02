@@ -346,8 +346,9 @@ A delivery is an A2A `StreamResponse` that holds a `statusUpdate` with the task 
 Build the receiver around these rules:
 
 * Any `2xx` response acknowledges a delivery. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
-* A delivery can arrive more than once, or out of order. Treat `GetTask` as the source of truth for the task's current state.
-{{% version include-if="1.0.x" %}}* kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}{{% version exclude-if="1.0.x" %}}* The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}
+* A delivery can arrive more than once, or out of order. Treat `GetTask` as the source of truth for the task's current state.{{% version include-if="1.0.x" %}}
+* kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}{{% version exclude-if="1.0.x" %}}
+* The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}
 * kagent does not expose delivery status, so nothing reports whether a delivery failed.
 
 To tune delivery, configure the following Helm values under `config.push`.

@@ -39,8 +39,9 @@ The `AzureOpenAI` provider calls an Azure OpenAI deployment. It differs from the
    | `model` | The model that the deployment serves. |
    | `provider` | The provider to use, `AzureOpenAI`. |
    | `azureOpenAI.azureEndpoint` | The endpoint of your Azure OpenAI resource. This field is required. |
-   | `azureOpenAI.apiVersion` | The Azure OpenAI API version to call. This field is required unless `apiFormat` is `responses`. |
-   {{% version include-if="1.0.x" %}}| `azureOpenAI.azureDeployment` | The name of the deployment within the resource. |{{% /version %}}{{% version exclude-if="1.0.x" %}}| `azureOpenAI.azureDeployment` | The name that you gave the model deployment when you created it in your Azure OpenAI resource. The name can differ from the model name. |{{% /version %}}
+   | `azureOpenAI.apiVersion` | The Azure OpenAI API version to call. This field is required unless `apiFormat` is `responses`. |{{% version include-if="1.0.x" %}}
+   | `azureOpenAI.azureDeployment` | The name of the deployment within the resource. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+   | `azureOpenAI.azureDeployment` | The name that you gave the model deployment when you created it in your Azure OpenAI resource. The name can differ from the model name. |{{% /version %}}
 
 ## Azure OpenAI provider settings
 
@@ -50,9 +51,10 @@ The `azureOpenAI` block takes the following settings. For every field, including
 | ----- | ----------- |
 | `azureEndpoint` | The endpoint of the Azure OpenAI resource. Required. |
 | `apiFormat` | Which Azure OpenAI HTTP API to call, either `chatCompletions` or `responses`. Defaults to `chatCompletions`. |
-| `apiVersion` | The Azure OpenAI API version. Required unless `apiFormat` is `responses`. |
-{{% version include-if="1.0.x" %}}| `azureDeployment` | The deployment name within the resource. |{{% /version %}}{{% version exclude-if="1.0.x" %}}| `azureDeployment` | The name that you gave the model deployment when you created it in your Azure OpenAI resource. The name can differ from the model name. |{{% /version %}}{{% version include-if="1.0.x" %}}
-| `azureAdToken` | A Microsoft Entra ID token to send instead of an API key. |{{% /version %}}
+| `apiVersion` | The Azure OpenAI API version. Required unless `apiFormat` is `responses`. |{{% version include-if="1.0.x" %}}
+| `azureDeployment` | The deployment name within the resource. |
+| `azureAdToken` | A Microsoft Entra ID token to send instead of an API key. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `azureDeployment` | The name that you gave the model deployment when you created it in your Azure OpenAI resource. The name can differ from the model name. |{{% /version %}}
 | `temperature` | How much randomness the model applies when it picks the next token. |
 | `topP` | The nucleus sampling cutoff. |
 | `maxTokens` | A cap on the tokens generated in one response. |
