@@ -22,9 +22,11 @@ canonifyURLs: false
 title: "kagent docs"
 
 outputs:
-  home: [HTML, RSS, llms]
+  home: [HTML, llms]
   page: [HTML, markdown]
-  section: [HTML, RSS, markdown, llms]
+  section: [HTML, markdown, llms]
+  taxonomy: [HTML]
+  term: [HTML]
 
 defaultContentLanguage: en
 
