@@ -122,12 +122,12 @@ The UI renders an agent's replies as markdown. A fenced code block whose languag
 
 ## Attach files to a message
 
-In the chat interface for agents on the `kagent` runtime, you can attach files to send with a message. An agent reads any files that you attach, so you can ask the agent about a log, a manifest, or a screenshot without pasting the contents into the message box.
+In the conversation view for agents on the `kagent` runtime, you can attach files to send with a message. The agent reads the attached files. You can ask the agent about a log, a manifest, or a screenshot without pasting the contents into the message box.
 
 Stage files in any of the following ways.
 
 - Select the paperclip beside the message box, then choose the files.
-- Drop files anywhere on the chat page.
+- Drop files anywhere in the conversation view.
 - Paste a file or an image from your clipboard. A clipboard that also contains plain text pastes the text instead, so that a copy from a word processor keeps its text rather than its image rendering.
 
 Sent files stay in the transcript as download chips, and reloading the page redraws them. How a file reaches the model depends on its type and on the agent's model provider.
