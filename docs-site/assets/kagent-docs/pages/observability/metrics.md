@@ -7,7 +7,7 @@
 {{% version include-if="1.0.x" %}}
 The controller serves its metrics over HTTPS, and accepts a scrape only from a ServiceAccount that holds the `<fullname>-metrics-reader` ClusterRole. Enabling the endpoint creates a dedicated metrics Service and that ClusterRole.
 {{% /version %}}
-{{% version include-if="1.1.x" %}}
+{{% version exclude-if="1.0.x" %}}
 By default, the controller serves its metrics over HTTPS, and accepts a scrape only from a ServiceAccount that is bound to the `<fullname>-metrics-reader` ClusterRole. Enabling the endpoint creates a dedicated metrics Service and the metrics role-based access control (RBAC) resources.
 {{% /version %}}
 
@@ -24,7 +24,7 @@ config:
 {{% version include-if="1.0.x" %}}
 These two sections divide the listener from its Kubernetes packaging. `config.metrics` sets the address that the controller binds and whether it serves over HTTPS. `controller.metrics` creates the Service, the ClusterRoles, and the optional ServiceMonitor. Setting `controller.metrics.enabled` to `false` overrides `config.metrics.bindAddress` with `0`, which disables the listener as well. Change the port through `config.metrics.bindAddress`, because the chart derives the Service `targetPort` and the pod `containerPort` from it at template time.
 {{% /version %}}
-{{% version include-if="1.1.x" %}}
+{{% version exclude-if="1.0.x" %}}
 These two sections divide the listener from its Kubernetes packaging. `config.metrics` sets the address that the controller binds and whether it serves over HTTPS. `controller.metrics` creates the Service and the optional ServiceMonitor. When `config.metrics.secure` is set to `true`, it also creates the metrics ClusterRoles and ClusterRoleBinding. When `controller.metrics.enabled` is set to `false`, the chart overrides `config.metrics.bindAddress` with `0`. The `0` value also turns off the listener. The chart derives the Service `targetPort` and the pod `containerPort` from `config.metrics.bindAddress` at template time, so to change the port, set `config.metrics.bindAddress`.
 
 To serve metrics over plain HTTP without authentication or authorization, set `config.metrics.secure` to `false`. With this setting, the chart omits the metrics RBAC resources, including when `rbac.namespaces` or `global.watchNamespaces` restricts the installation to specific namespaces. The Service keeps port `8443`, and the name of the port changes from `https` to `http-metrics`.
@@ -45,7 +45,7 @@ Grant your Prometheus instance access in one of the following ways.
 - **With the Prometheus Operator**: Set `controller.metrics.serviceMonitor.enabled` to `true`. The chart creates a ServiceMonitor for the metrics Service. Also set `controller.metrics.serviceMonitor.prometheusServiceAccount.name` and `.namespace` to the ServiceAccount that Prometheus runs as, and the chart binds the metrics reader ClusterRole to it. The chart renders the ServiceMonitor only when the cluster serves the `monitoring.coreos.com/v1` API. For an example, see [OTel stack]({{< link path="observability/otel-stack#send-kagent-telemetry-to-the-collector" >}}).
 - **Without the Prometheus Operator**: Bind the `<fullname>-metrics-reader` ClusterRole to the Prometheus ServiceAccount yourself, and add a scrape job for the `<fullname>-controller-metrics` Service on port `8443`. The job must use HTTPS, send the ServiceAccount token, and skip verification of the controller's self-signed certificate. For an example, see [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack#install-prometheus" >}}).
 {{% /version %}}
-{{% version include-if="1.1.x" %}}
+{{% version exclude-if="1.0.x" %}}
 - **With the Prometheus Operator**: Set `controller.metrics.serviceMonitor.enabled` to `true`. The chart creates a ServiceMonitor for the metrics Service. When `config.metrics.secure` is set to `true`, also set `controller.metrics.serviceMonitor.prometheusServiceAccount.name` and `.namespace` to the ServiceAccount that Prometheus runs as, and the chart binds the metrics reader ClusterRole to it. The chart renders the ServiceMonitor only when the cluster serves the `monitoring.coreos.com/v1` API. For an example, see [OTel stack]({{< link path="observability/otel-stack#send-kagent-telemetry-to-the-collector" >}}).
 - **Without the Prometheus Operator**: Add a scrape job for the `<fullname>-controller-metrics` Service on port `8443`. When `config.metrics.secure` is set to `true`, bind the `<fullname>-metrics-reader` ClusterRole to the Prometheus ServiceAccount yourself. The job must use HTTPS, send the ServiceAccount token, and skip verification of the controller's self-signed certificate. When `config.metrics.secure` is set to `false`, the job uses plain HTTP and does not send a token. For an example, see [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack#install-prometheus" >}}).
 {{% /version %}}
@@ -63,8 +63,8 @@ Besides the standard Go runtime and process metrics, the controller reports the 
 | `leader_election_master_status` | Gauge | `1` on the controller replica that holds the leader lease. With several replicas, exactly one reports `1`. |
 | `rest_client_requests_total` | Counter | Requests from the controller to the Kubernetes API server, by status code. |
 | `kagent_runtime_revision_gc_pending` | Gauge | Runtime revisions that the last successful discovery found eligible for cleanup. The controller reports a cached count, so a scrape does not make a database or network call. The metric is absent until a discovery succeeds, and `0` reports a discovery that matched nothing. A failed discovery holds the previous value rather than clearing it. |
-{{% version include-if="1.0.x" %}}| `kagent_runtime_revision_gc_duration_seconds` | Histogram | Time that one revision cleanup attempt takes, by the `kagent_gc_stage` label: `discovery` or `collection`. A `collection` attempt covers the database claim, the Agent Substrate read and deletion, and the database finalization. A failed attempt carries an `error_type` label holding a gRPC status code name, or `_OTHER` for every other failure, so the series that carry the label give both the failure rate and the reason. |{{% /version %}}{{% version include-if="1.1.x" %}}| `kagent_runtime_revision_gc_duration_seconds` | Histogram | Time that one cleanup attempt takes, by the `kagent_gc_stage` label: `discovery` or `collection`. A `discovery` attempt covers the database query that lists every revision eligible for cleanup, and it updates `kagent_runtime_revision_gc_pending`. A `collection` attempt covers the database claim, the Agent Substrate read and deletion, and the database finalization. A failed attempt carries an `error_type` label holding a gRPC status code name, or `_OTHER` for every other failure, so the series that carry the label give both the failure rate and the reason. |{{% /version %}}
-{{% version include-if="1.1.x" %}}
+{{% version include-if="1.0.x" %}}| `kagent_runtime_revision_gc_duration_seconds` | Histogram | Time that one revision cleanup attempt takes, by the `kagent_gc_stage` label: `discovery` or `collection`. A `collection` attempt covers the database claim, the Agent Substrate read and deletion, and the database finalization. A failed attempt carries an `error_type` label holding a gRPC status code name, or `_OTHER` for every other failure, so the series that carry the label give both the failure rate and the reason. |{{% /version %}}{{% version exclude-if="1.0.x" %}}| `kagent_runtime_revision_gc_duration_seconds` | Histogram | Time that one cleanup attempt takes, by the `kagent_gc_stage` label: `discovery` or `collection`. A `discovery` attempt covers the database query that lists every revision eligible for cleanup, and it updates `kagent_runtime_revision_gc_pending`. A `collection` attempt covers the database claim, the Agent Substrate read and deletion, and the database finalization. A failed attempt carries an `error_type` label holding a gRPC status code name, or `_OTHER` for every other failure, so the series that carry the label give both the failure rate and the reason. |{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
 
 The controller also reports the following counters.
 
@@ -163,7 +163,7 @@ Run the following queries in Prometheus or Grafana.
   sum by (controller) (rate(controller_runtime_reconcile_errors_total{job="kagent-controller-metrics"}[5m]))
   ```
 
-{{% version include-if="1.1.x" %}}
+{{% version exclude-if="1.0.x" %}}
 - Timer-driven session quiescence discoveries in the last hour.
   ```text
   increase(kagent_session_quiescence_claimed_total{kagent_worker_trigger="recovery"}[1h])
