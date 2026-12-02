@@ -165,7 +165,7 @@ For the bundled `kagent-tool-server`, see [Reach kagent-tool-server from another
 
 ### Images in tool results {#images-in-tool-results}
 
-On the kagent harness, the chat in the kagent UI shows the images that a successful MCP tool result returns, inline with the tool result. PNG, JPEG, GIF, and WebP images render, up to 2 MiB each, encoded as base64. Images of other types, images from a failed tool result, and images over a size limit appear in the text result as placeholders.
+On the kagent harness, the conversation view in the kagent UI shows images from a successful MCP tool result inline with the result. PNG, JPEG, GIF, and WebP images render, up to 2 MiB each, encoded as base64. Images of other types, images from a failed tool result, and images over a size limit appear in the text result as placeholders.
 
 ## Subagents as tools
 
