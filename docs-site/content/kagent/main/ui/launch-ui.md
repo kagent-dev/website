@@ -94,7 +94,15 @@ The Agent form asks for the Harness first and preselects one. When no suitable H
 
 The **Harnesses** tab creates Harnesses and edits them in place. For the kagent, Codex, and Claude runtimes, the image is optional, because each runtime has a default. The worker pool field suggests the WorkerPools in the cluster as you type, and the snapshot location starts with a default value that you can change.
 
-Use the actions menu at the end of a row to create a resource from an existing one. Use the menu when you want a variant of a resource, such as a second Harness with a different worker pool. On the **Agents** tab, select **Create new agent from this**. On the **Templates** tab, select **Create new agent template from this**. On the **Harnesses** tab, select **Create new harness from this**. The create form opens with the settings of the existing resource filled in and a name that ends in `-copy`. Change the name and any other settings before you save the new resource.
+Use the actions menu at the end of a row to create a resource from an existing one. Use the menu when you want a variant of a resource, such as a second Harness with a different worker pool.
+
+1. On the **Agents** page, open the actions menu at the end of the row for the resource that you want to copy.
+2. Select the create option for the tab that you are on.
+   - **Agents** tab: **Create new agent from this**
+   - **Templates** tab: **Create new agent template from this**
+   - **Harnesses** tab: **Create new harness from this**
+3. In the create form, change the name. The form fills in the settings of the existing resource and a name that ends in `-copy`.
+4. Change any other settings, then save the new resource.
 
 ## Read a conversation
 
