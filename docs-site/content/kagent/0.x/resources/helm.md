@@ -13,20 +13,20 @@ A Helm chart for kagent, built with Google ADK
 | Repository | Name | Version |
 |------------|------|---------|
 | `${SUBSTRATE_REPO}` | substrate | `${SUBSTRATE_VERSION}` |
-| file://../agents/argo-rollouts | argo-rollouts-agent | 0.10.6 |
-| file://../agents/cilium-debug | cilium-debug-agent | 0.10.6 |
-| file://../agents/cilium-manager | cilium-manager-agent | 0.10.6 |
-| file://../agents/cilium-policy | cilium-policy-agent | 0.10.6 |
-| file://../agents/helm | helm-agent | 0.10.6 |
-| file://../agents/istio | istio-agent | 0.10.6 |
-| file://../agents/k8s | k8s-agent | 0.10.6 |
-| file://../agents/kgateway | kgateway-agent | 0.10.6 |
-| file://../agents/observability | observability-agent | 0.10.6 |
-| file://../agents/promql | promql-agent | 0.10.6 |
-| file://../tools/grafana-mcp | grafana-mcp | 0.10.6 |
+| file://../agents/argo-rollouts | argo-rollouts-agent | 0.10.7 |
+| file://../agents/cilium-debug | cilium-debug-agent | 0.10.7 |
+| file://../agents/cilium-manager | cilium-manager-agent | 0.10.7 |
+| file://../agents/cilium-policy | cilium-policy-agent | 0.10.7 |
+| file://../agents/helm | helm-agent | 0.10.7 |
+| file://../agents/istio | istio-agent | 0.10.7 |
+| file://../agents/k8s | k8s-agent | 0.10.7 |
+| file://../agents/kgateway | kgateway-agent | 0.10.7 |
+| file://../agents/observability | observability-agent | 0.10.7 |
+| file://../agents/promql | promql-agent | 0.10.7 |
+| file://../tools/grafana-mcp | grafana-mcp | 0.10.7 |
 | https://oauth2-proxy.github.io/manifests | oauth2-proxy | ~10.7.0 |
 | oci://ghcr.io/kagent-dev/kmcp/helm | kmcp | `${KMCP_VERSION}` |
-| oci://ghcr.io/kagent-dev/tools/helm | kagent-tools | 0.3.1 |
+| oci://ghcr.io/kagent-dev/tools/helm | kagent-tools | 0.3.2 |
 
 ## Values
 
