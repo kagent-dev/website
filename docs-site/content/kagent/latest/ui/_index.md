@@ -4,3 +4,5 @@ description: Open the kagent UI, read what each of its pages reports, and serve 
 weight: 60
 author: kagent.dev
 ---
+
+{{< tutorial-banner flow="Open the UI::kagent dashboard|Agents|Models and tools|Conversations|Reverse proxy" >}}

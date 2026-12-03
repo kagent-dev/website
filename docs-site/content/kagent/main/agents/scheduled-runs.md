@@ -3,6 +3,9 @@ title: Scheduled runs
 description: Run an agent on a cron schedule that sends a fixed prompt to a new Session for each execution.
 weight: 65
 author: kagent.dev
+# Listed as Schedules under Features in the left nav (see the `sidebar` list
+# on this version's landing page) rather than in the Agents tree.
+sidebarHidden: true
 ---
 
 A schedule sends a fixed prompt to an {{< gloss "Agent" >}}Agent{{< /gloss >}} on a cron schedule. Each execution of the schedule starts a new {{< gloss "Session" >}}Session{{< /gloss >}}. You can open that Session afterward and send more messages to the agent. You can also start an execution immediately, outside the schedule.
@@ -11,7 +14,7 @@ kagent stores schedules in its database, not as Kubernetes resources. You manage
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}). If you call the `ScheduledRunService` API with grpcurl rather than the UI, note the following. {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+1. [Install kagent]({{< link path="install" >}}). If you call the `ScheduledRunService` API with grpcurl rather than the UI, note the following. {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
 2. Create an Agent that answers a prompt, such as the one in [Your first agent]({{< link path="get-started/your-first-agent" >}}).
 
 ## Create a schedule in the UI

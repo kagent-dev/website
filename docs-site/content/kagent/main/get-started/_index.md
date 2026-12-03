@@ -10,7 +10,7 @@ sidebarLinks:
   - title: Get Started
 ---
 
-{{< tutorial-banner title="Learn kagent by building" text="Pick a project and follow it from an empty installation to a working agent, or go straight to the one task that you need." cta="Start with a personal AI assistant" page="personal-assistant" >}}
+{{< tutorial-banner title="Learn kagent by building" text="Pick a project and follow it from an empty installation to a working agent, or go straight to the one task that you need." cta="Start with a personal AI assistant" page="personal-assistant" flow="Install kagent|Pick a project|Build it in the UI|Use your agent" >}}
 
 ## Build a project
 

@@ -6,23 +6,152 @@ weight: 10
 author: kagent.dev
 # The landing page lays out its own cards, so skip the auto-generated child grid.
 disableCards: true
+# Left nav for this version, in two groups (see "kagent-sidebar-groups" in
+# layouts/_partials/sidebar.html). Paths are relative to this page. Pages keep
+# their URLs; this list only decides where they show up in the nav.
+sidebar:
+  - group: Get started
+    items:
+      - title: Overview
+        page: "."
+      - title: Quickstart
+        page: setup
+      - title: Deploy an agent
+        page: deploy-an-agent
+  - group: Documentation
+    items:
+      - title: About
+        page: about
+        # Listed one by one so the two architecture pages sit directly under
+        # About, without their Architecture subsection.
+        items:
+          - page: about/what-is-kagent
+          - page: about/core-concepts
+          - page: about/architecture/agent-substrate
+          - page: about/architecture/kagent
+      - title: Installation
+        page: install
+        items:
+          - title: Install with Helm
+            page: setup/helm
+          - title: Advanced Install
+            page: setup/installation
+      - title: Configure models
+        page: setup/model-providers
+        tree: true
+      - title: Tutorials
+        page: get-started
+        tree: true
+      - title: Examples
+        page: examples
+        tree: true
+        hide: [examples/agents-via-mcp]
+      - title: Features
+        page: features
+        items:
+          - page: agents
+            tree: true
+          - page: skills-and-mcp
+            tree: true
+          - page: sandboxes
+            tree: true
+            hide: [sandboxes/mcp-clients]
+          - title: Schedules
+            page: agents/scheduled-runs
+          - title: Policies
+            page: agents/egress-policies
+          - title: MCP server
+            page: mcp-server
+            items:
+              - title: Use agents from an MCP client
+                page: examples/agents-via-mcp
+              - title: Use sandboxes from an MCP client
+                page: sandboxes/mcp-clients
+          - page: ui
+            tree: true
+      - title: Operations
+        page: operate
+        items:
+          - title: Runtime
+            page: about/substrate-runtime
+            tree: true
+          - page: observability
+            tree: true
+          - title: Run and maintain
+            page: operations
+            tree: true
+      - title: CLI
+        page: reference/cli
+        tree: true
+      - title: Reference
+        page: reference
+        tree: true
+        hide: [reference/cli]
 ---
 
-{{< landing-hero title="Run AI agents on Kubernetes" >}}
+{{< landing-hero title="Run Agent Substrate on Kubernetes" >}}
 
 {{< cards cols="3" >}}
-  {{< card title="Install" path="/setup/" icon="download" >}}
-  {{< card title="Tutorials" path="/get-started/" icon="academic-cap" >}}
+  {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
+  {{< card title="Installation" path="/install/" icon="download" >}}
   {{< card title="Documentation" path="/about/" icon="book-open" >}}
 {{< /cards >}}
 
 ## What is Kagent?
 
 {{< landing-split >}}
-kagent gives platform teams one place to deploy, manage, and govern AI agents on Kubernetes. Orchestrated by kagent, Agent Substrate runs each agent in its own sandbox, puts it to sleep while it waits, and wakes it in sub-milliseconds.
+kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate is the runtime: it gives every agent its own sandbox, puts it to sleep while it waits, and wakes it in sub-milliseconds. kagent is the control plane on top, so platform teams get one place to deploy, manage, and govern the agents that Agent Substrate runs.
 
 [Learn more →]({{< link path="about/what-is-kagent" >}})
 {{< /landing-split >}}
+
+## Quick start
+
+Run kagent and Agent Substrate on a local kind cluster in three commands. You need [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl), [`helm`](https://helm.sh/docs/intro/install/) 3, [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) v0.32.0 or later, and an API key from your model provider.
+
+1. Create a cluster.
+   ```bash
+   kind create cluster --name kagent --image kindest/node:v1.37.0
+   ```
+
+2. Set your API key, then install the kagent CLI and run it. `kagent install` sets up the CRDs, Agent Substrate, a development PostgreSQL database, and kagent, and takes a few minutes.
+
+   {{< tabs >}}
+   {{% tab name="OpenAI" %}}
+   ```bash
+   export OPENAI_API_KEY="your-api-key-here"
+   curl -sL https://kagent.dev/install | bash && kagent install
+   ```
+   {{% /tab %}}
+
+   {{% tab name="Anthropic" %}}
+   ```bash
+   export ANTHROPIC_API_KEY="your-api-key-here"
+   curl -sL https://kagent.dev/install | bash && kagent install --provider Anthropic
+   ```
+   {{% /tab %}}
+
+   {{% tab name="Gemini" %}}
+   ```bash
+   export GOOGLE_API_KEY="your-api-key-here"
+   curl -sL https://kagent.dev/install | bash && kagent install --provider Gemini
+   ```
+   {{% /tab %}}
+
+   {{% tab name="Ollama" %}}
+   ```bash
+   export OLLAMA_API_KEY="your-api-key-here"
+   curl -sL https://kagent.dev/install | bash && kagent install --provider Ollama
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+3. Open the dashboard at `http://localhost:8082`.
+   ```bash
+   kagent dashboard
+   ```
+
+For every step in detail, see the [Quickstart]({{< link path="setup" >}}). To install with Helm or for production, see [Install kagent]({{< link path="install" >}}). Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
 
 ## Get Started
 

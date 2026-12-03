@@ -1,7 +1,8 @@
 ---
-title: Install kagent
-# Sidebar and breadcrumb label. The section leads the left nav as "Install".
-linkTitle: Install
+title: Quickstart
+# Listed as Quickstart under Get started in the left nav (see the `sidebar`
+# list on this version's landing page). Helm installs are Installation.
+linkTitle: Quickstart
 # Left-nav entries under Install for this page's panels (see `sidebarLinks`
 # in layouts/_partials/sidebar.html). Install with Helm is its own page,
 # helm.md, and lists itself.
@@ -21,7 +22,7 @@ tabs:
   sync: true
 ---
 
-{{< tutorial-banner title="Install kagent" text="Install kagent and Agent Substrate on your Kubernetes cluster with one command, then open the dashboard and build your first agent." cta="Install with CLI" anchor="install-kagent" art="logo" >}}
+{{< tutorial-banner title="Quickstart" text="Install kagent and Agent Substrate on your Kubernetes cluster with one command, then open the dashboard and build your first agent." cta="Install with CLI" anchor="install-kagent" art="logo" flow="kind cluster::or your own cluster|kagent install::CRDs, Substrate, database, kagent|kagent dashboard::localhost:8082|Deploy an agent::UI or YAML" >}}
 
 {{% panel title="Before you begin" id="before-you-begin" %}}
 1. Install the following tools.
@@ -147,12 +148,12 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 
-Then create an agent in [Build an Agent]({{< link path="get-started/build-an-agent" >}}).
+Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
 {{% /panel %}}
 
 {{% panel title="Next steps" id="next-steps" %}}
 {{< cards cols="3" >}}
-  {{< card title="Build an Agent" path="/get-started/build-an-agent/" >}}
+  {{< card title="Deploy an agent" path="/deploy-an-agent/" >}}
   {{< card title="Verify the installation" path="/setup/installation/#verify-the-installation" >}}
   {{< card title="Configure model providers" path="/setup/model-providers/" >}}
 {{< /cards >}}

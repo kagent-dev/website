@@ -13,7 +13,7 @@ By the end, you have one agent, `personal-assistant`, that answers in your style
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 2. Open the kagent UI with `kagent dashboard`.
 3. Make sure that your cluster can reach the internet. The weather tool is a public server.
 

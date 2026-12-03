@@ -15,7 +15,7 @@ To build the same kind of agent from YAML and the CLI instead, see [Your first a
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 2. Open the kagent UI.
    ```bash
    kagent dashboard

@@ -84,27 +84,18 @@
     <aside class="sidebar-container hextra-sidebar-container sidebar-mobile-panel hx:order-first hx:w-64 hx:shrink-0 hx:hidden hx:xl:block hx:print:hidden">
       <div class="sidebar-nav-wrapper">
         <nav class="sidebar-nav">
-          {{- /* Home link, pinned above the tree on every page: always returns
-                 to the docs main page for the current product (and version, for
-                 kagent). The product mark comes from params.sections.<x>.icon,
-                 the same file the navbar section selector uses. */ -}}
+          {{- /* No home link above the tree: the sub-navigation bar's Home icon
+                 and Overview item (partials/docs/chrome-top.html) already go to
+                 the version root. */ -}}
           {{- with $navRoot -}}
-            {{- $homeActive := eq .RelPermalink $context.RelPermalink -}}
-            <a href="{{ .RelPermalink }}"
-               class="sidebar-link sidebar-home-link {{ if $homeActive }}sidebar-active-item{{ end }}"
-               {{ if $homeActive }}aria-current="page"{{ end }}>
-              {{- with index $context.Site.Params.sections $sectionKey -}}
-                {{- with .icon -}}
-                  {{- with resources.Get . -}}
-                    {{- .Content | replaceRE "<svg" `<svg class="sidebar-home-icon"` | safeHTML -}}
-                  {{- end -}}
-                {{- end -}}
-              {{- end -}}
-              <span class="hx:flex-1">{{ $context.FirstSection.Title }}</span>
-            </a>
-          {{- end -}}
-          {{- with $navRoot -}}
-            {{- template "kagent-sidebar-tree" (dict "page" . "current" $context "depth" 0) -}}
+            {{- if .Params.sidebar -}}
+              {{- /* A version root can lay out its own sidebar: named groups
+                     (Get started, Documentation) of hand-picked entries, in
+                     the order given. See "kagent-sidebar-groups" below. */ -}}
+              {{- template "kagent-sidebar-groups" (dict "root" . "current" $context) -}}
+            {{- else -}}
+              {{- template "kagent-sidebar-tree" (dict "page" . "current" $context "depth" 0) -}}
+            {{- end -}}
           {{- end -}}
         </nav>
       </div>
@@ -130,7 +121,8 @@
          - `sidebarHidden: true` on a page leaves it out of the tree. It is
            still built, linked, searchable and listed in section cards. For a
            page that `sidebarLinks` already covers. */ -}}
-  {{- $children := where $page.Pages "Params.sidebarHidden" "ne" true -}}
+  {{- $hide := .hide | default slice -}}
+  {{- $children := where (where $page.Pages "Params.sidebarHidden" "ne" true) "RelPermalink" "not in" $hide -}}
   {{- $extraLinks := $page.Params.sidebarLinks | default slice -}}
   {{- if or (gt (len $children) 0) (gt (len $extraLinks) 0) -}}
     <ul class="sidebar-list sidebar-list-depth-{{ $depth }}">
@@ -154,7 +146,7 @@
         {{- $childIsActive := eq .RelPermalink $current.RelPermalink -}}
         {{- $childIsAncestor := $current.IsDescendant . -}}
         {{- $childIsExpanded := or $childIsActive $childIsAncestor -}}
-        {{- $hasChildren := or (gt (len (where .Pages "Params.sidebarHidden" "ne" true)) 0) (gt (len (.Params.sidebarLinks | default slice)) 0) -}}
+        {{- $hasChildren := or (gt (len (where (where .Pages "Params.sidebarHidden" "ne" true) "RelPermalink" "not in" $hide)) 0) (gt (len (.Params.sidebarLinks | default slice)) 0) -}}
         {{- $navLabel := .LinkTitle | default .Title -}}
 
         <li class="hx:relative"{{ if $hasChildren }} data-sidebar-item data-expanded="{{ $childIsExpanded }}"{{ end }}>
@@ -176,11 +168,128 @@
           </div>
           {{- if $hasChildren -}}
             <div class="sidebar-children"{{ if not $childIsExpanded }} hidden{{ end }}>
-              {{- template "kagent-sidebar-tree" (dict "page" . "current" $current "depth" (add $depth 1)) -}}
+              {{- template "kagent-sidebar-tree" (dict "page" . "current" $current "depth" (add $depth 1) "hide" $hide) -}}
             </div>
           {{- end -}}
         </li>
       {{- end -}}
     </ul>
   {{- end -}}
+{{- end -}}
+
+
+{{- /* Grouped sidebar, driven by a `sidebar` list in a version root's front
+       matter (content/kagent/<version>/_index.md). Pages and URLs stay where
+       they are; only the left nav is rearranged.
+
+       sidebar:
+         - group: Get started          # heading above the entries
+           items:
+             - title: Overview         # label; defaults to the page's LinkTitle
+               page: "."               # path under the version root, "." = the root
+             - title: Configuration
+               page: setup/model-providers
+               tree: true              # nest the page's own children below it
+             - page: reference
+               tree: true
+               hide: [reference/cli]   # leave pages out of that tree, e.g. one
+                                       # that is its own entry, or one a
+                                       # generator rewrites (sidebarHidden
+                                       # would not survive)
+             - title: Features
+               page: features
+               items: [...]            # or nest hand-picked entries instead
+
+       An entry whose page does not resolve is skipped with a build warning. */ -}}
+{{- define "kagent-sidebar-groups" -}}
+  {{- $root := .root -}}
+  {{- $current := .current -}}
+  {{- range $root.Params.sidebar -}}
+    {{- with .group -}}<p class="sidebar-group-heading">{{ . }}</p>{{- end -}}
+    {{- template "kagent-sidebar-items" (dict "items" .items "root" $root "current" $current "depth" 0) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- define "kagent-sidebar-items" -}}
+  {{- $root := .root -}}
+  {{- $current := .current -}}
+  {{- $depth := .depth -}}
+  {{- if gt $depth 3 -}}{{- return -}}{{- end -}}
+  <ul class="sidebar-list sidebar-list-depth-{{ $depth }}">
+    {{- range .items -}}
+      {{- $item := . -}}
+      {{- $page := $root -}}
+      {{- if ne $item.page "." -}}{{- $page = site.GetPage (printf "%s/%s" $root.Path $item.page) -}}{{- end -}}
+      {{- if not $page -}}
+        {{- warnf "sidebar: page %q not found under %s" $item.page $root.Path -}}
+        {{- continue -}}
+      {{- end -}}
+      {{- $label := $item.title | default $page.LinkTitle -}}
+      {{- $isActive := eq $page.RelPermalink $current.RelPermalink -}}
+
+      {{- /* Expanded when the current page is this entry's page, sits below it
+             (the version root itself excluded, since every page sits below
+             that), or is one of its hand-picked entries or below one. */ -}}
+      {{- $isExpanded := $isActive -}}
+      {{- if and (ne $page $root) ($current.IsDescendant $page) -}}
+        {{- /* ...unless the way down passes a sidebarHidden page, or a page
+               this entry hides, which another entry lists instead (Scheduled
+               runs under Agents is listed as Schedules under Features, and
+               reference/cli as CLI). */ -}}
+        {{- $viaHidden := $current.Params.sidebarHidden -}}
+        {{- range $item.hide -}}
+          {{- with site.GetPage (printf "%s/%s" $root.Path .) -}}
+            {{- if strings.HasPrefix $current.RelPermalink .RelPermalink -}}{{- $viaHidden = true -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- range $current.Ancestors -}}
+          {{- if eq . $page -}}{{- break -}}{{- end -}}
+          {{- if .Params.sidebarHidden -}}{{- $viaHidden = true -}}{{- end -}}
+        {{- end -}}
+        {{- if not $viaHidden -}}{{- $isExpanded = true -}}{{- end -}}
+      {{- end -}}
+      {{- range $item.items -}}
+        {{- with site.GetPage (printf "%s/%s" $root.Path .page) -}}
+          {{- if or (eq .RelPermalink $current.RelPermalink) ($current.IsDescendant .) -}}{{- $isExpanded = true -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+
+      {{- $hasChildren := gt (len ($item.items | default slice)) 0 -}}
+      {{- if and $item.tree (not $hasChildren) -}}
+        {{- $hasChildren = or (gt (len (where $page.Pages "Params.sidebarHidden" "ne" true)) 0) (gt (len ($page.Params.sidebarLinks | default slice)) 0) -}}
+      {{- end -}}
+
+      <li class="hx:relative"{{ if $hasChildren }} data-sidebar-item data-expanded="{{ $isExpanded }}"{{ end }}>
+        <div class="sidebar-link-wrapper">
+          <a href="{{ $page.RelPermalink }}"
+             class="sidebar-link {{ if $isActive }}sidebar-active-item{{ end }}"
+             {{ if $isActive }}aria-current="page"{{ end }}>
+            <span class="hx:flex-1">{{ $label }}</span>
+          </a>
+          {{- if $hasChildren -}}
+            <button type="button" class="sidebar-toggle"
+                    aria-label="Toggle {{ $label }} subsection"
+                    aria-expanded="{{ $isExpanded }}">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          {{- end -}}
+        </div>
+        {{- if $hasChildren -}}
+          <div class="sidebar-children"{{ if not $isExpanded }} hidden{{ end }}>
+            {{- if $item.items -}}
+              {{- template "kagent-sidebar-items" (dict "items" $item.items "root" $root "current" $current "depth" (add $depth 1)) -}}
+            {{- else -}}
+              {{- $hide := slice -}}
+              {{- range $item.hide -}}
+                {{- with site.GetPage (printf "%s/%s" $root.Path .) -}}{{- $hide = $hide | append .RelPermalink -}}{{- end -}}
+              {{- end -}}
+              {{- template "kagent-sidebar-tree" (dict "page" $page "current" $current "depth" (add $depth 1) "hide" $hide) -}}
+            {{- end -}}
+          </div>
+        {{- end -}}
+      </li>
+    {{- end -}}
+  </ul>
 {{- end -}}

@@ -10,7 +10,9 @@ tabs:
   sync: true
 ---
 
-This page covers the installations that need more than one command. To get kagent running quickly, see [Install]({{< link path="setup" >}}) instead.
+{{< tutorial-banner flow="CRDs|Certificates|Your PostgreSQL|Agent Substrate|kagent|Verify" >}}
+
+This page covers the installations that need more than one command. To get kagent running quickly, see the [Quickstart]({{< link path="setup" >}}) instead. To compare every path, see [Install kagent]({{< link path="install" >}}).
 
 {{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 runs every agent on [Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}), so an installation sets up two systems in the same cluster. Agent Substrate provides the sandboxed compute that agents run on. kagent provides the Harness, AgentTemplate, and Agent API that you author against.
 
@@ -555,7 +557,7 @@ Before you create an agent, confirm that kagent and Agent Substrate are running,
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-agent" >}}` title="Your first agent" subtitle="Apply a Harness, an AgentTemplate, and an Agent, then start a conversation with it." >}}
+  {{< card link=`{{< link path="deploy-an-agent" >}}` title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." >}}
   {{< card link=`{{< link path="setup/model-providers" >}}` title="Configure model providers" subtitle="Point kagent at OpenAI, Anthropic, Gemini, or a provider of your own." >}}
   {{< card link=`{{< link path="operations/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults for the database, controller replicas, and Worker node pools." >}}
   {{< card link=`{{< link path="operations/operational-considerations#rotate-the-model-provider-api-key" >}}` title="Rotate the model provider API key" subtitle="Change the API key in the kagent-openai Secret without breaking running agents." >}}

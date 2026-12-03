@@ -13,7 +13,7 @@ kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. 
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 2. Open the kagent UI with `kagent dashboard`.
 
 ## Create the agent

@@ -13,7 +13,7 @@ This tutorial has two parts. You prepare Sandboxes from the command line, becaus
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 
 2. Set the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a sandbox template does not become ready until you set one. Save the setting in a values file.
    ```bash

@@ -15,7 +15,7 @@ In this tutorial, you create a template for Python, start a Sandbox from it, and
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}), and make sure that the `kagent` CLI and [`jq`](https://jqlang.org/download/) are on your path.
+1. [Install kagent]({{< link path="install" >}}), and make sure that the `kagent` CLI and [`jq`](https://jqlang.org/download/) are on your path.
 
 2. Set the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a template does not become ready until you set one.
    ```bash

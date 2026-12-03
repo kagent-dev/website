@@ -3,6 +3,9 @@ title: Egress policies
 description: Grant an Agent or a standalone sandbox access to HTTP and HTTPS destinations beyond its model and tools, and inject a credential into requests to those destinations.
 weight: 55
 author: kagent.dev
+# Listed as Policies under Features in the left nav (see the `sidebar` list
+# on this version's landing page) rather than in the Agents tree.
+sidebarHidden: true
 ---
 
 An {{< gloss "Agent" >}}Agent{{< /gloss >}} reaches only the destinations that its AgentTemplate needs, such as its model provider, its Model Context Protocol (MCP) servers, and its skill sources. {{< reuse "kagent-docs/snippets/name-product.md" >}} infers these destinations and compiles them into the agent's [egress policy]({{< link path="about/substrate-runtime/networking-and-egress#policy-generation" >}}). The egress gateway denies every other destination.

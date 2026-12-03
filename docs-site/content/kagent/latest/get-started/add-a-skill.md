@@ -15,7 +15,7 @@ This tutorial is the short path. For how skills load, the tools that they add, a
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 
 2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to build the skill image.
 

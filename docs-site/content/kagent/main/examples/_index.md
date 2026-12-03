@@ -4,3 +4,5 @@ description: Work through end-to-end examples that put kagent's runtime, tools, 
 weight: 80
 author: kagent.dev
 ---
+
+{{< tutorial-banner flow="Agent delegation|A2A agents|Agents via MCP|Skills|agentgateway" >}}

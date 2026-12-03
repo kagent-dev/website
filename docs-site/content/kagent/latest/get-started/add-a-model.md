@@ -15,7 +15,7 @@ This tutorial stands on its own. You do not need any of the projects to follow i
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 2. Have an API key for the provider that you want to add. This tutorial uses Anthropic.
 3. Open the kagent UI with `kagent dashboard`.
 

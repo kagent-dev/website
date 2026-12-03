@@ -22,7 +22,7 @@ When set, a single value controls the `<base href>` tag, the client-side router 
 
 ## Setting the value
 
-Put `ui.basePath` in the Helm values at install time, rather than in a follow-up `helm upgrade`. The install steps live on the [Install kagent]({{< link path="setup" >}}) page; the value is the only non-default setting this page needs.
+Put `ui.basePath` in the Helm values at install time, rather than in a follow-up `helm upgrade`. The install steps live on the [Install kagent]({{< link path="install" >}}) page; the value is the only non-default setting this page needs.
 
 ```bash
 helm upgrade --install kagent \

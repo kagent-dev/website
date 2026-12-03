@@ -11,7 +11,7 @@ A prompt library is a named set of prompt fragments, such as a tone of voice or 
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 2. Open the kagent UI with `kagent dashboard`.
 
 ## Create the library

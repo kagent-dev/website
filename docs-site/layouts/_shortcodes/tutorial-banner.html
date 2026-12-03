@@ -18,6 +18,11 @@
       own (assets/img/agent-substrate-logo.svg, from the logo/ directory of
       github.com/agent-substrate/substrate, Apache-2.0).
 
+    - flow | string | no | — | A small diagram under the text that explains
+      the section at a glance: boxes joined by arrows, separated by "|". A box
+      can carry a caption after "::", e.g.
+      flow="AgentTemplate::what it does|Harness::where it runs|Agent".
+
   Called with no parameters, it shows the page's own title and description:
   {{< tutorial-banner >}}
 
@@ -35,6 +40,21 @@
       <a class="tutorial-banner-cta" href="{{ $target.RelPermalink }}{{ with .Get "anchor" }}#{{ . }}{{ end }}">{{ $cta }} <span aria-hidden="true">→</span></a>
     {{- end -}}
   </div>
+  {{- with .Get "flow" -}}
+    {{- $nodes := split . "|" -}}
+    <ol class="tutorial-banner-flow" aria-label="At a glance">
+      {{- range $i, $node := $nodes -}}
+        {{- $parts := split $node "::" -}}
+        {{- if gt $i 0 -}}
+          <li class="tutorial-banner-flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+        {{- end -}}
+        <li class="tutorial-banner-flow-node">
+          <span class="tutorial-banner-flow-title">{{ index $parts 0 | strings.TrimSpace }}</span>
+          {{- if gt (len $parts) 1 -}}<span class="tutorial-banner-flow-caption">{{ index $parts 1 | strings.TrimSpace }}</span>{{- end -}}
+        </li>
+      {{- end -}}
+    </ol>
+  {{- end -}}
   {{- if eq (.Get "art" | default "stripes") "logo" -}}
     {{- with resources.Get "icons/nav-kagent.svg" -}}
       {{- .Content | replaceRE "<svg" `<svg class="tutorial-banner-logo"` | safeHTML -}}

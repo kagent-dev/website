@@ -15,10 +15,7 @@ The controller's port `8083` serves both the gRPC API and the `/mcp` HTTP endpoi
 
 The server also gives the client instructions on how to use a Sandbox safely. A client that supports MCP prompts additionally lists two prompts that start a sandbox workflow.
 
-| Prompt | Arguments | What it does |
-| ------ | --------- | ------------ |
-| `sandbox-task` | `task`, which is required, and `namespace` and `template`, which are optional. `template` requires `namespace`. | Asks the model to complete the task in a temporary Sandbox. The model selects a template, stages the inputs, runs the work, checks the exit code and the result, retrieves the deliverables, and deletes the Sandbox. |
-| `sandbox-recovery` | `sandbox_id`, which is required | Asks the model to inspect a Sandbox whose task was interrupted, and to decide how to continue without repeating work that already finished. |
+{{< reuse "kagent-docs/snippets/sandbox-mcp-prompts.md" >}}
 
 A prompt only returns instructions to the client. It does not call any tool by itself.
 
