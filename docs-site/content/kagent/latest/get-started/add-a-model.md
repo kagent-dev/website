@@ -17,9 +17,23 @@ This tutorial stands on its own. You do not need any of the projects to follow i
 
 1. [Install kagent]({{< link path="install" >}}).
 2. Have an API key for the provider that you want to add. This tutorial uses Anthropic.
-3. Open the kagent UI with `kagent dashboard`.
+## Steps
 
-## Add the model
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Add the model**
 
 {{< reuse-image src="img/kagent-ui-add-model.gif" alt="The kagent UI adding an Anthropic model configuration and listing it on the Models page" caption="Figure: Adding an Anthropic model configuration, sped up" >}}
 
@@ -35,7 +49,7 @@ This tutorial stands on its own. You do not need any of the projects to follow i
 
 6. Click **Create model**. The **Models** page lists the new configuration with its provider, its model, and the Secret that holds the key.
 
-## Run an agent on the new model
+**Run an agent on the new model**
 
 Create an agent that uses the new configuration, so that you can try the model without changing the agents that you already have.
 
@@ -56,12 +70,12 @@ Create an agent that uses the new configuration, so that you can try the model w
 To compare the two models, send the same message to this agent and to an agent that uses `default-model-config`.
 
 To move an existing agent to the new model instead, open the agent's edit form, choose the configuration from the **Model configuration** list, and click **Save agent**.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. In the UI, kagent creates the Secret for you. From the command line, you create it yourself.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML. In the UI, kagent creates the Secret for you. From the command line, you create it yourself.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The Secret with the API key, and the model configuration</summary>
 
 ```yaml
@@ -89,6 +103,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

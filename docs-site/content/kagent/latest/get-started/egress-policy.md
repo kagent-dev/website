@@ -12,9 +12,23 @@ An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reac
 ## Before you begin
 
 1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
-2. Open the kagent UI with `kagent dashboard`.
+## Steps
 
-## Create the policy
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the policy**
 
 {{< reuse-image src="img/kagent-ui-egress-policy.gif" alt="The kagent UI creating an egress policy named github-api and attaching it to the personal-assistant agent" caption="Figure: Creating an egress policy and attaching it to the agent, sped up" >}}
 
@@ -28,7 +42,7 @@ An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reac
 
 5. Click **Create policy**. The page of the policy lists its destinations and, under **Used by**, the agents that list it.
 
-## Attach the policy to your agent
+**Attach the policy to your agent**
 
 1. In the sidebar, click **Agents**. In the row of the `personal-assistant` agent, click the edit icon.
 
@@ -37,12 +51,12 @@ An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reac
 3. Click **Save agent**, and wait for the agent to return to **Ready**.
 
 The agent can now send requests to `https://api.github.com`. Requests to hosts that no policy lists are still blocked.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The github-api egress policy</summary>
 
 ```yaml
@@ -60,7 +74,7 @@ EOF
 
 </details>
 
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The personal-assistant agent, with the policy attached</summary>
 
 ```yaml
@@ -86,6 +100,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

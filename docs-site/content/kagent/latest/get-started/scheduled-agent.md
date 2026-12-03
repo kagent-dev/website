@@ -9,12 +9,27 @@ author: kagent.dev
 
 Build an agent that works on a timer. Every day, it reads the cluster, writes a short health report, and leaves the report in a conversation for you to read. Nobody has to ask.
 
-## Before you begin
+## Set up kagent
 
-1. [Install kagent]({{< link path="install" >}}).
-2. Open the kagent UI with `kagent dashboard`.
+{{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Create the agent
+## Build it
+
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the agent**
 
 {{< reuse-image src="img/kagent-ui-scheduled-agent.gif" alt="The kagent UI creating an agent named cluster-reporter and a daily schedule that runs it" caption="Figure: Creating the cluster-reporter agent and its daily schedule, sped up" >}}
 
@@ -40,7 +55,7 @@ Build an agent that works on a timer. Every day, it reads the cluster, writes a 
 
 6. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
 
-## Schedule it
+**Schedule it**
 
 1. In the sidebar, click **Schedules**, and then click **New Schedule**.
 
@@ -54,15 +69,15 @@ Build an agent that works on a timer. Every day, it reads the cluster, writes a 
 
 6. Leave **Enable Schedule** on, and click **Create schedule**.
 
-## Read the reports
+**Read the reports**
 
 The page of the schedule shows the next execution and an **Execution history** table. To get the first report without waiting, click **Run**. Each row of the table links to the conversation of that run, which holds the report.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The cluster-reporter agent</summary>
 
 ```yaml
@@ -97,7 +112,68 @@ EOF
 
 </details>
 
-A schedule is not a Kubernetes resource, so it has no YAML. To create one without the UI, use the API, as described in [Scheduled runs]({{< link path="agents/scheduled-runs#manage-schedules-with-the-api" >}}).
+**Talk to the agent**
+
+1. Wait for the agent to report `Ready`.
+   ```bash
+   kubectl wait agent/cluster-reporter -n kagent --for=condition=Ready --timeout=5m
+   ```
+
+2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
+   ```bash
+   export SESSION_ID=$(kagent agent session create --agent cluster-reporter -o json | jq -r '.session.id')
+   ```
+
+3. Send a message to the Session.
+   ```bash
+   kagent agent invoke --session $SESSION_ID --task "Write the cluster health report."
+   ```
+
+   The agent writes the same report that each scheduled run leaves. The wording of the reply depends on the model.
+
+**Schedule it**
+
+A schedule is not a Kubernetes resource, so it has no YAML. Create it through the kagent API with [grpcurl](https://github.com/fullstorydev/grpcurl). `kagent install` turns on the gRPC reflection that grpcurl relies on.
+
+1. Port-forward the controller's gRPC port, and leave the command running in a second terminal.
+   ```bash
+   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
+   ```
+
+2. Create the schedule, and save its ID. The `schedule` field takes cron syntax, so `0 22 * * *` runs every day at 22:00 in the `time_zone` that you set.
+   ```bash
+   export SCHEDULE_ID=$(grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/CreateScheduledRun <<EOF | jq -r '.scheduledRun.id'
+   {
+     "agent": {"namespace": "kagent", "name": "cluster-reporter"},
+     "request_id": "nightly-health-report-1",
+     "config": {
+       "name": "nightly-health-report",
+       "schedule": "0 22 * * *",
+       "time_zone": "America/Toronto",
+       "prompt": "Write the health report for all namespaces.",
+       "execution_timeout": "900s"
+     }
+   }
+   EOF
+   )
+   echo $SCHEDULE_ID
+   ```
+
+3. Run the schedule once now instead of waiting for the first run.
+   ```bash
+   grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/TriggerScheduledRun <<EOF
+   {
+     "scheduled_run_id": "$SCHEDULE_ID",
+     "request_id": "nightly-health-report-first-run"
+   }
+   EOF
+   ```
+
+   Each run starts a new Session with the agent, which holds the agent's reply. The **Schedules** page of the kagent UI lists the schedule, with each run in its **Execution history**.
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

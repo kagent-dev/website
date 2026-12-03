@@ -11,13 +11,30 @@ Build an assistant of your own from start to finish in the kagent UI. You give i
 
 By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning.
 
+## Set up kagent
+
+{{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
+
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
-2. Open the kagent UI with `kagent dashboard`.
-3. Make sure that your cluster can reach the internet. The weather tool is a public server.
+1. Make sure that your cluster can reach the internet. The weather tool is a public server.
+## Build it
 
-## Create the assistant
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the assistant**
 
 Start with who the assistant is. Its system prompt is where you describe how it should behave.
 
@@ -41,7 +58,7 @@ Start with who the assistant is. Its system prompt is where you describe how it 
 
 5. Click the agent name to open its chat page, and say hello. Ask it to draft a message or to plan a task.
 
-## Give it the weather
+**Give it the weather**
 
 An assistant that can only talk cannot tell you whether to take an umbrella. Tools come from Model Context Protocol (MCP) servers, so register a weather server, and then hand its tool to the assistant.
 
@@ -70,7 +87,7 @@ An assistant that can only talk cannot tell you whether to take an umbrella. Too
 > [!NOTE]
 > The weather server is a public demonstration server that the kagent project does not run. It can be slow to answer its first request, and it can change or go away.
 
-## Give it a morning routine
+**Give it a morning routine**
 
 The assistant now answers when you ask. A schedule makes it start the conversation: every morning, it writes a plan for your day.
 
@@ -90,23 +107,12 @@ The assistant now answers when you ask. A schedule makes it start the conversati
 5. Leave **Enable Schedule** on, and click **Create schedule**.
 
 6. To see a brief now, click **Run** on the page of the schedule. Each run appears in the **Execution history** table, with a link to its conversation.
+{{% /tab %}}
 
-## Where to take it next
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources, apart from the schedule. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Your assistant is one agent with a prompt, a tool, and a schedule. Each of these makes it more capable.
-
-| Idea | How |
-| --- | --- |
-| Let it search documentation | Register a second MCP server, such as `search.solo.io/mcp`, and add it to the assistant. |
-| Make it ask before it acts | Turn on approval for a tool, as in [Human in the loop]({{< link path="get-started/human-in-the-loop" >}}). |
-| Share its voice with other agents | Keep its tone and rules in a [prompt library]({{< link path="get-started/prompt-library" >}}). |
-| Run it on another model | [Add a model]({{< link path="get-started/add-a-model" >}}), and choose it in the assistant's edit form. |
-
-## YAML version
-
-Everything that you did in the UI, apart from the schedule, is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The weather MCP server</summary>
 
 ```yaml
@@ -126,7 +132,7 @@ EOF
 
 </details>
 
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The personal-assistant agent, with the weather tool</summary>
 
 ```yaml
@@ -156,7 +162,79 @@ EOF
 
 </details>
 
-A schedule is not a Kubernetes resource, so it has no YAML. To create one without the UI, use the API, as described in [Scheduled runs]({{< link path="agents/scheduled-runs#manage-schedules-with-the-api" >}}).
+**Talk to the agent**
+
+1. Wait for the agent to report `Ready`.
+   ```bash
+   kubectl wait agent/personal-assistant -n kagent --for=condition=Ready --timeout=5m
+   ```
+
+2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
+   ```bash
+   export SESSION_ID=$(kagent agent session create --agent personal-assistant -o json | jq -r '.session.id')
+   ```
+
+3. Send a message to the Session.
+   ```bash
+   kagent agent invoke --session $SESSION_ID --task "What is the weather in Toronto today?"
+   ```
+
+   The agent calls the weather tool and answers in its own voice. The wording of the reply depends on the model.
+
+**Give it a morning routine**
+
+A schedule is not a Kubernetes resource, so it has no YAML. Create it through the kagent API with [grpcurl](https://github.com/fullstorydev/grpcurl). `kagent install` turns on the gRPC reflection that grpcurl relies on.
+
+1. Port-forward the controller's gRPC port, and leave the command running in a second terminal.
+   ```bash
+   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
+   ```
+
+2. Create the schedule, and save its ID. The `schedule` field takes cron syntax, so `0 8 * * *` runs every day at 8:00 in the `time_zone` that you set.
+   ```bash
+   export SCHEDULE_ID=$(grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/CreateScheduledRun <<EOF | jq -r '.scheduledRun.id'
+   {
+     "agent": {"namespace": "kagent", "name": "personal-assistant"},
+     "request_id": "morning-brief-1",
+     "config": {
+       "name": "morning-brief",
+       "schedule": "0 8 * * *",
+       "time_zone": "America/Toronto",
+       "prompt": "Give me a short plan for today: three priorities and one reminder to take a break. Include the weather in Toronto.",
+       "execution_timeout": "900s"
+     }
+   }
+   EOF
+   )
+   echo $SCHEDULE_ID
+   ```
+
+3. Run the schedule once now instead of waiting for the first run.
+   ```bash
+   grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/TriggerScheduledRun <<EOF
+   {
+     "scheduled_run_id": "$SCHEDULE_ID",
+     "request_id": "morning-brief-first-run"
+   }
+   EOF
+   ```
+
+   Each run starts a new Session with the agent, which holds the agent's reply. The **Schedules** page of the kagent UI lists the schedule, with each run in its **Execution history**.
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
+
+## Where to take it next
+
+Your assistant is one agent with a prompt, a tool, and a schedule. Each of these makes it more capable.
+
+| Idea | How |
+| --- | --- |
+| Let it search documentation | Register a second MCP server, such as `search.solo.io/mcp`, and add it to the assistant. |
+| Make it ask before it acts | Turn on approval for a tool, as in [Human in the loop]({{< link path="get-started/human-in-the-loop" >}}). |
+| Share its voice with other agents | Keep its tone and rules in a [prompt library]({{< link path="get-started/prompt-library" >}}). |
+| Run it on another model | [Add a model]({{< link path="get-started/add-a-model" >}}), and choose it in the assistant's edit form. |
 
 ## Next steps
 

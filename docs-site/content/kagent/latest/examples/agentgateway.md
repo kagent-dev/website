@@ -9,6 +9,9 @@ An agent sends every turn of a conversation to a model provider, and each of tho
 
 This guide builds on the routing configured in [Agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}), including extending the `AgentgatewayModel` and the {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that those steps create.
 
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
 ## About prompt guards on a model
 
 A prompt guard inspects the body of an OpenAI-compatible request as the request passes through the gateway, and either rejects the request or masks the matched text. Because the guard runs at the gateway, no change to an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} is needed, and every agent that shares the model inherits the guard.

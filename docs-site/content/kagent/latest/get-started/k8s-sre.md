@@ -11,12 +11,27 @@ Build an agent that works like a careful site reliability engineer. It reads the
 
 kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. You give the agent two sets of those tools: read-only tools that it can call freely, and tools that change the cluster, which need your approval on every call.
 
-## Before you begin
+## Set up kagent
 
-1. [Install kagent]({{< link path="install" >}}).
-2. Open the kagent UI with `kagent dashboard`.
+{{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Create the agent
+## Build it
+
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the agent**
 
 {{< reuse-image src="img/kagent-ui-k8s-sre.gif" alt="The kagent UI creating an agent named k8s-sre with read-only Kubernetes tools and a second set of tools that require approval" caption="Figure: Creating the k8s-sre agent with two sets of tools, sped up" >}}
 
@@ -39,7 +54,7 @@ kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. 
    Never guess. When the tools cannot answer, say so.
    ```
 
-## Give it read-only tools
+**Give it read-only tools**
 
 1. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/kagent-tool-server` from the **MCP server** list.
 
@@ -54,7 +69,7 @@ kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. 
 
    Leave **Require approval** cleared for this set.
 
-## Give it tools that need approval
+**Give it tools that need approval**
 
 1. Click **Add an MCP server** again, and choose `kagent/kagent-tool-server` a second time.
 
@@ -64,19 +79,19 @@ kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. 
 
 4. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
 
-## Ask it about the cluster
+**Ask it about the cluster**
 
 1. Click the agent name, `k8s-sre`, to open its chat page.
 
 2. Ask a question that the read-only tools can answer, such as `Are any pods in the kagent namespace unhealthy?`
 
 3. Ask for a change, such as `Scale the kagent-ui deployment to 2 replicas.` The agent asks for your approval before it calls `k8s_scale`.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The k8s-sre agent, with both sets of tools</summary>
 
 ```yaml
@@ -121,6 +136,29 @@ EOF
 ```
 
 </details>
+
+**Talk to the agent**
+
+1. Wait for the agent to report `Ready`.
+   ```bash
+   kubectl wait agent/k8s-sre -n kagent --for=condition=Ready --timeout=5m
+   ```
+
+2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
+   ```bash
+   export SESSION_ID=$(kagent agent session create --agent k8s-sre -o json | jq -r '.session.id')
+   ```
+
+3. Send a message to the Session.
+   ```bash
+   kagent agent invoke --session $SESSION_ID --task "Are any pods in the kagent namespace unhealthy?"
+   ```
+
+   The agent calls its read-only tools, such as `k8s_get_resources`, and explains what it found. The wording of the reply depends on the model.
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

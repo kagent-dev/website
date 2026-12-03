@@ -221,7 +221,7 @@ The `invoke` command takes a few more options that are useful beyond a first con
 ## Next steps
 
 {{< cards cols="3" >}}
-  {{< card title="Make the behavior reusable" subtitle="Move the agent's settings into a shared template that other agents use." path="/get-started/build-an-agent/#make-the-behavior-reusable" icon="/icons/tutorial-agent.svg" >}}
+  {{< card title="Make the behavior reusable" subtitle="Move the agent's settings into a shared template that other agents use." path="/get-started/build-an-agent/#steps" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give your agent tools from a server." path="/get-started/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Your first MCP tool" subtitle="Bind a Model Context Protocol tool to an AgentTemplate in YAML." path="/get-started/your-first-mcp-tool/" icon="chip" >}}
 {{< /cards >}}

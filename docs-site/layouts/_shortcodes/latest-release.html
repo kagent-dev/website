@@ -1,0 +1,18 @@
+{{- /* A one-line callout naming the newest stable kagent release, from
+       data/kagent_releases.yaml (see scripts/sync-kagent-releases.py).
+       Optional `notes` and `changelog` params name pages relative to the page
+       that calls it (for example notes="1.0" changelog="changelog" from the
+       release-notes section page); each is linked after the release. */ -}}
+{{- $latest := false -}}
+{{- range hugo.Data.kagent_releases.releases -}}
+  {{- if and (not $latest) (not .prerelease) -}}{{- $latest = . -}}{{- end -}}
+{{- end -}}
+{{- with $latest -}}
+<div class="latest-release">
+  <span class="latest-release-label">Latest release</span>
+  <a class="latest-release-tag" href="{{ .url }}">{{ .tag }}</a>
+  <span class="latest-release-date">{{ (time.AsTime .date).Format "January 2, 2006" }}</span>
+  {{- with $.Get "notes" }}{{ with $.Page.GetPage . }}<span class="latest-release-sep" aria-hidden="true">·</span><a class="latest-release-link" href="{{ .RelPermalink }}">Release notes</a>{{ end }}{{ end -}}
+  {{- with $.Get "changelog" }}{{ with $.Page.GetPage . }}<span class="latest-release-sep" aria-hidden="true">·</span><a class="latest-release-link" href="{{ .RelPermalink }}">Changelog</a>{{ end }}{{ end -}}
+</div>
+{{- end -}}

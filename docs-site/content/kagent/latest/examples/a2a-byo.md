@@ -9,6 +9,9 @@ The `byo` runtime runs a container image that you build, so long as the image im
 
 The agent that you build here does not call a model or bind tools. It answers every message with a fixed string, which makes it a poor agent and a clear demonstration: everything that happens between `kagent agent invoke` and that reply is kagent's half of the contract. To review the contract and the configured agents that read their AgentTemplate instead of ignoring it, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}).
 
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="setup/installation#verify-the-installation" >}}), including the port-forward to the controller's gRPC API.

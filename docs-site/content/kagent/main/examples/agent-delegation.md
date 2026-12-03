@@ -9,6 +9,9 @@ An {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} can bind another Age
 
 For the binding fields and the rules that constrain a tree, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}). For the Harness that all of these templates run on, see [Agent harness]({{< link path="agents/agent-harness" >}}).
 
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
 ## About subagent bindings
 
 A binding names a second AgentTemplate in the same namespace and describes when to use it.

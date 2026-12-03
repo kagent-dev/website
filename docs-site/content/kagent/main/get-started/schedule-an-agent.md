@@ -12,9 +12,23 @@ A schedule runs an agent automatically, at times that you choose, with a prompt 
 ## Before you begin
 
 1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
-2. Open the kagent UI with `kagent dashboard`.
+## Steps
 
-## Create the schedule
+Create and manage the schedule in the kagent UI, or with the kagent API.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the schedule**
 
 {{< reuse-image src="img/kagent-ui-schedule.gif" alt="The kagent UI creating a daily schedule named morning-brief for the personal-assistant agent" caption="Figure: Creating a daily schedule for the agent, sped up" >}}
 
@@ -38,7 +52,7 @@ A schedule runs an agent automatically, at times that you choose, with a prompt 
 
 The page of the schedule shows its status, the next execution in your local time, and an **Execution history** table that fills in as the schedule runs.
 
-## Run, pause, or change the schedule
+**Run, pause, or change the schedule**
 
 Use the buttons at the top of the page of the schedule.
 
@@ -49,10 +63,14 @@ Use the buttons at the top of the page of the schedule.
 | **Edit** | Change the agent, the times, or the prompt. |
 
 Each row of the **Execution history** table links to the conversation of that run.
+{{% /tab %}}
 
-## YAML version
-
+{{% tab name="API" %}}
 A schedule is not a Kubernetes resource, so it has no YAML. To create one without the UI, use the API, as described in [Scheduled runs]({{< link path="agents/scheduled-runs#manage-schedules-with-the-api" >}}).
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

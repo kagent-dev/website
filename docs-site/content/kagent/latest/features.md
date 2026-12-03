@@ -8,7 +8,7 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner cta="Start with Agents" page="agents" flow="Agents|Skills and MCP|Sandboxes|Schedules|Policies|MCP server|Models|UI" >}}
+{{< tutorial-banner cta="Start with Agents" page="agents" flow="Agents|Skills and MCP|Sandboxes|Schedules|Policies|MCP server|UI" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Agents" subtitle="Configure how an agent runs and what it knows, from its harness to its prompt and memory." path="/agents/" icon="user-group" >}}
@@ -17,6 +17,5 @@ sidebarHidden: true
   {{< card title="Schedules" subtitle="Run an agent on a cron schedule, with a fresh Session for each run." path="/agents/scheduled-runs/" icon="clock" >}}
   {{< card title="Policies" subtitle="Grant an agent or sandbox access to outside hosts, and inject credentials into those requests." path="/agents/egress-policies/" icon="shield-check" >}}
   {{< card title="MCP server" subtitle="Work with your agents and Sandboxes from Claude Code, Codex, Cursor, or any MCP client." path="/mcp-server/" icon="chat-alt-2" >}}
-  {{< card title="Models" subtitle="Connect kagent to an LLM provider with a ModelConfig resource." path="/setup/model-providers/" icon="sparkles" >}}
   {{< card title="UI" subtitle="Open the kagent UI, read what each page reports, and serve it behind a reverse proxy." path="/ui/" icon="desktop-computer" >}}
 {{< /cards >}}

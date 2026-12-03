@@ -19,7 +19,23 @@ To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="get-s
 > [!NOTE]
 > The weather server in this tutorial is a public demonstration server that the kagent project does not run. It can be slow to answer its first request, and it can change or go away. Any MCP server that speaks streamable HTTP or SSE works the same way.
 
-## Register the MCP server
+## Steps
+
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Register the MCP server**
 
 {{< reuse-image src="img/kagent-ui-add-mcp-server.gif" alt="The kagent UI registering an MCP server named weather, expanding it to show the get_weather tool, then adding the server to the personal-assistant agent" caption="Figure: Registering the weather server and adding it to the agent, sped up" >}}
 
@@ -39,7 +55,7 @@ To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="get-s
 
 4. On the **MCP servers** page, click **Refresh** until the `weather` server shows `1` in the **Tools** column. Expand the row to see the tool, `get_weather`, which returns the current weather for a pair of GPS coordinates.
 
-## Give the tool to your agent
+**Give the tool to your agent**
 
 1. In the sidebar, click **Agents**. In the row of the `personal-assistant` agent, click the edit icon.
 
@@ -53,7 +69,7 @@ To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="get-s
 
 An agent does not need an egress policy to reach a model or a registered MCP server.
 
-## Try another server
+**Try another server**
 
 Register a second server the same way. The Solo.io documentation search server is a public server that needs no API key.
 
@@ -64,12 +80,12 @@ Register a second server the same way. The Solo.io documentation search server i
 | **TLS** | **HTTPS** |
 
 The server offers three tools: `search`, `get_chunks`, and `get_full_page`. Add it to the personal assistant to let the agent answer questions from the Solo.io product documentation.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The weather MCP server</summary>
 
 ```yaml
@@ -89,7 +105,7 @@ EOF
 
 </details>
 
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The personal-assistant agent, with the weather tools</summary>
 
 ```yaml
@@ -118,6 +134,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

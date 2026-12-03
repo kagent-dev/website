@@ -11,11 +11,13 @@ Build an agent that writes a Python program for a request, runs it in a fresh Sa
 
 This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the UI.
 
+## Set up kagent
+
+{{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
+
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
-
-2. Set the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a sandbox template does not become ready until you set one. Save the setting in a values file.
+1. Set the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a sandbox template does not become ready until you set one. Save the setting in a values file.
    ```bash
    cat > sandbox-values.yaml <<'EOF'
    config:
@@ -24,7 +26,7 @@ This tutorial has two parts. You prepare Sandboxes from the command line, becaus
    EOF
    ```
 
-3. Apply the file to your kagent release. The commands use [`jq`](https://jqlang.org/download/) to read the installed chart version, so that the upgrade keeps that version and the release's other values.
+2. Apply the file to your kagent release. The commands use [`jq`](https://jqlang.org/download/) to read the installed chart version, so that the upgrade keeps that version and the release's other values.
    ```bash
    export KAGENT_CHART_VERSION=$(helm list -n kagent -o json \
      | jq -er '.[] | select(.name == "kagent") | .chart | ltrimstr("{{< reuse "kagent-docs/snippets/helm-kagent.md" >}}-")')
@@ -33,11 +35,6 @@ This tutorial has two parts. You prepare Sandboxes from the command line, becaus
      --namespace kagent --version "$KAGENT_CHART_VERSION" \
      --reuse-values -f sandbox-values.yaml --wait
    ```
-
-   For the other sandbox settings, such as CPU, memory, and lifetime, see [Set up sandbox templates]({{< link path="sandboxes/templates" >}}).
-
-4. Open the kagent UI with `kagent dashboard`.
-
 ## Set up a sandbox template
 
 A SandboxTemplate names the image that every Sandbox starts from. The image holds the programs that the agent can run. This template uses a Python image.
@@ -77,9 +74,23 @@ A SandboxTemplate names the image that every Sandbox starts from. The image hold
 
    If the output reports `False PreparationFailed`, the guest image from [Before you begin](#before-you-begin) is not set.
 
-For the fields of a template and how to choose an image, see [Set up sandbox templates]({{< link path="sandboxes/templates" >}}).
+## Build it
 
-## Create the agent
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the agent**
 
 {{< reuse-image src="img/kagent-ui-code-runner.gif" alt="The kagent UI creating an agent named code-runner and choosing the sandbox tools of the kagent-api server" caption="Figure: Creating the code-runner agent with the sandbox tools, sped up" >}}
 
@@ -117,19 +128,19 @@ For the fields of a template and how to choose an image, see [Set up sandbox tem
 
 7. Click **Create agent**, and then click **Refresh** until the agent is **Ready**. This agent can take a couple of minutes to prepare.
 
-## Run code through the agent
+**Run code through the agent**
 
 1. Click the agent name, `code-runner`, to open its chat page.
 
 2. Send a request, such as `Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON.`
 
 The conversation shows each tool call that the agent makes: creating the Sandbox, writing the file, starting the process, reading the output, and deleting the Sandbox.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. The sandbox template is already YAML, in [Set up a sandbox template](#set-up-a-sandbox-template).
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML. The sandbox template is already YAML, in [Set up a sandbox template](#set-up-a-sandbox-template).
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The code-runner agent, with the sandbox tools</summary>
 
 ```yaml
@@ -178,6 +189,29 @@ EOF
 ```
 
 </details>
+
+**Talk to the agent**
+
+1. Wait for the agent to report `Ready`.
+   ```bash
+   kubectl wait agent/code-runner -n kagent --for=condition=Ready --timeout=5m
+   ```
+
+2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
+   ```bash
+   export SESSION_ID=$(kagent agent session create --agent code-runner -o json | jq -r '.session.id')
+   ```
+
+3. Send a message to the Session.
+   ```bash
+   kagent agent invoke --session $SESSION_ID --task "Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON."
+   ```
+
+   The agent creates a Sandbox, writes and runs the file, reports the output, and deletes the Sandbox. The wording of the reply depends on the model.
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

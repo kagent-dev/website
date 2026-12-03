@@ -1206,3 +1206,55 @@ svg.section-card-icon[data-tutorial-icon] {
 .doc-details > div {
     margin-top: 0.75rem;
 }
+
+/* "Latest release" callout (latest-release shortcode) on the release notes
+   page: one line naming the newest stable release and its date. */
+.latest-release {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    margin: 1.25rem 0 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 0.5rem;
+    background: rgba(139, 92, 246, 0.06);
+    font-size: 0.9375rem;
+}
+.latest-release-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6d28d9;
+}
+.dark .latest-release-label {
+    color: #c4b5fd;
+}
+.content .latest-release a.latest-release-tag {
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.latest-release-date {
+    color: #6b7280;
+}
+.dark .latest-release-date {
+    color: #9ca3af;
+}
+.latest-release-sep {
+    color: #9ca3af;
+}
+
+/* Category entries in the left nav (an `anchor` entry in a version's
+   `sidebar` list, such as Tutorials > Agents): small caps labels, so they
+   read as groupings rather than as pages. */
+.sidebar-link.sidebar-category {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+.dark .sidebar-link.sidebar-category {
+    color: #9ca3af;
+}

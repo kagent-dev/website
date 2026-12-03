@@ -16,12 +16,23 @@ To build the same kind of agent from YAML and the CLI instead, see [Your first a
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
-2. Open the kagent UI.
-   ```bash
-   kagent dashboard
-   ```
+## Steps
 
-## Create a personal assistant
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create a personal assistant**
 
 {{< reuse-image src="img/kagent-ui-build-agent.gif" alt="The kagent UI creating an agent named personal-assistant with an inline template, then opening its chat page" caption="Figure: Creating the personal-assistant agent in the UI, sped up" >}}
 
@@ -49,7 +60,7 @@ To build the same kind of agent from YAML and the CLI instead, see [Your first a
 
 8. Click the agent name, `personal-assistant`, to open its chat page. Enter a message, such as `What can you help me with?`, and click **Send**. Each chat that you start is a Session with the agent.
 
-## Make the behavior reusable
+**Make the behavior reusable**
 
 The personal assistant keeps its behavior inline, so no other agent can use it. A shared **template** holds the same settings as an object of its own. Every agent that references the template gets its model, prompt, and tools, and a change to the template reaches all of them.
 
@@ -76,17 +87,17 @@ The personal assistant keeps its behavior inline, so no other agent can use it. 
 
 The **Agents** list now shows both agents. The **Template** column reads `Inline` for `personal-assistant` and `assistant-template` for `team-assistant`.
 
-## Harnesses
+**Harnesses**
 
 Both agents run on the `kagent-default` harness. A harness sets the runtime that compiles and runs a template, the image, and the worker pool that the agent's sessions are scheduled on. `kagent install` also creates the `codex-default` and `claude-default` harnesses, which run a template on those runtimes.
 
 To create a harness of your own, click **New Harness** on the **Agents** page. For the options, see [Agent harness]({{< link path="agents/agent-harness" >}}).
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The personal-assistant agent, with its behavior inline</summary>
 
 ```yaml
@@ -111,7 +122,7 @@ EOF
 
 </details>
 
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The shared template, and the team-assistant agent that references it</summary>
 
 ```yaml
@@ -142,6 +153,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

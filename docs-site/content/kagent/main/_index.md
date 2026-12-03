@@ -29,23 +29,66 @@ sidebar:
           - page: about/core-concepts
           - page: about/architecture/agent-substrate
           - page: about/architecture/kagent
-      - title: Installation
+      - title: Setup
         page: install
         items:
           - title: Install with Helm
             page: setup/helm
           - title: Advanced Install
             page: setup/installation
-      - title: Configure models
-        page: setup/model-providers
-        tree: true
-      - title: Tutorials
+          - title: Configure models
+            page: setup/model-providers
+            tree: true
+      - title: Guides and Tutorials
         page: get-started
-        tree: true
-      - title: Examples
-        page: examples
-        tree: true
-        hide: [examples/agents-via-mcp]
+        # Categories: each links to its section of the Guides and Tutorials
+        # page (the `anchor`) and lists its guides and tutorials. Keep them
+        # in step with the sections on get-started/_index.md. The examples
+        # keep their URLs under examples/, whose own page is sidebarHidden.
+        items:
+          - title: Use cases
+            page: get-started
+            anchor: use-cases
+            items:
+              - page: get-started/personal-assistant
+              - page: get-started/k8s-sre
+              - page: get-started/sandbox-coding-agent
+              - page: get-started/scheduled-agent
+              - page: get-started/cve-agent
+              - page: examples/documentation-agent
+          - title: Agents
+            page: get-started
+            anchor: agents
+            items:
+              - page: get-started/build-an-agent
+              - page: get-started/add-a-model
+              - page: get-started/prompt-library
+              - page: get-started/schedule-an-agent
+              - page: get-started/human-in-the-loop
+          - title: Tools and skills
+            page: get-started
+            anchor: tools-and-skills
+            items:
+              - page: get-started/add-an-mcp-server
+              - page: get-started/add-a-skill
+              - page: get-started/add-a-plugin
+              - title: Skills in depth
+                page: examples/skills
+          - title: Multi-agent and A2A
+            page: get-started
+            anchor: multi-agent-and-a2a
+            items:
+              - page: examples/agent-delegation
+              - page: examples/a2a-agents
+              - page: examples/a2a-byo
+          - title: Sandboxes and security
+            page: get-started
+            anchor: sandboxes-and-security
+            items:
+              - page: get-started/sandbox-template
+              - page: examples/agent-substrate
+              - page: get-started/egress-policy
+              - page: examples/agentgateway
       - title: Features
         page: features
         items:
@@ -80,20 +123,20 @@ sidebar:
           - title: Run and maintain
             page: operations
             tree: true
-      - title: CLI
-        page: reference/cli
-        tree: true
       - title: Reference
         page: reference
         tree: true
-        hide: [reference/cli]
+        hide: [reference/release-notes]
+      - title: Release notes
+        page: reference/release-notes
+        tree: true
 ---
 
 {{< landing-hero title="Run Agent Substrate on Kubernetes" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
-  {{< card title="Installation" path="/install/" icon="download" >}}
+  {{< card title="Setup" path="/install/" icon="download" >}}
   {{< card title="Documentation" path="/about/" icon="book-open" >}}
 {{< /cards >}}
 

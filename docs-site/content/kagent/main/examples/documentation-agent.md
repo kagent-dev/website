@@ -9,6 +9,9 @@ An agent answers from its model unless you give it a source, such as in a vector
 
 Only the last two steps are kagent's. doc2vec and its MCP server are a separate project, so this guide treats them as a supplied tool server and spends its detail on the kagent side. To bind your first MCP tool without the crawl, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}).
 
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
 ## About the pieces
 
 This guide installs the following components.

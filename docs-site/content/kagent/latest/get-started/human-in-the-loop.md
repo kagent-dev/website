@@ -14,9 +14,23 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 ## Before you begin
 
 1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}) and [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
-2. Open the kagent UI with `kagent dashboard`.
+## Steps
 
-## Require approval for a tool
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Require approval for a tool**
 
 {{< reuse-image src="img/kagent-ui-require-approval.gif" alt="The kagent UI editing the personal-assistant agent and selecting Require approval on its weather tools" caption="Figure: Turning on approval for the agent's weather tools, sped up" >}}
 
@@ -28,7 +42,7 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 
 3. Click **Save agent**, and wait until the agent returns to **Ready**.
 
-## Approve a tool call
+**Approve a tool call**
 
 1. Click the agent name to open its chat page, and start a **New chat**.
 
@@ -38,17 +52,17 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 
    To refuse instead, click **Reject**. You can type a reason, and then click **Send rejection**. The agent receives the reason and carries on without the tool.
 
-## Mix free tools and approved tools
+**Mix free tools and approved tools**
 
 One server can supply both kinds. Add the server twice: once with the tools that the agent can use freely, and once with the tools that need approval, with **Require approval** selected on the second row. [Build a K8s SRE]({{< link path="get-started/k8s-sre" >}}) does this with the Kubernetes tools.
 
 Agents on the `codex` and `claude` harnesses accept each server only once, so approval there covers the whole server.
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. Approval is the `requireApproval` field of a tool binding.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML. Approval is the `requireApproval` field of a tool binding.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The personal-assistant agent, with approval on its weather tools</summary>
 
 ```yaml
@@ -78,6 +92,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 

@@ -1,0 +1,25 @@
+{{- /* Renders the kagent GitHub releases from data/kagent_releases.yaml as
+       Markdown, newest first: one level-2 heading per release (so each shows
+       up in the page's table of contents), its date and GitHub link, then the
+       release's own generated notes.
+
+       Call it with % delimiters so the output goes through Markdown:
+         {{% release-changelog %}}
+         {{% release-changelog prereleases="true" limit="10" %}}
+
+       Stable releases only by default; rc and alpha tags are listed when
+       prereleases="true". Refresh the data with scripts/sync-kagent-releases.py. */ -}}
+{{- $showPre := eq (.Get "prereleases") "true" -}}
+{{- $limit := int (.Get "limit" | default "0") -}}
+{{- $releases := slice -}}
+{{- range hugo.Data.kagent_releases.releases -}}
+  {{- if or $showPre (not .prerelease) -}}{{- $releases = $releases | append . -}}{{- end -}}
+{{- end -}}
+{{- if gt $limit 0 -}}{{- $releases = first $limit $releases -}}{{- end -}}
+{{- range $releases }}
+## {{ .tag }} {#{{ anchorize .tag }}}
+
+Released {{ (time.AsTime .date).Format "January 2, 2006" }}. [View on GitHub]({{ .url }})
+
+{{ .body }}
+{{ end -}}

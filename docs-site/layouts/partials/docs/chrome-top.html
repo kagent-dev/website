@@ -1,8 +1,9 @@
 {{- /*
   kagent override of the docs-theme-extras `docs/chrome-top.html` extension
   slot: adds a product sub-navigation bar directly under the top navbar on
-  every docs page: a Home icon, then Overview, Installation,
-  Documentation, Features, Operations, CLI and Reference, plus KMCP in 0.x.
+  every docs page: a Home icon, then Overview, Setup, Documentation,
+  Features, Operations, Reference (which includes the CLI docs) and Release
+  notes, plus KMCP in 0.x.
   Home (a house icon) and Overview both go to the root of the reader's kagent
   version; Overview is the one that lights up there.
   It carries no product mark: the navbar logo and the sidebar's root link
@@ -39,21 +40,22 @@
   {{- /* Each item lists candidate paths under the version root, newest layout
          first; the first that exists wins. 0.x predates the 1.0 reorganisation
          (introduction/, getting-started/, resources/), hence the second entry. */ -}}
-  {{- /* Mirrors the left nav's groups: Overview and Installation from Get
-         started, then Documentation, Features, Operations and Reference.
-         Quickstart (the CLI install at setup/) has no item of its own and
-         lights up Installation. `also` lists more paths under the version root
-         that light the item up, for items whose pages live in several sections
-         (Features and Operations each have a hub page that links out to them). */ -}}
+  {{- /* Mirrors the left nav's groups: Overview from Get started, then
+         Setup, Documentation, Features, Operations, Reference and Release
+         notes. Setup (install/) also lights up for the Quickstart (the CLI
+         install at setup/) and for Configure models. `also` lists more paths
+         under the version root that light the item up, for items whose pages
+         live in several sections (Features and Operations each have a hub page
+         that links out to them). */ -}}
   {{- $specs := slice
       (dict "label" "Overview" "root" true)
-      (dict "label" "Installation" "paths" (slice "install" "introduction/installation") "also" (slice "setup" "setup/helm" "setup/installation"))
+      (dict "label" "Setup" "paths" (slice "install" "introduction/installation") "also" (slice "setup" "setup/helm" "setup/installation" "setup/model-providers"))
       (dict "label" "Documentation" "paths" (slice "about" "introduction") "also" (slice "get-started" "getting-started" "examples"))
-      (dict "label" "Features" "paths" (slice "features") "also" (slice "agents" "skills-and-mcp" "sandboxes" "ui" "setup/model-providers"))
+      (dict "label" "Features" "paths" (slice "features") "also" (slice "agents" "skills-and-mcp" "sandboxes" "ui"))
       (dict "label" "Operations" "paths" (slice "operate") "also" (slice "observability" "operations" "about/substrate-runtime"))
       (dict "label" "KMCP" "abs" "/kmcp")
-      (dict "label" "CLI" "paths" (slice "reference/cli" "resources/cli"))
       (dict "label" "Reference" "paths" (slice "reference" "resources"))
+      (dict "label" "Release notes" "paths" (slice "reference/release-notes" "resources/release-notes"))
   -}}
   {{- $items := slice -}}
   {{- range $specs -}}

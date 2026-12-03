@@ -225,13 +225,19 @@
         {{- continue -}}
       {{- end -}}
       {{- $label := $item.title | default $page.LinkTitle -}}
-      {{- $isActive := eq $page.RelPermalink $current.RelPermalink -}}
+      {{- /* An entry with an `anchor` is a category: it links to a section of
+             its page (Tutorials > Agents goes to get-started/#agents) and
+             groups the entries under it. It is never the active entry, and it
+             opens only for the pages listed under it. */ -}}
+      {{- $href := $page.RelPermalink -}}
+      {{- with $item.anchor -}}{{- $href = printf "%s#%s" $href . -}}{{- end -}}
+      {{- $isActive := and (not $item.anchor) (eq $page.RelPermalink $current.RelPermalink) -}}
 
       {{- /* Expanded when the current page is this entry's page, sits below it
              (the version root itself excluded, since every page sits below
              that), or is one of its hand-picked entries or below one. */ -}}
       {{- $isExpanded := $isActive -}}
-      {{- if and (ne $page $root) ($current.IsDescendant $page) -}}
+      {{- if and (not $item.anchor) (ne $page $root) ($current.IsDescendant $page) -}}
         {{- /* ...unless the way down passes a sidebarHidden page, or a page
                this entry hides, which another entry lists instead (Scheduled
                runs under Agents is listed as Schedules under Features, and
@@ -248,9 +254,16 @@
         {{- end -}}
         {{- if not $viaHidden -}}{{- $isExpanded = true -}}{{- end -}}
       {{- end -}}
+      {{- /* Entries listed under this one, and one more level down for
+             categories. A category's own page is skipped: it is the page
+             that the category links into, not one of its entries. */ -}}
       {{- range $item.items -}}
-        {{- with site.GetPage (printf "%s/%s" $root.Path .page) -}}
-          {{- if or (eq .RelPermalink $current.RelPermalink) ($current.IsDescendant .) -}}{{- $isExpanded = true -}}{{- end -}}
+        {{- $entries := slice . -}}
+        {{- if .anchor -}}{{- $entries = .items | default slice -}}{{- end -}}
+        {{- range $entries -}}
+          {{- with site.GetPage (printf "%s/%s" $root.Path .page) -}}
+            {{- if or (eq .RelPermalink $current.RelPermalink) ($current.IsDescendant .) -}}{{- $isExpanded = true -}}{{- end -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
 
@@ -261,8 +274,8 @@
 
       <li class="hx:relative"{{ if $hasChildren }} data-sidebar-item data-expanded="{{ $isExpanded }}"{{ end }}>
         <div class="sidebar-link-wrapper">
-          <a href="{{ $page.RelPermalink }}"
-             class="sidebar-link {{ if $isActive }}sidebar-active-item{{ end }}"
+          <a href="{{ $href }}"
+             class="sidebar-link{{ if $item.anchor }} sidebar-category{{ end }}{{ if $isActive }} sidebar-active-item{{ end }}"
              {{ if $isActive }}aria-current="page"{{ end }}>
             <span class="hx:flex-1">{{ $label }}</span>
           </a>

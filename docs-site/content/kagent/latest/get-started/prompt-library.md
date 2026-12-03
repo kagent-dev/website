@@ -12,9 +12,23 @@ A prompt library is a named set of prompt fragments, such as a tone of voice or 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
-2. Open the kagent UI with `kagent dashboard`.
+## Steps
 
-## Create the library
+Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
+
+<div class="choice-tabs">
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+**Open the kagent UI**
+
+```bash
+kagent dashboard
+```
+
+The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+
+**Create the library**
 
 {{< reuse-image src="img/kagent-ui-prompt-library.gif" alt="The kagent UI creating a prompt library named assistant-prompts with two fragments" caption="Figure: Creating a prompt library with two fragments, sped up" >}}
 
@@ -38,18 +52,18 @@ A prompt library is a named set of prompt fragments, such as a tone of voice or 
 
 5. Click **Create library**. The **Prompts** page lists the library with its keys.
 
-## Use a fragment in an agent
+**Use a fragment in an agent**
 
 kagent stores a library as a ConfigMap of the same name, in the namespace that you chose. An agent can use it in two ways.
 
 * **As the whole system prompt:** In the template form, set **System prompt** to **Read from a ConfigMap**, so that the prompt comes from one key of the library.
 * **As part of a prompt:** List the library as a data source of the template, and place the `include` tag where the fragment belongs. For the YAML, see [Template the prompt]({{< link path="agents/system-prompts#template-the-prompt" >}}).
+{{% /tab %}}
 
-## YAML version
+{{% tab name="YAML" %}}
+Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. A prompt library is a ConfigMap with the `kagent.dev/prompt-library` label, and each fragment is one key.
 
-Everything that you did in the UI is stored as Kubernetes resources. To create the same resources from the command line, or to keep them in a Git repository, apply this YAML. A prompt library is a ConfigMap with the `kagent.dev/prompt-library` label, and each fragment is one key.
-
-<details class="doc-details">
+<details class="doc-details" open>
 <summary>The assistant-prompts library</summary>
 
 ```yaml
@@ -68,6 +82,10 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
+
+</div>
 
 ## Next steps
 
