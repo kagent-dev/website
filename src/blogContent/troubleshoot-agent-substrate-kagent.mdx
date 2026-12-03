@@ -18,16 +18,16 @@ Here are four failures that confuse people the first time they see them:
 - A sandbox that is blocked from reaching `pypi.org` reports a DNS error, not a `403`.
 - An edit to an AgentTemplate does nothing in the conversation you're testing with.
 
-This field guide explains why each of these happens and how to fix it. It starts with a short refresher on the resources involved. Then it shows where kagent and Agent Substrate report status. The rest of the guide is a list of symptoms, each with its cause and the command that confirms it. If you haven't installed Agent Substrate yet, start with [Install Agent Substrate on Any Kubernetes Cluster](/blog/install-agent-substrate-any-cluster) or [Install Agent Substrate in One Command with the kagent CLI](/blog/install-kagent-with-the-cli).
+Each symptom below comes with its cause and the command that confirms it. If you haven't installed Agent Substrate yet, start with [Install Agent Substrate on Any Kubernetes Cluster](/blog/install-agent-substrate-any-cluster) or [Install Agent Substrate in One Command with the kagent CLI](/blog/install-kagent-with-the-cli).
 
 ## Key takeaways
 
-- **Check the Agent, not the Harness.** Harnesses and AgentTemplates report no status. Their health shows up only in the conditions of an Agent that references them.
-- **Read the first `False` condition that isn't `Blocked`.** Every condition after it is a consequence.
-- **A generic `request timed out` is often a full WorkerPool.** Check the pool's `READY` count and its capacity before anything else.
-- **A SandboxTemplate needs a guest image.** The chart doesn't set `config.sandboxes.guestImage`, so no template becomes ready until you do.
-- **A DNS error inside a sandbox usually means a missing egress policy.** Check `EgressPoliciesApplied` and the `atenet-egress` log before you debug DNS.
-- **Sessions and Sandboxes keep their original revision.** To pick up an edit, start a new one.
+- Check the Agent, not the Harness. Harnesses and AgentTemplates report no status. Their health shows up only in the conditions of an Agent that references them.
+- Read the first `False` condition that isn't `Blocked`. Every condition after it is a consequence.
+- A generic `request timed out` is often a full WorkerPool. Check the pool's `READY` count and its capacity before anything else.
+- A SandboxTemplate needs a guest image. The chart doesn't set `config.sandboxes.guestImage`, so no template becomes ready until you do.
+- A DNS error inside a sandbox usually means a missing egress policy. Check `EgressPoliciesApplied` and the `atenet-egress` log before you debug DNS.
+- Sessions and Sandboxes keep their original revision, so start a new one to pick up an edit.
 
 ## In this guide
 
@@ -73,7 +73,7 @@ The agent path uses three resources:
 
 - **Harness**: Sets what runs the agent loop (`kagent`, `claude`, `codex`, or `byo`), which image it uses, which WorkerPool it runs on, and where its snapshots go.
 - **AgentTemplate**: Holds the agent's behavior: the system prompt, the ModelConfig, and the tools and skills.
-- **Agent**: Pairs one AgentTemplate with one Harness. **It is the only one of the three that reports a status.**
+- **Agent**: Pairs one AgentTemplate with one Harness. It is the only one of the three that reports a status.
 
 The sandbox path uses two resources:
 
@@ -84,11 +84,9 @@ For a deeper look at how these pieces fit together, see [Kagent and Agent Substr
 
 ## Before you debug: where status lives
 
-Before you work on any symptom, know where status is reported. The places to check are:
-
 | Resource | Where its health is reported |
 | -------- | ---------------------------- |
-| Harness, AgentTemplate | Nowhere on the resource itself. Read the conditions of every **Agent** that references it. |
+| Harness, AgentTemplate | Nowhere on the resource itself. Read the conditions of every Agent that references it. |
 | Agent | `status.conditions` (`Accepted`, `ResolvedRefs`, `Compatible`, `Ready`), plus `EgressPoliciesApplied`, `status.warnings`, and the revision fields. |
 | SandboxTemplate | `status.conditions`: `Ready` (with reason `Preparing`, `Prepared`, or `ActorTemplateRetrying`) and `EgressPoliciesApplied`. |
 | Sandbox | `state` and `operation`, from `kagent sandbox get` or `GetSandbox`. |
@@ -120,7 +118,7 @@ The four Agent conditions form a pipeline. Each condition is evaluated only when
 | `Compatible` | That the Harness accepts the resolved configuration. |
 | `Ready` | That the golden snapshot of the generated ActorTemplate exists. |
 
-When one stage fails, kagent sets **every later stage** to `False` with the reason `Blocked`. Only the first failure describes the real problem:
+When one stage fails, kagent sets every later stage to `False` with the reason `Blocked`. Only the first failure describes the real problem:
 
 ```console
 Accepted=True  Accepted: Agent explicitly selects its template and harness
@@ -136,8 +134,6 @@ Here's what the pipeline looks like on a real cluster. The first capture is a he
 ![A healthy kagent Agent with Accepted, EgressPoliciesApplied, ResolvedRefs, Compatible, and Ready all True](/images/blog/troubleshoot-agent-substrate-kagent/conditions-healthy.png)
 
 ![A kagent Agent with ResolvedRefs False because a ModelConfig is missing, and Compatible and Ready Blocked](/images/blog/troubleshoot-agent-substrate-kagent/conditions-missing-model.png)
-
----
 
 ## Part 1: Troubleshoot kagent Harness and Agent errors
 
@@ -172,7 +168,7 @@ kubectl get agents -n kagent \
 
 ### `ResolvedRefs=False` with `WorkerPoolNotFound`
 
-This is the most common failure on a new Harness. `spec.substrate.workerPoolRef.name` must name a WorkerPool **in the same namespace as the Harness**. If you created a Harness in a new namespace, such as `team-a`, and pointed it at `kagent-default`, the reference fails because `kagent-default` exists only in `kagent`.
+This is the most common failure on a new Harness. `spec.substrate.workerPoolRef.name` must name a WorkerPool in the same namespace as the Harness. If you created a Harness in a new namespace, such as `team-a`, and pointed it at `kagent-default`, the reference fails because `kagent-default` exists only in `kagent`.
 
 ```bash
 kubectl get workerpools -A
@@ -180,7 +176,7 @@ kubectl get workerpools -A
 
 ![Agent with ResolvedRefs False and reason WorkerPoolNotFound because the Harness is in a namespace that has no WorkerPool](/images/blog/troubleshoot-agent-substrate-kagent/conditions-workerpool-not-found.png)
 
-**Fix:** Point the Harness at a pool that exists in its own namespace, or create one. If you manage the pool yourself instead of through the chart, it must carry **both** of the placement labels `kagent.dev/worker-pool-name` and `kagent.dev/worker-pool-namespace`, with values that match its own name and namespace.
+**Fix:** Point the Harness at a pool that exists in its own namespace, or create one. If you manage the pool yourself instead of through the chart, it must carry both placement labels `kagent.dev/worker-pool-name` and `kagent.dev/worker-pool-namespace`, with values that match its own name and namespace.
 
 ### `Compatible=False`: the Harness doesn't support what you asked for
 
@@ -201,7 +197,7 @@ Here's the reserved-variable case on a real cluster. Setting `SSL_CERT_FILE` on 
 
 ![Agent with Compatible False and reason ActorTemplateInvalid because the Harness sets the reserved SSL_CERT_FILE variable](/images/blog/troubleshoot-agent-substrate-kagent/conditions-reserved-env.png)
 
-Also check `status.warnings`. A warning doesn't stop an Agent from becoming ready, but it records a choice kagent made for you. The most common one is that the Claude harness binds **every** tool on an MCP server, because Claude doesn't support selecting only some of them:
+Also check `status.warnings`. A warning doesn't stop an Agent from becoming ready, but it records a choice kagent made for you. The most common one is that the Claude harness binds every tool on an MCP server, because Claude doesn't support selecting only some of them:
 
 ```bash
 kubectl get agent <name> -n kagent -o jsonpath='{.status.warnings}'
@@ -232,7 +228,7 @@ The usual causes are:
 - **A `byo` image without `workload.command`.** kagent can't infer the entrypoint of an image it didn't build.
 - **An image that crashes on startup.** For `byo`, check that your image implements kagent's A2A contract and doesn't exit right away.
 
-If a configuration fault causes the failure, kagent keeps retrying until you edit the Agent or the Harness. **Waiting won't fix it.**
+If a configuration fault causes the failure, kagent keeps retrying until you edit the Agent or the Harness, so waiting won't help.
 
 ### "I edited the AgentTemplate and nothing changed"
 
@@ -244,9 +240,7 @@ kubectl get agent <name> -n kagent \
 ```
 
 - **The values differ.** Your edit produced a new revision that isn't ready yet. Read the conditions to find out why.
-- **The values match.** This is expected behavior. **A Session runs the revision it was created from for its entire life.** Start a new Session to pick up your edit. The same rule applies when you change a RemoteMCPServer.
-
----
+- **The values match.** This is expected behavior: a Session runs the revision it was created from for its entire life. Start a new Session to pick up your edit. The same rule applies when you change a RemoteMCPServer.
 
 ## Part 2: Troubleshoot WorkerPools, Actors, and timeouts
 
@@ -277,7 +271,7 @@ To read this output:
 
 - A gap between `DESIRED` and `REPLICAS` means the controller isn't creating Worker pods.
 - A gap between `REPLICAS` and `READY` means the pods exist but aren't starting. Check the Worker image and the sandbox class, which are covered later in this post.
-- If all three numbers match, compare them with your load. Size the pool for the number of **turns that run at the same time**, not for the number of Sessions. kagent suspends Actors between turns, so an idle Session uses no Worker capacity. Under mild pressure, a pool still serves most requests and only drops the ones that wait too long, so you see intermittent timeouts when concurrency rises. To confirm, watch Agent Substrate's `at_capacity` Worker state and its `no_capacity` placement outcomes. To scale the pool:
+- If all three numbers match, compare them with your load. Size the pool for the number of turns that run at the same time, not for the number of Sessions. kagent suspends Actors between turns, so an idle Session uses no Worker capacity. Under mild pressure, a pool still serves most requests and only drops the ones that wait too long, so you see intermittent timeouts when concurrency rises. To confirm, watch Agent Substrate's `at_capacity` Worker state and its `no_capacity` placement outcomes. To scale the pool:
 
 ```bash
 kubectl scale workerpool kagent-default -n kagent --replicas=4
@@ -322,7 +316,7 @@ kubectl get workerpools -n kagent -o yaml | grep -A5 sandboxClasses
 
 Two more things to know about sandbox classes:
 
-- Snapshots **can't move between classes**. If you change the class of a pool that hosts live Actors, those Actors lose their state.
+- Snapshots can't move between classes. If you change the class of a pool that hosts live Actors, those Actors lose their state.
 - gVisor nodes download their runtime files from a public Google Cloud Storage URL that the SandboxConfig names. In an air-gapped or egress-restricted cluster, Workers fail until you allow that URL or host your own copy of the files.
 
 ### Sessions suspend but never resume: snapshot storage
@@ -349,11 +343,9 @@ If snapshots don't get written at all, check the `objectstore-plugin` sidecar on
   The bundled object store (<code>rustfs</code>) isn't durable, and every install gets the same published credentials for it. It's fine for a kind cluster. Move snapshots to your own bucket before real traffic depends on it.
 </Aside>
 
----
-
 ## Part 3: Troubleshoot SandboxTemplates
 
-Sandboxes have their own setup, and it fails in its own ways. For background on why kagent's sandboxes are built this way, read [Not All Agent Sandboxes Are Created Equally](/blog/agent-sandboxes-four-axes).
+SandboxTemplates fail in different ways from Agents. For background on why kagent's sandboxes are built this way, read [Not All Agent Sandboxes Are Created Equally](/blog/agent-sandboxes-four-axes).
 
 ### The template is stuck in `Preparing` or `ActorTemplateRetrying`
 
@@ -364,7 +356,7 @@ kubectl get sandboxtemplate python -n kagent \
 
 The healthy result is `True Prepared Sandbox runtime is prepared`. The first preparation can take about a minute while a Worker pulls the image. If the template stays in `ActorTemplateRetrying`, these are the usual causes, from most to least common:
 
-1. **No guest image is configured.** This is the most common failure for new users. The chart **doesn't ship a default** `config.sandboxes.guestImage`, so no SandboxTemplate becomes ready until you set one. The guest image supplies kagent's process and file service. Your tools image can't replace it.
+1. **No guest image is configured.** This is the most common failure for new users. The chart doesn't ship a default `config.sandboxes.guestImage`, so no SandboxTemplate becomes ready until you set one. The guest image supplies kagent's process and file service. Your tools image can't replace it.
 
    ```yaml
    config:
@@ -404,11 +396,9 @@ These problems come from the tools image, not from kagent:
 
 ### "I edited the template but my Sandbox didn't change"
 
-This is the same rule that applies to Sessions. Each Sandbox stays on the revision it was created from. An edit to the template affects only Sandboxes that you create afterward. If the new revision fails to prepare, new Sandboxes keep using the last revision that succeeded, so a broken edit doesn't take anything down. It also isn't applied. Read the `Ready` condition to find out why.
+This is the same rule that applies to Sessions. Each Sandbox stays on the revision it was created from. An edit to the template affects only Sandboxes that you create afterward. If the new revision fails to prepare, new Sandboxes keep using the last revision that succeeded, so a broken edit doesn't take anything down, but it isn't applied either. Read the `Ready` condition to find out why.
 
 Deleting a template stops new Sandboxes from being created from it. Existing Sandboxes keep running until you delete them or they expire.
-
----
 
 ## Part 4: Troubleshoot kagent Sandboxes
 
@@ -419,7 +409,7 @@ Error: start process in sandbox 01a1f073-...: command may have started; do not b
   rpc error: code = FailedPrecondition desc = Sandbox is not ready or has expired
 ```
 
-A Sandbox accepts process and file operations only when `state` is `RUNTIME_STATE_READY` **and** `operation` is `RUNTIME_OPERATION_NONE`. Check both:
+A Sandbox accepts process and file operations only when `state` is `RUNTIME_STATE_READY` and `operation` is `RUNTIME_OPERATION_NONE`. Check both:
 
 ```bash
 kagent sandbox get $SANDBOX_ID
@@ -429,7 +419,7 @@ There are three usual causes:
 
 - **The Sandbox is suspended.** kagent never resumes a Sandbox automatically. Run `kagent sandbox resume $SANDBOX_ID`.
 - **The Sandbox expired.** Every Sandbox has a fixed `expires_at`. Running commands doesn't extend it, and neither does a resume. The default lifetime is one hour and the maximum is 24 hours. Copy your results out before the Sandbox expires.
-- **A lifecycle operation is still pending.** Each lifecycle call makes one attempt. If that attempt hits a temporary error, the change stays pending, and only **repeating the same call** continues it. `GetSandbox` and `ListSandboxes` only read state and never move pending work forward.
+- **A lifecycle operation is still pending.** Each lifecycle call makes one attempt. If that attempt hits a temporary error, the change stays pending, and only repeating the same call continues it. `GetSandbox` and `ListSandboxes` only read state and never move pending work forward.
 
 ### Duplicate Sandboxes, `AlreadyExists`, or `FailedPrecondition` on create
 
@@ -464,7 +454,7 @@ A suspend also doesn't wait for running work to finish, so a command or file wri
 
 ### `kagent sandbox list` is empty, but the agent created Sandboxes
 
-Each Sandbox belongs to the identity that created it, and a list returns only the caller's own Sandboxes. An agent creates Sandboxes under the identity of **its MCP connection**, not under the identity of the person it's talking to. In the default `insecure` auth mode, the agent and the CLI share one default identity, so you see the agent's Sandboxes. When authentication is on, you don't. A Session share token never grants access to a Sandbox.
+Each Sandbox belongs to the identity that created it, and a list returns only the caller's own Sandboxes. An agent creates Sandboxes under the identity of its MCP connection, not under the identity of the person it's talking to. In the default `insecure` auth mode, the agent and the CLI share one default identity, so you see the agent's Sandboxes. When authentication is on, you don't. A Session share token never grants access to a Sandbox.
 
 To have an agent create Sandboxes as the user who invoked it, turn on token propagation:
 
@@ -475,11 +465,11 @@ config:
       enabled: true
 ```
 
-This setting forwards the caller's credentials to **every** MCP server that agents on the `kagent` harness call, not only to `kagent-api`. Turn it on only if you trust all of those servers with your users' tokens.
+This setting forwards the caller's credentials to every MCP server that agents on the `kagent` harness call, not only to `kagent-api`. Turn it on only if you trust all of those servers with your users' tokens.
 
 ### The agent has no sandbox tools
 
-The chart installs a `RemoteMCPServer` named `kagent-api` in the controller's namespace. An AgentTemplate can reference only an MCP server in its **own** namespace, so an agent in another namespace needs its own `RemoteMCPServer` that points at `http://kagent-controller.kagent.svc.cluster.local:8083/mcp`.
+The chart installs a `RemoteMCPServer` named `kagent-api` in the controller's namespace. An AgentTemplate can reference only an MCP server in its own namespace, so an agent in another namespace needs its own `RemoteMCPServer` that points at `http://kagent-controller.kagent.svc.cluster.local:8083/mcp`.
 
 ```bash
 kubectl get remotemcpserver kagent-api -n kagent
@@ -520,11 +510,9 @@ grpcurl -plaintext -H "kagent-sandbox-id: $SANDBOX_ID" \
 
 `StartProcess` has no request ID. If a start call times out, the process might still have started, so call `GetProcess` before you start it again.
 
----
-
 ## Part 5: Troubleshoot egress policies: the DNS error that isn't DNS
 
-Agent Substrate blocks all outbound traffic unless a policy allows it. **Inside a Session or a Sandbox, a host that no policy allows doesn't resolve**, so the failure looks like a DNS problem:
+Agent Substrate blocks all outbound traffic unless a policy allows it. Inside a Session or a Sandbox, a host that no policy allows doesn't resolve, so the failure looks like a DNS problem:
 
 | Client | What a blocked host looks like |
 | ------ | ------------------------------ |
@@ -549,8 +537,8 @@ kubectl get sandboxtemplate python -n kagent \
 
 | Reason | Meaning |
 | ------ | ------- |
-| `EgressPolicyNotFound` | The policy doesn't exist in the **template's or Agent's namespace**, or it's being deleted. |
-| `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. One invalid name in the list, such as `Node-Deps`, revokes **every** grant in that list. |
+| `EgressPolicyNotFound` | The policy doesn't exist in the template's or Agent's namespace, or it's being deleted. |
+| `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. One invalid name in the list, such as `Node-Deps`, revokes every grant in that list. |
 | `EgressGrantConflict` | Two policies set different credentials for the same origin and header, a grant adds a credential to an origin that a model or tool already sets one for, or the compiled policy is over 256 rules. |
 
 **Step 2: What did the gateway actually see?** The gateway logs every request, allowed or denied:
@@ -561,7 +549,6 @@ kubectl logs -n ate-system deploy/atenet-egress -c agentgateway --tail=100
 
 ![atenet-egress log showing a 403 with reason Authorization for a request to an IP address, and an allowed 200 request to files.pythonhosted.org](/images/blog/troubleshoot-agent-substrate-kagent/egress-denied-log.png)
 
-
 `reason=Authorization` means a policy denied the request. `http.host` is the host the Actor tried to reach. A `503` is different: it means the gateway couldn't reach its control plane or a credential provider. That's an installation problem, not a denied request.
 
 **Step 3: Check the problems that catch most people:**
@@ -571,10 +558,8 @@ kubectl logs -n ate-system deploy/atenet-egress -c agentgateway --tail=100
   ![pip install failing to resolve files.pythonhosted.org when only pypi.org is allowed, then succeeding after the origin is added](/images/blog/troubleshoot-agent-substrate-kagent/sandbox-redirect-trap.png)
 - **Wildcards.** `https://*.example.com` matches `api.example.com`, but not `example.com` or `a.b.example.com`. A wildcard origin can't carry a credential.
 - **Origins.** An origin is a scheme, a host, and a port only. The API server rejects paths, queries, and IP addresses.
-- **Credentials.** `EgressPoliciesApplied=True` means the Secret and key exist, not that the value is valid. An empty Secret value produces a `503` from the gateway. A request that doesn't send the placeholder header is forwarded **without** the credential instead of being denied.
+- **Credentials.** `EgressPoliciesApplied=True` means the Secret and key exist, not that the value is valid. An empty Secret value produces a `503` from the gateway. A request that doesn't send the placeholder header is forwarded without the credential instead of being denied.
 - **When changes apply.** Policy changes apply to running and suspended Sandboxes without recreating them. For agents, starting a new Session is still the most reliable way to confirm a change.
-
----
 
 ## Part 6: Collect evidence
 
@@ -655,14 +640,9 @@ Only files under `/data`, which includes the default working directory `/data/wo
 
 ## Wrapping up
 
-When you troubleshoot Agent Substrate, check the place that reports status instead of the resource you suspect:
+When you troubleshoot Agent Substrate, check the place that reports status instead of the resource you suspect. For agents, that's the Agent's conditions, read from the first `False` that isn't `Blocked`. For sandboxes, it's the template's `Ready` condition and the Sandbox's `state` and `operation`. Network failures show up in the `atenet-egress` gateway log, and capacity problems in the WorkerPool counts and the `SystemService` API.
 
-- **Agents:** the Agent's conditions, read from the first `False` that isn't `Blocked`.
-- **Sandboxes:** the template's `Ready` condition, and the Sandbox's `state` and `operation`.
-- **Network:** the `atenet-egress` gateway log.
-- **Capacity:** the WorkerPool counts and the `SystemService` API.
-
-Learn where those signals live, and you can trace almost any failure to its cause. **Your next step:** bookmark the [cheat sheet](#cheat-sheet), and the next time an agent misbehaves, run the condition dump from [Where status lives](#before-you-debug-where-status-lives) before you change anything.
+Bookmark the [cheat sheet](#cheat-sheet), and the next time an agent misbehaves, run the condition dump from [Where status lives](#before-you-debug-where-status-lives) before you change anything.
 
 For more detail, see these kagent docs:
 
