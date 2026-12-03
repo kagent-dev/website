@@ -132,7 +132,7 @@ sidebar:
         tree: true
 ---
 
-{{< landing-hero title="Run Agent Substrate on Kubernetes" >}}
+{{< landing-hero title="Run Agent Substrate with Kagent" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
