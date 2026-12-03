@@ -54,6 +54,8 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 
 {{< reuse "kagent-docs/snippets/grpcurl-prerequisites.md" >}}
 
+The examples in the rest of this page use `grpcurl` to call the gRPC transport. To call the same service over HTTP/JSON-RPC with `curl`, see [Call an agent over HTTP/JSON-RPC](#call-an-agent-over-httpjson-rpc).
+
 ## Read the agent card
 
 An A2A client typically starts by reading the agent card, which tells it what the agent is and which protocol features the agent supports.
@@ -246,6 +248,8 @@ Setting `contextId` lists the tasks of that one Session. Leaving it out lists th
 
 3. Read the response. It holds the page of `tasks`, the `pageSize` that applied, and `totalSize`, which counts every task that matches the filters across all pages. The `nextPageToken` value is empty on the last page, so a caller keeps requesting pages until `nextPageToken` comes back empty. To read the artifacts of a task that a list returned, set `includeArtifacts` or call `GetTask` with the task's `id`.
 
+   When the tasks are large, a response can contain fewer tasks than `pageSize`. Each `ListTasks` page stays below 12 MiB before gRPC framing. When the next task would make the page too large, the page ends, and the response includes `nextPageToken`. If one task is larger than the limit, the page contains only that task.
+
 ## Read token usage {#read-token-usage}
 
 The `kagent` harness reports the model tokens that a task uses through the optional usage extension, `https://kagent.dev/extensions/usage/v1`. The agent card of an Agent on this harness advertises the extension. A `byo` image that is built with the Go or Python helper also reports usage, but the agent card does not advertise the extension. The `codex` and `claude` harnesses do not report usage.
@@ -348,7 +352,7 @@ Build the receiver around these rules:
 
 * Any `2xx` response acknowledges a delivery. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
 * A delivery can arrive more than once, or out of order. Treat `GetTask` as the source of truth for the task's current state.
-* kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.
+* The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.
 * kagent does not expose delivery status, so nothing reports whether a delivery failed.
 
 To tune delivery, configure the following Helm values under `config.push`.
@@ -358,6 +362,7 @@ To tune delivery, configure the following Helm values under `config.push`.
 | `maxConcurrency` | `10` | The number of deliveries that each controller replica sends at once. Setting `1` sends them one at a time. |
 | `sendTimeout` | `5s` | How long one HTTP attempt can take before it counts as failed. |
 | `recoveryInterval` | `60s` | How often an idle controller scans for deliveries that a missed wake-up left pending. |
+| `signingKeyActivationDelay` | `300s` | How long the controller publishes a replacement signing key before it signs callbacks with the replacement key. Use a value that covers the interval at which the receiver refreshes its cached JSON Web Key Set (JWKS). The maximum is `86400s`. |
 
 ### Secure callback deliveries
 
@@ -390,7 +395,9 @@ kagent does not generate its own signing key, so you are responsible for creatin
      --set config.push.issuer=https://kagent.example
    ```
 
-   The issuer that a receiver trusts must match the host that it fetches the JSON Web Key Set (JWKS) from. When you omit `config.push.issuer`, Helm derives it from `ui.externalUrl` and then from the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
+   The issuer that a receiver trusts must match the host that it fetches the JWKS from. When you omit `config.push.issuer`, Helm derives it from `ui.externalUrl` and then from the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
+
+   To rotate a key without interrupting signed deliveries, update the Secret, and set `config.push.signingKeyActivationDelay` to a value that covers the JWKS cache refresh of your receivers. The controller reloads the mounted key file every 15 seconds, publishes the replacement public key before it signs callbacks with the key, and adds a fixed 30-second buffer to the configured delay.
 
 4. Confirm that the controller publishes a verification key. Before you set the Secret, this path returns `404`.
    ```bash
@@ -478,6 +485,40 @@ Answering a pause needs the human-in-the-loop extension, which a caller requests
 > A caller that does not request the extension is still interrupted. The task stops at `TASK_STATE_INPUT_REQUIRED`, and the question arrives as ordinary text on the status message. However, the metadata does not include a request `id`. Without that `id`, the caller cannot answer the pause, so the task waits until the task is canceled. Request the extension on any call to an agent that can pause.
 
 A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+
+## Call an agent over HTTP/JSON-RPC
+
+The `grpcurl` examples in this page call the gRPC transport. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`, where the URL path selects the Agent instead of a `tenant` field. Both transports take the same `A2A-Version: 1.0` header.
+
+1. Read the Agent's card with the JSON-RPC interface URL.
+   ```bash
+   curl -s localhost:8083/agents/kagent/my-first-agent/.well-known/agent-card.json
+   ```
+
+   The card advertises the JSON-RPC URL first, then the gRPC interface. Point every JSON-RPC call at the `supportedInterfaces` entry whose `protocolBinding` is `JSONRPC`. That entry's `url` is `http://<controller>/agents/<namespace>/<name>`. A hand-assembled HTTP call sets the Agent in the URL and needs no `tenant`. A `tenant` that an HTTP request does supply must match its URL.
+
+2. Send a message with a JSON-RPC `2.0` request. The body mirrors the `SendMessage` call from [Send a message](#send-a-message): `messageId`, `role`, and at least one `parts` entry. Omitting both a `contextId` and a task ID starts a new Session.
+   ```bash
+   curl -s -X POST localhost:8083/agents/kagent/my-first-agent \
+     -H 'Content-Type: application/json' \
+     -H 'A2A-Version: 1.0' \
+     -d '{
+           "jsonrpc": "2.0",
+           "id": "request-1",
+           "method": "SendMessage",
+           "params": {
+             "message": {
+               "messageId": "'$(uuidgen)'",
+               "role": "ROLE_USER",
+               "parts": [{"text": "What is 7 times 6? Answer with just the number."}]
+             }
+           }
+         }'
+   ```
+
+   The reply is the same task the `SendMessage` gRPC call returns: the answer arrives in `artifacts`, and `contextId` is the Session ID to repeat on a follow-up message.
+
+The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Older A2A clients called six of them `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
 
 ## Clean up
 

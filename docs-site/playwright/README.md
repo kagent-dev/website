@@ -177,7 +177,8 @@ more thing to get working before a screenshot exists.
 ## Task: refresh for a new kagent version
 
 1. **Nothing here pins a version.** The provisioner reads the kagent version from the same
-   conref the install guide renders (`assets/kagent-docs/versions/kagent.md`, the `1.0.x` entry, which is `latest`),
+   conref the install guide renders (`assets/kagent-docs/versions/kagent.md`, the arm for the
+   `hugo.yaml` entry whose `linkVersion` is `latest`, read by `provisioners/conref-version.py`),
    and `kagent install` brings the Agent Substrate release that version bundles, so bumping the
    docs is what moves the capture. Do not hardcode a version
    to "get the new UI" — that decouples the screenshot from what a reader installs.
@@ -187,10 +188,14 @@ more thing to get working before a screenshot exists.
 
 ### If a version line ever diverges
 
-Today every capture publishes to the bare `assets/img/<file>.png`, shared by whatever
-references it. That is safe right now because **only main and latest use these images**: the 0.x tree is
-frozen and references images as raw markdown against `static/images/`, never through the
+Every capture except the chat pair publishes to the bare `assets/img/<file>.png`, shared by
+whatever references it. That is safe for those because **only main and latest use these images**: the
+0.x tree is frozen and references images as raw markdown against `static/images/`, never through the
 `reuse-image` shortcodes.
+
+The chat pair already diverges. Its capture builds the UI at the release tag, and main's UI renamed
+chats to conversations (kagent#3776), so the capture publishes to `assets/img/latest/` and serves only
+the latest guide. The bare chat pair still serves main and has no capture of its own yet.
 
 When a second version line does need different images, the theme already has the mechanism —
 `utils/resolve-versioned-image.html` prefers `assets/img/<version-slug>/<file>` over the bare

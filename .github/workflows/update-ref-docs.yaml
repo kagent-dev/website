@@ -240,27 +240,27 @@ jobs:
       # Both checkouts are pinned to a release tag. Checking out main here is
       # what let the reference describe unreleased code; see the header comment.
       - name: Checkout kagent repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kagent
           ref: ${{ needs.resolve.outputs.kagent_tag }}
           path: kagent
 
       - name: Checkout kmcp repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/kmcp
           ref: ${{ needs.resolve.outputs.kmcp_tag }}
           path: kmcp
 
       - name: Checkout docs repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/website
           path: website
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 'stable'
           cache: false
@@ -269,7 +269,7 @@ jobs:
       # every python3 step in this job uses it, instead of the runner image's
       # system Python (which an ubuntu-latest bump can change or lock down).
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
@@ -1233,7 +1233,7 @@ jobs:
           fi
 
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           path: website

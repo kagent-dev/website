@@ -94,6 +94,16 @@ The Agent form asks for the Harness first and preselects one. When no suitable H
 
 The **Harnesses** tab creates Harnesses and edits them in place. For the kagent, Codex, and Claude runtimes, the image is optional, because each runtime has a default. The worker pool field suggests the WorkerPools in the cluster as you type, and the snapshot location starts with a default value that you can change.
 
+Use the actions menu at the end of a row to create a resource from an existing one. Use the menu when you want a variant of a resource, such as a second Harness with a different worker pool.
+
+1. On the **Agents** page, open the actions menu at the end of the row for the resource that you want to copy.
+2. Select the create option for the tab that you are on.
+   - **Agents** tab: **Create new agent from this**
+   - **Templates** tab: **Create new agent template from this**
+   - **Harnesses** tab: **Create new harness from this**
+3. In the create form, change the name. The form fills in the settings of the existing resource and a name that ends in `-copy`.
+4. Change any other settings, then save the new resource.
+
 ## Read a conversation
 
 Opening an agent and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
@@ -122,12 +132,12 @@ The UI renders an agent's replies as markdown. A fenced code block whose languag
 
 ## Attach files to a message
 
-In the chat interface for agents on the `kagent` runtime, you can attach files to send with a message. An agent reads any files that you attach, so you can ask the agent about a log, a manifest, or a screenshot without pasting the contents into the message box.
+In the conversation view for agents on the `kagent` runtime, you can attach files to send with a message. The agent reads the attached files. You can ask the agent about a log, a manifest, or a screenshot without pasting the contents into the message box.
 
 Stage files in any of the following ways.
 
 - Select the paperclip beside the message box, then choose the files.
-- Drop files anywhere on the chat page.
+- Drop files anywhere in the conversation view.
 - Paste a file or an image from your clipboard. A clipboard that also contains plain text pastes the text instead, so that a copy from a word processor keeps its text rather than its image rendering.
 
 Sent files stay in the transcript as download chips, and reloading the page redraws them. How a file reaches the model depends on its type and on the agent's model provider.
