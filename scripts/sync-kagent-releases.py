@@ -54,6 +54,16 @@ def _clean_prose(text: str) -> str:
     # code spans are left alone.
     parts = re.split(r"(`[^`\n]*`)", text)
     for i in range(0, len(parts), 2):
+        # Release notes carry pull request titles that anyone can write, and
+        # the site renders Markdown with raw HTML allowed (goldmark
+        # unsafe: true). Escape HTML outside code so that it shows as text,
+        # and keep only http(s), relative, and same-page link targets.
+        parts[i] = parts[i].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        parts[i] = re.sub(
+            r"\[([^\]]*)\]\(\s*(?!https?://|/|#)(?:[^()]|\([^()]*\))*\)",
+            lambda m: m.group(1),
+            parts[i],
+        )
         parts[i] = re.sub(
             rf"(?<![(\[<])https://github\.com/{REPO}/(pull|issues)/(\d+)\b",
             lambda m: f"[#{m.group(2)}]({m.group(0)})",
