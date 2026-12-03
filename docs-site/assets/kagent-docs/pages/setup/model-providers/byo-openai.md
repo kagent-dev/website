@@ -42,6 +42,16 @@ The following example uses [Cohere](https://cohere.com/), which serves an OpenAI
 
 For the rest of the settings that the `openAI` block accepts, see [OpenAI]({{< link path="setup/model-providers/openai#openai-provider-settings" >}}). Not every compatible provider honors every setting, so check your provider's documentation before setting one. For every `openAI` field, including its type, default, and validation rules, see the [API reference]({{< link path="reference/api-ref#openaiconfig" >}}).
 
+{{% version exclude-if="1.0.x" %}}
+## Choose an API format
+
+Your provider must serve the OpenAI HTTP API that the ModelConfig's `openAI.apiFormat` field selects. When `apiFormat` is set to  `chatCompletions`, the runtime posts to `/chat/completions` under `baseUrl`. When `apiFormat` is set to `responses`, the runtime posts to `/responses` under `baseUrl`. A ModelConfig that you create defaults to `chatCompletions`.
+
+The `default-model-config` ModelConfig that the installation creates for the `OpenAI` provider sets `apiFormat` to `responses`. To point `default-model-config` at a provider that serves the Responses API, set only the `providers.openAI.config.baseUrl` Helm value. If the provider serves only the Chat Completions API, also set `providers.openAI.config.apiFormat` to `chatCompletions`.
+
+kagent rejects a ModelConfig for the `codex` runtime unless `apiFormat` is `responses`. Therefore, after this changes, agents on a `codex` Harness cannot use `default-model-config`.
+{{% /version %}}
+
 ## Self-hosted vLLM behind a gateway
 
 {{< reuse "kagent-docs/snippets/setup/byo-openai-gateway.md" >}}
