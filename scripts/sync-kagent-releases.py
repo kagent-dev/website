@@ -10,7 +10,17 @@ Rerun this script after a kagent release and commit the updated data file:
   python3 scripts/sync-kagent-releases.py
 
 Set GITHUB_TOKEN to raise the API rate limit; it is optional for this public
-repository.
+repository. Requires PyYAML, markdown-it-py, linkify-it-py, and nh3, for
+example:
+
+  uv run --with pyyaml --with markdown-it-py --with linkify-it-py --with nh3 \
+      python scripts/sync-kagent-releases.py
+
+Release notes carry pull request titles that any contributor writes, and the
+site renders Markdown with raw HTML allowed. So this script does not hand the
+notes to Hugo as Markdown: it renders them with a CommonMark parser (raw HTML
+off), sanitizes the result against an allowlist of tags and of http(s) URLs,
+and stores HTML that the shortcode inserts as is.
 """
 from __future__ import annotations
 
@@ -21,7 +31,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import nh3
 import yaml
+from markdown_it import MarkdownIt
 
 REPO = "kagent-dev/kagent"
 OUT = Path(__file__).resolve().parent.parent / "docs-site" / "data" / "kagent_releases.yaml"
@@ -45,50 +57,63 @@ def fetch() -> list[dict]:
     return releases
 
 
-def _clean_prose(text: str) -> str:
-    """Rewrite one stretch of release notes that holds no fenced code."""
-    text = re.sub(r"^##\s+What's Changed\s*\n", "", text, flags=re.M)
-    text = re.sub(r"^#{1,2}\s", "### ", text, flags=re.M)
-    # Short links, as GitHub renders them: "#3611" for a bare pull request or
-    # issue URL in this repo, and a profile link for each "@handle". Inline
-    # code spans are left alone.
-    parts = re.split(r"(`[^`\n]*`)", text)
-    for i in range(0, len(parts), 2):
-        # Release notes carry pull request titles that anyone can write, and
-        # the site renders Markdown with raw HTML allowed (goldmark
-        # unsafe: true). Escape HTML outside code so that it shows as text,
-        # and keep only http(s), relative, and same-page link targets.
-        parts[i] = parts[i].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        parts[i] = re.sub(
-            r"\[([^\]]*)\]\(\s*(?!https?://|/|#)(?:[^()]|\([^()]*\))*\)",
-            lambda m: m.group(1),
-            parts[i],
-        )
-        parts[i] = re.sub(
-            rf"(?<![(\[<])https://github\.com/{REPO}/(pull|issues)/(\d+)\b",
-            lambda m: f"[#{m.group(2)}]({m.group(0)})",
-            parts[i],
-        )
-        parts[i] = re.sub(
-            r"(?<![\w/\[])@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\b(?!\.\w)",
-            r"[@\1](https://github.com/\1)",
-            parts[i],
-        )
-    return "".join(parts)
+_MD = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["linkify", "table", "strikethrough"])
+
+_TAGS = {
+    "p", "br", "ul", "ol", "li", "strong", "em", "del", "code", "pre", "blockquote",
+    "a", "h3", "h4", "h5", "h6", "table", "thead", "tbody", "tr", "th", "td", "hr",
+}
+
+
+def _shorten_links(text: str) -> str:
+    """Short links, as GitHub renders them: "#3611" for a bare pull request or
+    issue URL in this repo, and a profile link for each "@handle". Fenced code
+    and inline code are left alone. This only adds Markdown links to known
+    https URLs; sanitizing happens after rendering, in clean_body."""
+    out = []
+    for i, piece in enumerate(re.split(r"(^(?:```|~~~)[^\n]*\n.*?^(?:```|~~~)[ \t]*$)", text, flags=re.M | re.S)):
+        if i % 2:
+            out.append(piece)
+            continue
+        parts = re.split(r"(`+[^`]*`+)", piece)
+        for j in range(0, len(parts), 2):
+            parts[j] = re.sub(
+                rf"(?<![(\[<])https://github\.com/{REPO}/(pull|issues)/(\d+)\b",
+                lambda m: f"[#{m.group(2)}]({m.group(0)})",
+                parts[j],
+            )
+            parts[j] = re.sub(
+                r"(?<![\w/\[])@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\b(?!\.\w)",
+                r"[@\1](https://github.com/\1)",
+                parts[j],
+            )
+        out.append("".join(parts))
+    return "".join(out)
 
 
 def clean_body(body: str) -> str:
-    """Drop the generator comment and the redundant "What's Changed" heading,
-    turn the remaining level-1 and level-2 headings into level 3 so they nest
-    under the release's own level-2 heading, and shorten links. Fenced code
-    blocks pass through unchanged."""
+    """Return the release notes as sanitized HTML on a single line.
+
+    The generator comment and the redundant "What's Changed" heading are
+    dropped, and level-1 and level-2 headings become level 3 so that they nest
+    under the release's own heading on the page. The single line matters: the
+    shortcode places the HTML inside Markdown, and goldmark passes an HTML
+    block through untouched only until the first blank line."""
     body = (body or "").replace("\r\n", "\n")
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S).strip()
-    # Odd-numbered pieces are fenced code blocks (``` or ~~~).
-    pieces = re.split(r"(^(?:```|~~~)[^\n]*\n.*?^(?:```|~~~)[ \t]*$)", body, flags=re.M | re.S)
-    for i in range(0, len(pieces), 2):
-        pieces[i] = _clean_prose(pieces[i])
-    return "".join(pieces).strip() + "\n"
+    body = re.sub(r"^##\s+What's Changed\s*\n", "", body, flags=re.M)
+    body = re.sub(r"^#{1,2}\s", "### ", body, flags=re.M)
+    html = _MD.render(_shorten_links(body))
+    html = nh3.clean(
+        html,
+        tags=_TAGS,
+        attributes={"a": {"href"}, "code": {"class"}},
+        url_schemes={"http", "https"},
+        link_rel="noopener noreferrer",
+    )
+    # One line: keep the newlines of code blocks as character references.
+    html = re.sub(r"<pre>.*?</pre>", lambda m: m.group(0).replace("\n", "&#10;"), html, flags=re.S)
+    return html.replace("\n", " ").strip()
 
 
 class _Dumper(yaml.SafeDumper):
@@ -121,7 +146,7 @@ def main() -> int:
                 # The kagent repo does not always flag rc and alpha tags as
                 # GitHub pre-releases, so go by the semver suffix as well.
                 "prerelease": bool(r.get("prerelease")) or "-" in r["tag_name"],
-                "body": clean_body(r.get("body") or ""),
+                "html": clean_body(r.get("body") or ""),
             }
         )
     header = (

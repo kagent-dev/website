@@ -1,14 +1,20 @@
-{{- /* Renders the kagent GitHub releases from data/kagent_releases.yaml as
-       Markdown, newest first: one level-2 heading per release (so each shows
-       up in the page's table of contents), its date and GitHub link, then the
-       release's own generated notes.
+{{- /* Renders the kagent GitHub releases from data/kagent_releases.yaml,
+       newest first: one level-2 heading per release (Markdown, so that each
+       shows up in the page's table of contents), its date and GitHub link,
+       then the release's own notes.
 
-       Call it with % delimiters so the output goes through Markdown:
+       Call it with % delimiters so the headings go through Markdown:
          {{% release-changelog %}}
          {{% release-changelog prereleases="true" limit="10" %}}
 
+       The notes (`html`) are already sanitized HTML on one line, produced by
+       scripts/sync-kagent-releases.py from a CommonMark render with raw HTML
+       off and an allowlist sanitizer. They are inserted as is, inside a div,
+       so Hugo never parses them as Markdown again. Do not switch them back to
+       Markdown: release notes carry text that any contributor writes.
+
        Stable releases only by default; rc and alpha tags are listed when
-       prereleases="true". Refresh the data with scripts/sync-kagent-releases.py. */ -}}
+       prereleases="true". */ -}}
 {{- $showPre := eq (.Get "prereleases") "true" -}}
 {{- $limit := int (.Get "limit" | default "0") -}}
 {{- $releases := slice -}}
@@ -17,9 +23,9 @@
 {{- end -}}
 {{- if gt $limit 0 -}}{{- $releases = first $limit $releases -}}{{- end -}}
 {{- range $releases }}
-## {{ .tag }} {#{{ anchorize .tag }}}
+## {{ .tag | htmlEscape }} {#{{ anchorize .tag }}}
 
 Released {{ (time.AsTime .date).Format "January 2, 2006" }}. [View on GitHub]({{ .url }})
 
-{{ .body }}
+<div class="release-notes-body">{{ .html | replaceRE "\n" " " | safeHTML }}</div>
 {{ end -}}
