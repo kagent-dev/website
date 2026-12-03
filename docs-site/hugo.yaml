@@ -236,6 +236,48 @@ params:
   themeExtras:
     brand: oss
     prodHost: "https://kagent.dev"
+    # The kagent mark that the landing-hero and tutorial-banner shortcodes draw.
+    productMark: icons/nav-kagent.svg
+
+  # The /docs home has no content of its own, so it sends the reader to the
+  # current kagent docs. /docs/* is static assets that Cloudflare serves before
+  # the Worker runs, so this cannot be an HTTP redirect. See docs-theme-extras
+  # docs/content/configuration/docs-navigation.md for this and the keys below.
+  homeRedirect: /kagent/latest
+
+  # The navbar's section selector is a plain "Docs" link; the product sub-nav
+  # below reaches the doc areas.
+  sectionDropdown:
+    link: /kagent/latest
+
+  # The product sub-nav under the navbar. Paths are relative to the version
+  # root, so a reader stays in their version. The second path in each list is
+  # the 0.x layout, so the bar also resolves in the 0.x tree. `also` lists more
+  # pages that light the item up.
+  subnav:
+    defaultRoot: /kagent/latest
+    items:
+      - label: Overview
+        root: true
+      - label: Setup
+        paths: [install, introduction/installation]
+        also: [setup, setup/helm, setup/installation, setup/model-providers]
+      - label: Documentation
+        paths: [about, introduction]
+        also: [get-started, getting-started, examples]
+      - label: Features
+        paths: [features]
+        also: [agents, skills-and-mcp, sandboxes, ui]
+      - label: Operations
+        paths: [operate]
+        also: [observability, operations, about/substrate-runtime]
+      - label: KMCP
+        abs: /kmcp
+        versions: ["0.x"]
+      - label: Reference
+        paths: [reference, resources]
+      - label: Release notes
+        paths: [reference/release-notes, resources/release-notes]
 
   # "Download all docs (PDF)" in the Copy-as-Markdown menu on docs pages, added by
   # the module's copy-markdown.html. Setting `distribution` turns the item on and

@@ -3,14 +3,6 @@ title: Quickstart
 # Listed as Quickstart under Get started in the left nav (see the `sidebar`
 # list on this version's landing page). Helm installs are Installation.
 linkTitle: Quickstart
-# Left-nav entries under Install for this page's panels (see `sidebarLinks`
-# in layouts/_partials/sidebar.html). Install with Helm is its own page,
-# helm.md, and lists itself.
-sidebarLinks:
-  - title: Before you begin
-    anchor: before-you-begin
-  - title: Install with CLI
-    anchor: install-kagent
 description: Install kagent and configure the model providers that your agents use.
 weight: 5
 author: kagent.dev

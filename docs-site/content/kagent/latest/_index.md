@@ -6,9 +6,10 @@ weight: 10
 author: kagent.dev
 # The landing page lays out its own cards, so skip the auto-generated child grid.
 disableCards: true
-# Left nav for this version, in two groups (see "kagent-sidebar-groups" in
-# layouts/_partials/sidebar.html). Paths are relative to this page. Pages keep
-# their URLs; this list only decides where they show up in the nav.
+# Left nav for this version, in two groups (the grouped sidebar of
+# docs-theme-extras; see its docs/content/configuration/docs-navigation.md).
+# Paths are relative to this page. Pages keep their URLs; this list only
+# decides where they show up in the nav.
 sidebar:
   - group: Get started
     items:
@@ -132,7 +133,7 @@ sidebar:
         tree: true
 ---
 
-{{< landing-hero title="Run Agent Substrate with Kagent" >}}
+{{< landing-hero title="Run Agent Substrate with Kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-text="Overview of agents, models, and recent activity." ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
@@ -142,7 +143,7 @@ sidebar:
 
 ## What is Kagent?
 
-{{< landing-split >}}
+{{< landing-split figure="kagent/substrate-diagram.html" >}}
 kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate is the runtime: it gives every agent its own sandbox, puts it to sleep while it waits, and wakes it in sub-milliseconds. kagent is the control plane on top, so platform teams get one place to deploy, manage, and govern the agents that Agent Substrate runs.
 
 [Learn more →]({{< link path="about/what-is-kagent" >}})

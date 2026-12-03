@@ -1,4 +1,4 @@
-{{< tutorial-banner art="logo" substrate="true" >}}
+{{< tutorial-banner art="logo" badge-image="img/agent-substrate-logo.svg" badge-text="Agent Substrate" >}}
 
 {{< reuse "kagent-docs/snippets/about/what-is-kagent-intro.md" >}}
 
