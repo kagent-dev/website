@@ -8,7 +8,7 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner cta="Start with the Substrate runtime" page="about/substrate-runtime" flow="Runtime::Agent Substrate|Observe::traces, metrics, logs|Run and maintain::tune and upgrade|Migrate::from 0.x" >}}
+{{< tutorial-banner cta="Start with the Substrate runtime" page="about/substrate-runtime" >}}
 
 {{< cards cols="2" >}}
   {{< card title="Runtime" subtitle="How Agent Substrate isolates, suspends, and resumes the Actors that run your agents." path="/about/substrate-runtime/" icon="server" >}}

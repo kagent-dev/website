@@ -10,6 +10,6 @@ aliases:
   - /kagent/latest/substrate-runtime/
 ---
 
-{{< tutorial-banner flow="Sandboxing::isolation|Identity|Networking and egress|Suspend and resume" >}}
+{{< tutorial-banner >}}
 
 The pages in this section explain how Agent Substrate runs, isolates, and connects every Actor, whether the Actor runs an agent or a standalone Sandbox. To create a Sandbox and run your own commands in it, see [Sandboxes]({{< link path="sandboxes" >}}).

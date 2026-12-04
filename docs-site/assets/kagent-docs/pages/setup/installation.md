@@ -1,4 +1,4 @@
-{{< tutorial-banner flow="CRDs|Certificates|Your PostgreSQL|Agent Substrate|kagent|Verify" >}}
+{{< tutorial-banner >}}
 
 This page covers the installations that need more than one command. To get kagent running quickly, see the [Quickstart]({{< link path="setup" >}}) instead. To compare every path, see [Install kagent]({{< link path="install" >}}).
 

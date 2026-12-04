@@ -5,4 +5,4 @@ weight: 100
 author: kagent.dev
 ---
 
-{{< tutorial-banner flow="API|Helm values|Glossary|FAQ|Release notes" >}}
+{{< tutorial-banner >}}

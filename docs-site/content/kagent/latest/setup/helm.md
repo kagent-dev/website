@@ -7,7 +7,7 @@ author: kagent.dev
 disableCards: true
 ---
 
-{{< tutorial-banner title="Install with Helm" text="Install kagent with Helm and kubectl alone, in five steps, on a development database. For a production setup, follow Advanced Install." cta="Start with the CRDs" anchor="install-the-crds" art="logo" flow="CRDs|Identity|Development database|Agent Substrate|kagent" >}}
+{{< tutorial-banner title="Install with Helm" text="Install kagent with Helm and kubectl alone, in five steps, on a development database. For a production setup, follow Advanced Install." cta="Start with the CRDs" anchor="install-the-crds" art="logo" >}}
 
 This page gets a working installation running with Helm, without the `kagent` CLI. It makes the simplest choices at each step, so that you can copy the commands as they are.
 

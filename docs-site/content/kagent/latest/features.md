@@ -8,7 +8,7 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner cta="Start with Agents" page="agents" flow="Agents|Skills and MCP|Sandboxes|Schedules|Policies|MCP server|UI" >}}
+{{< tutorial-banner cta="Start with Agents" page="agents" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Agents" subtitle="Configure how an agent runs and what it knows, from its harness to its prompt and memory." path="/agents/" icon="user-group" >}}

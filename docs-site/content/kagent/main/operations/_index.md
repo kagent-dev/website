@@ -5,4 +5,4 @@ weight: 90
 author: kagent.dev
 ---
 
-{{< tutorial-banner flow="Tune|Multiple namespaces|Upgrade|Debug|Uninstall" >}}
+{{< tutorial-banner >}}

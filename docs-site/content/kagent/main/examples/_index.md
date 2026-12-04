@@ -8,4 +8,4 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner flow="Agent delegation|A2A agents|Agents via MCP|Skills|agentgateway" >}}
+{{< tutorial-banner >}}

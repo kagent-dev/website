@@ -10,7 +10,7 @@ disableCards: true
 # version's landing page, whose `anchor` values match the section headings.
 ---
 
-{{< tutorial-banner title="Learn kagent by building" text="Pick a use case and follow it from an empty installation to a working agent, or go straight to the one task that you need." cta="Start with a personal AI assistant" page="personal-assistant" flow="Install kagent|Pick a use case|Build it::kagent UI or YAML|Use your agent" >}}
+{{< tutorial-banner title="Learn kagent by building" text="Pick a use case and follow it from an empty installation to a working agent, or go straight to the one task that you need." cta="Start with a personal AI assistant" page="personal-assistant" >}}
 
 ## Use cases
 

@@ -9,7 +9,7 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner cta="Connect a client" anchor="connect-a-client" flow="Your MCP client::Claude Code, Codex, Cursor|/mcp on port 8083::Streamable HTTP|Agent and Session tools::talk to your agents|Sandbox tools::run work in a Sandbox" >}}
+{{< tutorial-banner cta="Connect a client" anchor="connect-a-client" >}}
 
 Every kagent installation serves a Model Context Protocol (MCP) server. Point an MCP client at it, and the client can do from a chat what you otherwise do in the kagent UI or with the CLI: find your agents, talk to them, read back what they did, pin and fork their Sessions, and run code in a Sandbox in your cluster.
 

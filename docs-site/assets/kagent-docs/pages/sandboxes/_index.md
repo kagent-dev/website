@@ -1,4 +1,4 @@
-{{< tutorial-banner flow="Template::the environment|Sandbox::created on demand|Commands and files::CLI, gRPC, or MCP|Clean up::when you are done" >}}
+{{< tutorial-banner >}}
 
 A kagent {{< gloss "Sandbox" >}}Sandbox{{< /gloss >}} is an isolated scratch environment that you create on demand, run commands in, and then delete or let expire. Each Sandbox runs on [Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}) behind the same isolation boundary as an agent, and it has no outbound network access unless you grant it.
 

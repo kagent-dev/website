@@ -12,7 +12,7 @@ sidebarHidden: true
 # pages/get-started/your-first-agent.md).
 ---
 
-{{< tutorial-banner flow="AgentTemplate::what it does|Harness::where it runs|Agent::pairs one of each|Session::a conversation" >}}
+{{< tutorial-banner >}}
 
 With kagent installed, deploy your first agent. Both paths create a working agent and a conversation with it. Choose how you work: **kagent UI** to create it from a form in the dashboard, or **YAML** to apply it as Kubernetes resources and talk to it with the CLI.
 

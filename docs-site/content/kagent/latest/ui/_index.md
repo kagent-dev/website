@@ -5,4 +5,4 @@ weight: 60
 author: kagent.dev
 ---
 
-{{< tutorial-banner flow="Open the UI::kagent dashboard|Agents|Models and tools|Conversations|Reverse proxy" >}}
+{{< tutorial-banner >}}

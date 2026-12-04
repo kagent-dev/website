@@ -11,7 +11,7 @@ author: kagent.dev
 sidebarHidden: true
 ---
 
-{{< tutorial-banner text="Every installation puts the same pieces in your cluster: the CRDs, Agent Substrate, a PostgreSQL database, and kagent. Pick the path that fits where you install and how you manage the cluster." cta="Start with the Quickstart" page="setup" art="logo" flow="CRDs::the kagent API|Agent Substrate::sandboxed compute|PostgreSQL::kagent state|kagent::controller and UI" >}}
+{{< tutorial-banner text="Every installation puts the same pieces in your cluster: the CRDs, Agent Substrate, a PostgreSQL database, and kagent. Pick the path that fits where you install and how you manage the cluster." cta="Start with the Quickstart" page="setup" art="logo" >}}
 
 ## Choose a path
 

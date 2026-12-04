@@ -15,7 +15,7 @@ tabs:
   sync: true
 ---
 
-{{< tutorial-banner title="Quickstart" text="Install kagent and Agent Substrate on your Kubernetes cluster with one command, then open the dashboard and build your first agent." cta="Install with CLI" anchor="install-kagent" art="logo" flow="kind cluster::or your own cluster|kagent install::CRDs, Substrate, database, kagent|kagent dashboard::localhost:8082|Deploy an agent::UI or YAML" >}}
+{{< tutorial-banner title="Quickstart" text="Install kagent and Agent Substrate on your Kubernetes cluster with one command, then open the dashboard and build your first agent." cta="Install with CLI" anchor="install-kagent" art="logo" >}}
 
 {{% panel title="Before you begin" id="before-you-begin" %}}
 1. Install the following tools.
