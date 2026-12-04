@@ -18,6 +18,23 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         category: 'Tutorial',
     },
     {
+        slug: 'troubleshoot-agent-substrate-kagent',
+        publishDate: '2026-12-02',
+        title: 'How to Troubleshoot Agent Substrate with kagent: A Field Guide',
+        description: 'Troubleshoot Agent Substrate with kagent OSS: fix Harness, SandboxTemplate, Sandbox, WorkerPool, and egress errors with the commands that confirm each cause.',
+        authorId: 'sebastianmaniak',
+        category: 'Tutorial',
+    },
+    {
+        slug: 'instrumenting-agentic-observability',
+        image: '/images/blog/thumbnails/instrumenting-agentic-observability.webp',
+        publishDate: '2026-12-02',
+        title: 'Instrumenting Agentic Observability in Kagent + Agent Substrate',
+        description: 'Most of what you know about monitoring and observability carries over to agents, with a few new things to watch. Stand up traces, metrics, logs, and evaluations for kagent, Agent Substrate, and agentgateway with Grafana, Prometheus, Loki, Tempo, OpenTelemetry, and agentevals.',
+        authorId: 'michaellevan',
+        category: 'Tutorial',
+    },
+    {
         slug: 'kagent-agents-as-mcp-tasks',
         image: '/images/blog/thumbnails/kagent-agents-as-mcp-tasks.webp',
         publishDate: '2026-11-25',
