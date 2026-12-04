@@ -9,6 +9,14 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'troubleshoot-agent-substrate-kagent',
+        publishDate: '2026-12-02',
+        title: 'How to Troubleshoot Agent Substrate with kagent: A Field Guide',
+        description: 'Troubleshoot Agent Substrate with kagent OSS: fix Harness, SandboxTemplate, Sandbox, WorkerPool, and egress errors with the commands that confirm each cause.',
+        authorId: 'sebastianmaniak',
+        category: 'Tutorial',
+    },
+    {
         slug: 'instrumenting-agentic-observability',
         image: '/images/blog/thumbnails/instrumenting-agentic-observability.webp',
         publishDate: '2026-12-02',
