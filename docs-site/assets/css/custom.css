@@ -419,3 +419,13 @@ svg.section-card-icon[data-tutorial-icon] {
     height: 2.75rem;
     margin-bottom: 0;
 }
+
+/* Grouped sidebar categories (the entries with an `anchor` under Guides and
+   Tutorials). The theme draws them as small uppercase labels, which mixes
+   with the sentence-case pages around them. Keep them sentence case at the
+   size of their siblings, semi-bold so that they still read as groupings. */
+.sidebar-link.sidebar-category {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
