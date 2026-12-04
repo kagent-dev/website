@@ -7,7 +7,7 @@ author: kagent.dev
 disableCards: true
 ---
 
-{{< latest-release notes="1.0" changelog="changelog" >}}
+{{< latest-release data="kagent_releases" notes="1.0" changelog="changelog" >}}
 
 Start with the release notes for the highlights, upgrade steps, and breaking changes of each release line. For every pull request that went into a release, see the changelog.
 
