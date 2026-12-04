@@ -14,7 +14,7 @@ disableCards: true
 
 ## Use cases
 
-Real agents, each built from start to finish. Pick any one. If you are new to kagent, start with the personal AI assistant.
+Real agents, each built from start to finish. Pick any one. If you are new to kagent, start with the personal AI assistant. Every guide on this page walks through steps; to look up how a feature works, see [Features]({{< link path="features" >}}).
 
 {{< tile-grid cols="3" >}}
   {{< tile title="Build a personal AI assistant" page="personal-assistant" image="img/kagent-tutorial-personal-assistant.png" text="An assistant with a personality of its own, a weather tool, and a morning routine that runs without you asking." note="Best place to start" >}}
@@ -27,7 +27,7 @@ Real agents, each built from start to finish. Pick any one. If you are new to ka
 
 Each tutorial in the following sections covers one task and takes a few minutes. Examples go further: each puts several features together, mostly from the command line.
 
-## Agents
+## Build and configure
 
 Create an agent, then change how and when it runs.
 
@@ -39,7 +39,7 @@ Create an agent, then change how and when it runs.
   {{< card title="Human in the loop" subtitle="Make an agent ask before it runs a tool." path="/get-started/human-in-the-loop/" icon="/icons/tutorial-approval.svg" >}}
 {{< /cards >}}
 
-## Tools and skills
+## Add tools and skills
 
 Give an agent tools from an MCP server, and know-how that it can reuse.
 
@@ -50,7 +50,7 @@ Give an agent tools from an MCP server, and know-how that it can reuse.
   {{< card title="Skills in depth" subtitle="Example: how skills load at run time, new versions, plugins, and troubleshooting." path="/examples/skills/" icon="/icons/example-skills.svg" >}}
 {{< /cards >}}
 
-## Multi-agent and A2A
+## Connect agents
 
 Have agents hand work to each other, and call any agent over the Agent2Agent (A2A) protocol.
 
@@ -60,7 +60,7 @@ Have agents hand work to each other, and call any agent over the Agent2Agent (A2
   {{< card title="Run your own agent image" subtitle="Example: run a BYO agent image on a byo Harness." path="/examples/a2a-byo/" icon="/icons/example-byo.svg" >}}
 {{< /cards >}}
 
-## Sandboxes and security
+## Run agents safely
 
 Run code in isolation, see how Agent Substrate suspends and forks a Session, and control what an agent can reach.
 

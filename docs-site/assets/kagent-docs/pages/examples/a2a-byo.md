@@ -178,47 +178,47 @@ At this point, the BYO agent behaves in the same way as any other. The {{< gloss
    kagent agent invoke --session $SESSION_ID --task "hello again"
    ```
 
-## Change what the agent does
+## Read the agent's code
 
-The whole agent is one type with two methods. `Execute` receives a request and yields A2A events until the turn ends, and `Cancel` handles a caller stopping a task that is still running.
+Before you write an agent of your own, read the parts of `go/core/test/byoa2a/main.go` that you change and the parts that you keep.
 
-```go
-type executor struct{}
+1. Open `go/core/test/byoa2a/main.go` in your clone, and find the `executor` type. The whole agent is one type with two methods. `Execute` receives a request and yields A2A events until the turn ends, and `Cancel` handles a caller stopping a task that is still running.
+   ```go
+   type executor struct{}
 
-func (executor) Execute(_ context.Context, request *a2asrv.ExecutorContext) iter.Seq2[a2atype.Event, error] {
-	return func(yield func(a2atype.Event, error) bool) {
-		if !yield(a2atype.NewSubmittedTask(request, request.Message), nil) {
-			return
-		}
-		message := a2atype.NewMessage(a2atype.MessageRoleAgent, a2atype.NewTextPart("BYO agent response"))
-		message.ContextID, message.TaskID = request.ContextID, request.TaskID
-		yield(a2atype.NewStatusUpdateEvent(request, a2atype.TaskStateCompleted, message), nil)
-	}
-}
+   func (executor) Execute(_ context.Context, request *a2asrv.ExecutorContext) iter.Seq2[a2atype.Event, error] {
+   	return func(yield func(a2atype.Event, error) bool) {
+   		if !yield(a2atype.NewSubmittedTask(request, request.Message), nil) {
+   			return
+   		}
+   		message := a2atype.NewMessage(a2atype.MessageRoleAgent, a2atype.NewTextPart("BYO agent response"))
+   		message.ContextID, message.TaskID = request.ContextID, request.TaskID
+   		yield(a2atype.NewStatusUpdateEvent(request, a2atype.TaskStateCompleted, message), nil)
+   	}
+   }
 
-func (executor) Cancel(context.Context, *a2asrv.ExecutorContext) iter.Seq2[a2atype.Event, error] {
-	return func(func(a2atype.Event, error) bool) {}
-}
-```
+   func (executor) Cancel(context.Context, *a2asrv.ExecutorContext) iter.Seq2[a2atype.Event, error] {
+   	return func(func(a2atype.Event, error) bool) {}
+   }
+   ```
 
-Two events make a complete turn. `NewSubmittedTask` acknowledges the message and opens the task, and a `TaskStateCompleted` status update carrying an agent message ends it. Between them, a real agent yields whatever its work produces.
+   Two events make a complete turn. `NewSubmittedTask` acknowledges the message and opens the task, and a `TaskStateCompleted` status update carrying an agent message ends it. Between them, a real agent yields whatever its work produces.
 
-`main` sets the rest up. First, `config.MaterializeFromBootstrap` fetches the revision's bootstrap bundle from the kagent API and writes its documents to `/config`. Then `config.LoadAgentConfig` reads the configuration back, and `config.ProcessConfig` returns its `runtime` object. `app.New` serves the A2A gRPC service and the readiness endpoint.
+2. Find `main`, which sets the rest up. First, `config.MaterializeFromBootstrap` fetches the revision's bootstrap bundle from the kagent API and writes its documents to `/config`. Then `config.LoadAgentConfig` reads the configuration back, and `config.ProcessConfig` returns its `runtime` object. `app.New` serves the A2A gRPC service and the readiness endpoint.
+   ```go
+   compiled, err := config.LoadAgentConfig("/config/config.json")
+   runtime := config.ProcessConfig(compiled)
 
-```go
-compiled, err := config.LoadAgentConfig("/config/config.json")
-runtime := config.ProcessConfig(compiled)
+   application, err := app.New(app.AppConfig{
+   	ControlPlaneURL: runtime.ControlPlaneUrl,
+   	AgentCard:       a2atype.AgentCard{Name: "opaque-byo", Version: "v1", Capabilities: a2atype.AgentCapabilities{Streaming: true}},
+   	Port:            fmt.Sprint(cmp.Or(runtime.GetPort(), 80)),
+   	AppName:         cmp.Or(runtime.Name, "opaque-byo"),
+   	Logger:          logger,
+   }, executor{})
+   ```
 
-application, err := app.New(app.AppConfig{
-	ControlPlaneURL: runtime.ControlPlaneUrl,
-	AgentCard:       a2atype.AgentCard{Name: "opaque-byo", Version: "v1", Capabilities: a2atype.AgentCapabilities{Streaming: true}},
-	Port:            fmt.Sprint(cmp.Or(runtime.GetPort(), 80)),
-	AppName:         cmp.Or(runtime.Name, "opaque-byo"),
-	Logger:          logger,
-}, executor{})
-```
-
-`ControlPlaneURL` is required because the helper reports task state to the kagent API. The `cmp.Or` fallbacks cover a configuration document that omits the port or the name. All of this stays as it is in an agent of your own.
+   `ControlPlaneURL` is required because the helper reports task state to the kagent API. The `cmp.Or` fallbacks cover a configuration document that omits the port or the name. All of this stays as it is in an agent of your own.
 
 This agent ignores the rest of the configuration. To honor the AgentTemplate instead, read the other fields of the document that `LoadAgentConfig` returns. To review what the document contains, see [Compare BYO and declarative agents]({{< link path="agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
 

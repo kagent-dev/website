@@ -5,8 +5,6 @@ Only the last two steps are kagent's. doc2vec and its MCP server are a separate 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-## About the pieces
-
 This guide installs the following components.
 * **doc2vec**: A command line tool that crawls a website or repository, splits it into chunks, embeds each chunk, and writes the vectors to a database. You run it once, outside the cluster.
 * **The doc2vec MCP server**: A published container image that reads that database and exposes semantic search as MCP tools. It runs in your cluster as an ordinary Deployment.

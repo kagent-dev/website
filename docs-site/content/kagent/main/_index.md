@@ -57,34 +57,34 @@ sidebar:
               - page: get-started/scheduled-agent
               - page: get-started/cve-agent
               - page: examples/documentation-agent
-          - title: Agents
+          - title: Build and configure
             page: get-started
-            anchor: agents
+            anchor: build-and-configure
             items:
               - page: get-started/build-an-agent
               - page: get-started/add-a-model
               - page: get-started/prompt-library
               - page: get-started/schedule-an-agent
               - page: get-started/human-in-the-loop
-          - title: Tools and skills
+          - title: Add tools and skills
             page: get-started
-            anchor: tools-and-skills
+            anchor: add-tools-and-skills
             items:
               - page: get-started/add-an-mcp-server
               - page: get-started/add-a-skill
               - page: get-started/add-a-plugin
               - title: Skills in depth
                 page: examples/skills
-          - title: Multi-agent and A2A
+          - title: Connect agents
             page: get-started
-            anchor: multi-agent-and-a2a
+            anchor: connect-agents
             items:
               - page: examples/agent-delegation
               - page: examples/a2a-agents
               - page: examples/a2a-byo
-          - title: Sandboxes and security
+          - title: Run agents safely
             page: get-started
-            anchor: sandboxes-and-security
+            anchor: run-agents-safely
             items:
               - page: get-started/sandbox-template
               - page: examples/agent-substrate

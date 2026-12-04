@@ -16,7 +16,7 @@ Build an agent that writes a Python program for a request, runs it in a fresh Sa
 
 This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the kagent UI or as YAML.
 
-## Set up kagent
+## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
@@ -80,7 +80,7 @@ A SandboxTemplate names the image that every Sandbox starts from. The image hold
 
    If the output reports `False PreparationFailed`, the guest image from [Set the sandbox guest image](#set-the-sandbox-guest-image) is not set.
 
-## Build it
+## Build the coding agent
 
 Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
 

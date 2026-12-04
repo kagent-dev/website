@@ -11,7 +11,7 @@ A {{< gloss "Skill" >}}skill{{< /gloss >}} packages know-how that an agent picks
 
 In this tutorial, you build a skill that turns commit subjects into release notes, publish it as a container image, and attach it to an agent. The kagent UI has no page for skills, so you work from the command line, and then try the agent in the UI.
 
-This tutorial is the short path. For how skills load, the tools that they add, and troubleshooting, see the [Skills example]({{< link path="examples/skills" >}}).
+This tutorial is the short path. For how skills load and the tools that they add, see [Skills]({{< link path="skills-and-mcp/skills" >}}). For troubleshooting, see the [Skills example]({{< link path="examples/skills" >}}).
 
 ## Before you begin
 

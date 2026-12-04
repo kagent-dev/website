@@ -7,8 +7,6 @@ This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-## About the kagent A2A service
-
 The controller serves `lf.a2a.v1.A2AService` on port `8083`, alongside its REST API and its MCP endpoint. The kagent CLI reaches the same port and the same service.
 
 Every A2A call must send the `A2A-Version: 1.0` header, as gRPC metadata or as an HTTP header. Without it, the controller rejects the call with `this version is not supported: requested "0.3", served "1.0"`. The A2A client libraries set the header automatically, but a hand-assembled request such as a `grpcurl` call must set it.
@@ -30,7 +28,8 @@ If the Agent, the Session, or the task does not exist, an A2A call fails with `T
 
 {{< reuse "kagent-docs/snippets/examples/a2a-port-warning.md" >}}
 
-### A2A methods
+<details class="doc-details">
+<summary>The A2A methods that this example uses</summary>
 
 The following table covers the methods that this example uses. The `TaskPushNotificationConfig` calls manage a task's callbacks, and this example reaches them through the kagent CLI. For the further methods that `lf.a2a.v1.A2AService` defines, see the [A2A protocol specification](https://a2a-protocol.org/latest/specification/#31-core-operations).
 
@@ -45,6 +44,8 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 | `CreateTaskPushNotificationConfig` | Adds or replaces a callback for a task that is still active. |
 | `ListTaskPushNotificationConfigs` | Lists the active callbacks for one task. |
 | `DeleteTaskPushNotificationConfig` | Removes a task callback. |
+
+</details>
 
 ## Before you begin
 
@@ -334,27 +335,32 @@ The kagent CLI wraps the push notification configuration methods, so this sectio
 
 ### Handle deliveries
 
-A delivery is an A2A `StreamResponse` that holds a `statusUpdate` with the task ID, the context ID, and the latest published status, including any status message. Ordinary progress updates do not trigger a callback. For example, the receiver gets this body when a task completes:
+Build the receiver that the callback URL points to.
 
-```json
-{
-  "statusUpdate": {
-    "taskId": "task-123",
-    "contextId": "context-456",
-    "status": { "state": "TASK_STATE_COMPLETED" }
-  }
-}
-```
+1. Accept a `POST` whose body is an A2A `StreamResponse`. It holds a `statusUpdate` with the task ID, the context ID, and the latest published status, including any status message. Ordinary progress updates do not trigger a callback. For example, the receiver gets this body when a task completes:
+   ```json
+   {
+     "statusUpdate": {
+       "taskId": "task-123",
+       "contextId": "context-456",
+       "status": { "state": "TASK_STATE_COMPLETED" }
+     }
+   }
+   ```
 
-Build the receiver around these rules:
+2. Acknowledge the delivery with any `2xx` response. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
 
-* Any `2xx` response acknowledges a delivery. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
-* A delivery can arrive more than once, or out of order. Treat `GetTask` as the source of truth for the task's current state.{{% version include-if="1.0.x" %}}
+3. Call `GetTask` to read the task's current state and artifacts. A delivery can arrive more than once, or out of order, so treat `GetTask` as the source of truth.
+
+4. Optional: Tune delivery with the Helm values under `config.push`, as described after these steps.
+
+kagent retries a failed delivery without reporting it:
+
+* kagent does not expose delivery status, so nothing tells you that a delivery failed.{{% version include-if="1.0.x" %}}
 * kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}{{% version exclude-if="1.0.x" %}}
 * The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}
-* kagent does not expose delivery status, so nothing reports whether a delivery failed.
 
-To tune delivery, configure the following Helm values under `config.push`.
+You can tune delivery with the following Helm values under `config.push`.
 
 | Value | Default | Effect |
 | ----- | ------- | ------ |
@@ -526,9 +532,14 @@ The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreaming
 
 ## Clean up
 
-* This example does not create Kubernetes resources, so you have nothing to delete.
-* You can stop the 8083 port-forward for the kagent-controller service with `Ctrl+C`.
-* The tasks that your messages created stay on the Session, and deleting the Session removes them.
+This example does not create Kubernetes resources. The tasks that your messages created stay on the Session.
+
+1. Optional: Delete the Session, which removes its tasks.
+   ```bash
+   kagent agent session delete $SESSION_ID
+   ```
+
+2. Stop the port-forward to the kagent-controller service with `Ctrl+C`.
 
 ## Next steps
 

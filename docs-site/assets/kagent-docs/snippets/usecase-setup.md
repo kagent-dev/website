@@ -1,4 +1,4 @@
-Skip this section if kagent already runs in your cluster.
+If kagent already runs in your cluster, skip these steps.
 
 1. Install [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl), [`helm`](https://helm.sh/docs/intro/install/) 3, and [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) v0.32.0 or later.
 

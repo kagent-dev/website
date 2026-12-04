@@ -19,11 +19,11 @@ tutorial:
 
 Build an agent that works on a timer. Every day, it reads the cluster, writes a short health report, and leaves the report in a conversation for you to read. Nobody has to ask.
 
-## Set up kagent
+## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Build it
+## Build the reporting agent
 
 Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
 

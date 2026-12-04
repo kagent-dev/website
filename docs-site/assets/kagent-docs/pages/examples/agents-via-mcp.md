@@ -4,8 +4,6 @@ This example runs in the opposite direction to [Your first MCP tool]({{< link pa
 
 An MCP client such as Claude Code or Cursor builds each call. To see each call, or to drive the endpoint without a client, send raw `curl` requests.
 
-## About the kagent MCP server
-
 The MCP server runs on the controller's HTTP port, so a default installation already serves it at `/mcp` on port `8083`.
 
 - **Transport**: Clients connect over Streamable HTTP. Standalone Server-Sent Events (SSE) and stdio are unsupported.
@@ -107,9 +105,11 @@ The `list_agents` tool returns the Agents that the caller can see. The `invoke_a
 
 ### Answer an agent's question
 
-When an agent pauses to ask something, kagent returns the question as an MCP elicitation, and your client presents its own prompt with the agent's question and any choices that the agent offered. When you answer the prompt, the agent resumes the turn where it left off. When you refuse it, the agent is told that the person declined, and the agent can adapt to the refusal.
-
 Only a client that declares the tasks extension can answer an agent. A blocking `invoke_agent` call cannot show the question, so an agent that pauses leaves that call waiting.
+
+1. Ask the agent for work that needs your input, such as a call to a tool that requires approval. kagent returns the agent's question as an MCP elicitation, and your client shows its own prompt with the question and any choices that the agent offered.
+
+2. Answer the prompt. The agent resumes the turn where it left off. If you refuse instead, the agent is told that you declined, and it can adapt to the refusal.
 
 The pause is the same one that any other client sees, reached through MCP instead of Agent2Agent (A2A). For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
 
@@ -548,15 +548,10 @@ You can now safely [clean up these resources](#clean-up).
 
 3. Stop the port-forward with `Ctrl+C`.
 
-## MCP tool reference
-
-The server exposes the following agent and Session tools. They cover discovery, conversation, reading back what an agent did, and the {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} operations, so a client can manage an agent's state as well as talk to it. An Agent is addressed by its namespace and name, and a Session by its own universally unique identifier (UUID). Every tool that returns a Session reports its `agent` as `<namespace>/<name>`. The server also exposes a set of [sandbox]({{< link path="sandboxes" >}}) tools, which this example does not cover. For a sandbox example, see [Use sandboxes from an MCP client]({{< link path="sandboxes/mcp-clients" >}}).
-
-{{< reuse "kagent-docs/snippets/mcp-agent-tools.md" >}}
-
 ## Next steps
 
 {{< cards >}}
+  {{< card link=`{{< link path="mcp-server#agents-and-sessions" >}}` title="MCP server tools" subtitle="Look up every agent, Session, and checkpoint tool that the server exposes." >}}
   {{< card link=`{{< link path="examples/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor beneath an agent suspend between turns and resume on demand." >}}
   {{< card link=`{{< link path="agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Understand the pauses that an agent can raise and how a client answers them." >}}
   {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Point kagent at an MCP server so that your agent gains tools of its own." >}}

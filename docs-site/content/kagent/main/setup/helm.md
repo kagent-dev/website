@@ -34,7 +34,7 @@ This page gets a working installation running with Helm, without the `kagent` CL
    ```
 {{% /panel %}}
 
-{{% panel title="1. Install the CRDs" id="install-the-crds" %}}
+{{% panel title="Install the CRDs" id="install-the-crds" %}}
 The custom resource definitions of kagent and Agent Substrate install from their own charts. These commands also create the `kagent` and `ate-system` namespaces.
 
 ```bash
@@ -50,7 +50,7 @@ helm upgrade --install substrate-crds \
 ```
 {{% /panel %}}
 
-{{% panel title="2. Set up identity" id="set-up-identity" %}}
+{{% panel title="Set up identity" id="set-up-identity" %}}
 Agent Substrate signs and verifies the identity of every component. You create the keys that it signs with, tell its API server how to verify callers, and install the controller that issues certificates.
 
 1. Create the certificate and token pools.
@@ -105,7 +105,7 @@ Agent Substrate signs and verifies the identity of every component. You create t
    ```
 {{% /panel %}}
 
-{{% panel title="3. Start a development database" id="start-a-database" %}}
+{{% panel title="Start a development database" id="start-a-database" %}}
 kagent and Agent Substrate share one PostgreSQL database, each in its own schema. The charts do not deploy a database, so start one, create the roles and schemas, and store the connection strings.
 
 1. Run PostgreSQL in the cluster.
@@ -194,7 +194,7 @@ kagent and Agent Substrate share one PostgreSQL database, each in its own schema
    ```
 {{% /panel %}}
 
-{{% panel title="4. Install Agent Substrate" id="install-agent-substrate" %}}
+{{% panel title="Install Agent Substrate" id="install-agent-substrate" %}}
 Agent Substrate installs as two releases: `substrate-atelet`, the agent that runs on each node, and `substrate`, the control plane.
 
 1. Install `atelet`, and wait for it to roll out. The values point `atelet` at the RustFS object store at `rustfs.ate-system.svc:9000`, which is installed with the control plane in the next step.
@@ -252,7 +252,7 @@ Agent Substrate installs as two releases: `substrate-atelet`, the agent that run
    ```
 {{% /panel %}}
 
-{{% panel title="5. Install kagent" id="install-kagent-helm" %}}
+{{% panel title="Install kagent" id="install-kagent-helm" %}}
 1. Store your API key, and let the `kagent` namespace reach the Agent Substrate API.
    ```bash
    kubectl create secret generic kagent-openai -n kagent \

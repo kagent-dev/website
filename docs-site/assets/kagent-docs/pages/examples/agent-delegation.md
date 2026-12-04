@@ -5,25 +5,10 @@ For the binding fields and the rules that constrain a tree, see [About tools]({{
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-## About subagent bindings
-
-A binding names a second AgentTemplate in the same namespace and describes when to use it.
-
 > [!IMPORTANT]
-> **A subagent binding hands over the conversation rather than returning an answer.** kagent compiles the binding into a subagent of the parent and runs the whole tree in one Actor, so the parent's model can transfer the turn to it. Once that happens, the bound agent answers, and it keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output and cannot summarize it or combine it with a second agent's. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results.
+> **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For why, and for the binding fields, see [Subagents as tools]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}).
 
-Every field is required. For the complete schema, see the [API reference]({{< link path="reference/api-ref#subagenttoolbinding" >}}).
-
-| Field | Description |
-| ----- | ----------- |
-| `tools[].subAgent.name` | The name that the parent's model sees for this binding. It replaces the bound template's own name. |
-| `tools[].subAgent.description` | What the binding is for. The parent's model reads this to decide when to hand work over, so it does the same job that a tool description does. |
-| `tools[].subAgent.templateRef.name` | The AgentTemplate to bind, in the same namespace. |
-
-> [!NOTE]
-> Dedicated subagents, which would give a bound agent its own {{< gloss "Actor" >}}Actor{{< /gloss >}}, sandbox, and Session, are not part of the served API. The `subAgent.agentRef` field that would select one is deferred until a dedicated subagent can create and invoke its own Session.
-
-Every template in the tree is an ordinary AgentTemplate, and only the coordinator needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. A bound template compiles under the coordinator's Agent and its Harness, so the specialists need neither an Agent nor a Harness reference of their own.
+Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own.
 
 ## Before you begin
 

@@ -16,11 +16,11 @@ Build an agent that works like a careful site reliability engineer. It reads the
 
 kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. You give the agent two sets of those tools: read-only tools that it can call freely, and tools that change the cluster, which need your approval on every call.
 
-## Set up kagent
+## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Build it
+## Build the SRE agent
 
 Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
 

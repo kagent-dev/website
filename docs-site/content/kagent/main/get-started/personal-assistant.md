@@ -23,13 +23,11 @@ By the end, you have one agent, `personal-assistant`, that answers in your style
 
 ## Before you begin
 
-1. Make sure that your cluster can reach the internet. The weather tool is a public server.
-
-## Set up kagent
-
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Build it
+The weather tool is a public server, so your cluster must be able to reach the internet.
+
+## Build the assistant
 
 Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
 
