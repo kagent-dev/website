@@ -17,15 +17,21 @@ tutorial:
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Build an assistant of your own from start to finish in the kagent UI. You give it a personality, a weather tool so that it can do more than talk, and a morning routine that runs without you asking.
 
-By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning.
+By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning. Under the hood, that agent is an inline AgentTemplate (its model, prompt, and tools) paired with the `kagent-default` Harness (where it runs). For how these pieces fit, see [About agents]({{< link path="agents/about" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+
+**Time:** about 15 minutes.
 
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
 The weather tool is a public server, so your cluster must be able to reach the internet.
+
+{{% steps %}}
 
 ## Build the assistant
 
@@ -182,9 +188,41 @@ EOF
 
 </div>
 
-## Where to take it next
+## Verify the assistant
 
-Your assistant is one agent with a prompt, a tool, and a schedule. Each of these makes it more capable.
+1. Check that the agent is ready.
+   ```bash
+   kubectl get agent personal-assistant -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME                 READY   AGE
+   personal-assistant   True    5m
+   ```
+
+2. Check that kagent accepted the weather server.
+   ```bash
+   kubectl get remotemcpserver weather -n kagent
+   ```
+
+   The `ACCEPTED` column shows `True`.
+
+3. In the kagent UI, click **Schedules**, open `morning-brief`, and check that the **Execution history** lists the run that you started, with a link to its conversation.
+
+{{% /steps %}}
+
+## What you built
+
+One agent with a prompt, a tool, and a schedule. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Agents and inline templates | Gave the agent its model and personality in one form | [About agents]({{< link path="agents/about" >}}), [System prompts]({{< link path="agents/system-prompts" >}}) |
+| MCP tools | Registered a remote MCP server and handed its tool to the agent | [About tools]({{< link path="skills-and-mcp/about-tools" >}}) |
+| Scheduled runs | Had the agent start a conversation every morning | [Scheduled runs]({{< link path="agents/scheduled-runs" >}}) |
+
+To take the assistant further:
 
 | Idea | How |
 | --- | --- |
@@ -192,6 +230,18 @@ Your assistant is one agent with a prompt, a tool, and a schedule. Each of these
 | Make it ask before it acts | Turn on approval for a tool, as in [Human in the loop]({{< link path="get-started/human-in-the-loop" >}}). |
 | Share its voice with other agents | Keep its tone and rules in a [prompt library]({{< link path="get-started/prompt-library" >}}). |
 | Run it on another model | [Add a model]({{< link path="get-started/add-a-model" >}}), and choose it in the assistant's edit form. |
+
+## Clean up
+
+Delete what this tutorial created.
+
+1. In the kagent UI, click **Schedules**, and delete `morning-brief`. If you created it with grpcurl, see [Scheduled runs]({{< link path="agents/scheduled-runs" >}}) for the `DeleteScheduledRun` call.
+
+2. Delete the agent and the weather server.
+   ```bash
+   kubectl delete agent personal-assistant -n kagent
+   kubectl delete remotemcpserver weather -n kagent
+   ```
 
 ## Next steps
 

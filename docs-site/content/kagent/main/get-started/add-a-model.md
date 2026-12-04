@@ -7,16 +7,22 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 **Use case:** your team wants to run an agent on a different provider, or to compare two models on the same task.
 
 An agent reaches its model through a model configuration, which names a provider, a model, and where the API key is stored. The installation created one, `default-model-config`, from the API key that you set. In this tutorial, you add a second configuration for another provider in the kagent UI, and create an agent that uses it. Your other agents keep the model that they have.
 
-This tutorial stands on its own. You do not need any of the use cases to follow it.
+This tutorial stands on its own. You do not need any of the use cases to follow it. For the settings of each provider, see [Configure models]({{< link path="setup/model-providers" >}}).
+
+**Time:** about 10 minutes.
 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
 2. Have an API key for the provider that you want to add. This tutorial uses Anthropic.
+
+{{% steps %}}
 
 ## Add the model
 
@@ -104,6 +110,60 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the model
+
+1. Check that the model configuration exists, with the provider and model that you chose. If you named it differently, use your name.
+   ```bash
+   kubectl get modelconfig claude-sonnet-5-5 -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME                PROVIDER    MODEL
+   claude-sonnet-5-5   Anthropic   claude-sonnet-5-5
+   ```
+
+2. If you created the `second-opinion` agent in the kagent UI, check that it is ready.
+   ```bash
+   kubectl get agent second-opinion -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME            READY   AGE
+   second-opinion  True    2m
+   ```
+
+3. Click the agent name to open its chat page, and send it a message. The agent answers from the new model.
+
+{{% /steps %}}
+
+## What you built
+
+A second model configuration, and an agent that runs on it while your other agents keep their model. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Model configurations | Added a ModelConfig for a second provider, with its API key in a Secret | [Configure models]({{< link path="setup/model-providers" >}}) |
+| Agents and inline templates | Pointed one agent at the new configuration | [About agents]({{< link path="agents/about" >}}) |
+
+## Clean up
+
+1. Delete the agent, if you created it.
+   ```bash
+   kubectl delete agent second-opinion -n kagent
+   ```
+
+2. Delete the model configuration. Before you delete it, note the name of its Secret on the **Models** page. The YAML tab names the Secret `claude-sonnet-5-5`.
+   ```bash
+   kubectl delete modelconfig claude-sonnet-5-5 -n kagent
+   ```
+
+3. Delete the Secret that holds the API key.
+   ```bash
+   kubectl delete secret claude-sonnet-5-5 -n kagent
+   ```
 
 ## Next steps
 

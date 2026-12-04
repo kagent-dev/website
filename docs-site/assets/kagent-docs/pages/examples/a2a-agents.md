@@ -1,6 +1,8 @@
+## About this tutorial
+
 Every {{< gloss "Agent" >}}Agent{{< /gloss >}} is reachable over the {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) protocol through the kagent controller. This example calls that service directly to read an Agent's card, send it a message, stream a reply, and answer the agent when it pauses for a person.
 
-In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="examples/agents-via-mcp" >}}) reach an Agent through the same service.
+In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="examples/agents-via-mcp" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the requests and replies directly. Real callers use an A2A client library rather than assembling requests by hand.
 
@@ -47,11 +49,15 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 
 </details>
 
+**Time:** about 30 minutes.
+
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/grpcurl-prerequisites.md" >}}
 
 The examples in the rest of this page use `grpcurl` to call the gRPC transport. To call the same service over HTTP/JSON-RPC with `curl`, see [Call an agent over HTTP/JSON-RPC](#call-an-agent-over-httpjson-rpc).
+
+{{% steps %}}
 
 ## Read the agent card
 
@@ -333,7 +339,7 @@ The kagent CLI wraps the push notification configuration methods, so this sectio
    kagent agent session push delete $SESSION_ID $PUSH_TASK_ID audit-webhook
    ```
 
-### Handle deliveries
+### Handle deliveries {.no-step-marker}
 
 Build the receiver that the callback URL points to.
 
@@ -367,7 +373,7 @@ To tune delivery, set the following Helm values under `config.push`.
 | `recoveryInterval` | `60s` | How often an idle controller scans for deliveries that a missed wake-up left pending. |{{% version exclude-if="1.0.x" %}}
 | `signingKeyActivationDelay` | `300s` | How long the controller publishes a replacement signing key before it signs callbacks with the replacement key. Use a value that covers the interval at which the receiver refreshes its cached JSON Web Key Set (JWKS). The maximum is `86400s`. |{{% /version %}}
 
-### Secure callback deliveries
+### Secure callback deliveries {.no-step-marker}
 
 A callback URL is a public endpoint that receives task state from kagent. Before you register a callback in production, decide how the receiver establishes that a delivery came from kagent.
 
@@ -494,6 +500,26 @@ Answering a pause needs the human-in-the-loop extension, which a caller requests
 
 A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
 
+## Verify the tasks
+
+1. Read the task that you answered. Its `status.state` is now `TASK_STATE_COMPLETED`, and its `artifacts` hold the agent's reply.
+   ```bash
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","id":"'"$PAUSED_TASK_ID"'"}' \
+     localhost:8083 lf.a2a.v1.A2AService/GetTask
+   ```
+
+2. List the completed tasks of the first Session. The response includes the task that you saved in `TASK_ID`, and `totalSize` counts every completed task on that Session.
+   ```bash
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","contextId":"'"$SESSION_ID"'","status":"TASK_STATE_COMPLETED"}' \
+     localhost:8083 lf.a2a.v1.A2AService/ListTasks
+   ```
+
+{{% /steps %}}
+
 ## Call an agent over HTTP/JSON-RPC
 
 The `grpcurl` examples in this page call the gRPC transport. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`, where the URL path selects the Agent instead of a `tenant` field. Both transports take the same `A2A-Version: 1.0` header.
@@ -528,13 +554,24 @@ The `grpcurl` examples in this page call the gRPC transport. The controller serv
 
 The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Older A2A clients called six of them `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
 
+## What you built
+
+A caller that talks to an Agent over A2A without the kagent CLI: it reads the card, sends and streams messages, reads tasks back, registers callbacks, and answers a pause. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| A2A service | Called `lf.a2a.v1.A2AService` on the controller, over gRPC and HTTP/JSON-RPC | [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}) |
+| Sessions and tasks | Started Sessions with `contextId`, and read and listed their tasks | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Human in the loop | Answered an agent that paused with `TASK_STATE_INPUT_REQUIRED` | [Human in the loop]({{< link path="agents/human-in-the-loop" >}}) |
+
 ## Clean up
 
-This example does not create Kubernetes resources. The tasks that your messages created stay on the Session.
+This example does not create Kubernetes resources. The tasks that your messages created stay on their Sessions.
 
-1. Optional: Delete the Session, which removes its tasks.
+1. Optional: Delete the Sessions, which removes their tasks.
    ```bash
    kagent agent session delete $SESSION_ID
+   kagent agent session delete $PAUSED_SESSION_ID
    ```
 
 2. Stop the port-forward to the kagent-controller service with `Ctrl+C`.

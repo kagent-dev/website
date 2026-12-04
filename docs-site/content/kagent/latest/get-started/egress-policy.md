@@ -7,11 +7,19 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reach its model and its registered MCP servers. For any other HTTP or HTTPS host, you list the host in an egress policy, and attach the policy to the agent. In this tutorial, you allow an agent to reach the GitHub API, as you would for an agent that reads issues or pull requests.
+
+For how the egress gateway enforces a policy, see [Egress policies]({{< link path="agents/egress-policies" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+
+**Time:** about 5 minutes.
 
 ## Before you begin
 
 1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
+
+{{% steps %}}
 
 ## Allow the agent to reach GitHub
 
@@ -101,6 +109,46 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the policy
+
+1. Check that kagent applied the policy to the agent.
+   ```bash
+   kubectl get agent personal-assistant -n kagent \
+     -o jsonpath='{range .status.conditions[?(@.type=="EgressPoliciesApplied")]}{.status} {.reason}: {.message}{end}'
+   ```
+
+   Example output:
+   ```console
+   True Applied: All requested egress grants are admitted
+   ```
+
+2. Check that the agent is ready.
+   ```bash
+   kubectl get agent personal-assistant -n kagent
+   ```
+
+   The `READY` column shows `True`.
+
+{{% /steps %}}
+
+## What you built
+
+An agent that can reach one external API, while every other host stays blocked. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Egress policies | Listed an origin that agents may reach | [Egress policies]({{< link path="agents/egress-policies" >}}) |
+| Agent egress references | Attached the policy to one agent | [Egress policies]({{< link path="agents/egress-policies" >}}) |
+
+## Clean up
+
+1. Detach the policy from the agent. In the kagent UI, edit `personal-assistant`, clear `github-api` from the **Egress policies** list, and click **Save agent**. If you applied the YAML, reapply the agent without `egressPolicyRefs`.
+
+2. Delete the policy.
+   ```bash
+   kubectl delete egresspolicy github-api -n kagent
+   ```
 
 ## Next steps
 

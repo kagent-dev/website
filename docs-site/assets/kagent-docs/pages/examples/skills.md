@@ -1,9 +1,15 @@
+## About this tutorial
+
 A {{< gloss "Skill" >}}skill{{< /gloss >}} packages know-how that an agent picks up at run time. A skill consists of a `SKILL.md` file of instructions, together with the scripts and reference files that those instructions depend on. This example builds a skill that turns raw commit subjects into release notes, publishes it as an Open Container Initiative (OCI) image, and attaches it to an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}.
 
 For the fields that attach a skill, how a skill loads at run time, and the tools that it adds, see [Skills]({{< link path="skills-and-mcp/skills" >}}). For the format of a plugin, see [Plugins]({{< link path="skills-and-mcp/plugins" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
+For how a skill fits into an agent, see [Core concepts]({{< link path="about/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="get-started/add-a-skill" >}}).
+
+**Time:** about 30 minutes.
 
 ## Before you begin
 
@@ -20,6 +26,8 @@ For the fields that attach a skill, how a skill loads at run time, and the tools
 
    > [!WARNING]
    > Agent Substrate pulls a skill image on the Worker. API version v1alpha3 does not have an option to skip certificate verification. kagent 0.x accepted an `insecureSkipVerify` flag for a local registry, but that field does not exist in 1.x. A `localhost` registry that only the host can reach fails at agent startup.
+
+{{% steps %}}
 
 ## Build the skill
 
@@ -116,9 +124,10 @@ Agent Substrate mounts an `oci` source as a container image. The image must cont
    EOF
    ```
 
-2. Build and push the image. Build for the architecture that your worker nodes run, because kagent pulls the `linux/amd64` or `linux/arm64` manifest that matches the node.
+2. Build and push the image for the architecture that your worker nodes run, because kagent pulls the `linux/amd64` or `linux/arm64` manifest that matches the node. The first command reads the architecture from your cluster.
    ```bash
-   docker buildx build --push --platform linux/amd64 -t "$SKILL_REPO:1.0.0" .
+   export NODE_ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$SKILL_REPO:1.0.0" .
    ```
 
 3. Read the image digest and save the pinned reference. An `oci` source must be pinned to a digest, and a tag alone is rejected.
@@ -190,7 +199,7 @@ To give an agent the skill, reference the skill image from the AgentTemplate tha
    echo $SESSION_ID
    ```
 
-## Ask the agent to use the skill
+## Verify that the agent uses the skill
 
 Send requests to the Session that you created, and check that the agent runs the skill's script.
 
@@ -219,6 +228,8 @@ Send requests to the Session that you created, and check that the agent runs the
    kagent agent invoke --session $SESSION_ID --task "What skills do you have?"
    ```
 
+{{% /steps %}}
+
 ## Publish a new version of the skill
 
 A source is immutable. To change a skill, publish new content under a new digest.
@@ -227,7 +238,7 @@ A source is immutable. To change a skill, publish new content under a new digest
 
 2. Build and push the skill under a new tag and read the new digest.
    ```bash
-   docker buildx build --push --platform linux/amd64 -t "$SKILL_REPO:1.1.0" .
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$SKILL_REPO:1.1.0" .
    export SKILL_OCI="$SKILL_REPO@$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$SKILL_REPO:1.1.0")"
    ```
 
@@ -260,7 +271,7 @@ While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< 
    ```bash
    export PLUGIN_REPO=ghcr.io/<your-org>/release-tools
    mv skills/release-notes/Dockerfile .
-   docker buildx build --push --platform linux/amd64 -t "$PLUGIN_REPO:1.0.0" .
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$PLUGIN_REPO:1.0.0" .
    export PLUGIN_OCI="$PLUGIN_REPO@$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$PLUGIN_REPO:1.0.0")"
    ```
 
@@ -343,6 +354,17 @@ A skill that kagent cannot fetch stops the agent from starting at all, rather th
 
 > [!TIP]
 > Build the skill image with `--platform` set to the architecture of your worker nodes. kagent asks the registry for the `linux/amd64` or `linux/arm64` manifest that matches the node it runs on, so an image published for one architecture alone fails on the other.
+
+## What you built
+
+A skill, published as a digest-pinned image, that an agent loads at run time, and optionally the same skill bundled in a plugin. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="skills-and-mcp/skills" >}}) |
+| Revisions and Sessions | Confirmed that the Agent compiled, and started a Session on the new revision | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
+| Plugins | Bundled the skill in a plugin and enabled it by name | [Plugins]({{< link path="skills-and-mcp/plugins" >}}) |
 
 ## Clean up
 

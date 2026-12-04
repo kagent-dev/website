@@ -7,11 +7,15 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 A Sandbox is an isolated scratch environment that a person, a script, or an agent creates to run commands. A **sandbox template** says what every Sandbox of one kind starts with: the container image that holds its programs, and the worker pool that runs it.
 
-In this tutorial, you create a template for Python, start a Sandbox from it, and run a command in it. The kagent UI has no page for sandbox templates, so you work from the command line.
+In this tutorial, you create a template for Python, start a Sandbox from it, and run a command in it. The kagent UI has no page for sandbox templates, so you work from the command line. For what a Sandbox is and what isolates it, see [Sandboxes]({{< link path="sandboxes" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
 
 {{< reuse-image src="img/kagent-sandbox-template.gif" alt="A terminal creating the python sandbox template, waiting for it to be ready, creating a Sandbox from it, running python --version in it, and deleting it" caption="Figure: Creating the template and running a command in a Sandbox" >}}
+
+**Time:** about 10 minutes.
 
 ## Before you begin
 
@@ -36,15 +40,18 @@ In this tutorial, you create a template for Python, start a Sandbox from it, and
      --reuse-values -f sandbox-values.yaml --wait
    ```
 
+{{% steps %}}
+
 ## Choose an image
 
 The image holds every program that the Sandbox can run. A Sandbox has no network access unless you grant it, so a command cannot install a missing package later.
 
-kagent accepts only an image that is pinned to a digest. To read the digest of a public image, run this command.
+1. Pick an image that already contains every program that your commands need. This tutorial uses `python:3.13-slim`.
 
-```bash
-docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Digest}}'
-```
+2. Read the image's digest. kagent accepts only an image that is pinned to a digest.
+   ```bash
+   docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Digest}}'
+   ```
 
 ## Create the template
 
@@ -94,7 +101,7 @@ docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Dig
    kagent     python  docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
    ```
 
-## Try the template
+## Verify the template
 
 1. Create a Sandbox from the template, and save its ID. The request ID makes the command safe to retry.
    ```bash
@@ -114,9 +121,27 @@ docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Dig
    Process proc-2c32646d3e4cac9f0763a1da: PROCESS_STATE_EXITED, exit_code=0
    ```
 
-3. Delete the Sandbox when you are done.
+{{% /steps %}}
+
+## What you built
+
+A sandbox template for Python, and a Sandbox started from it. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Sandbox templates | Pinned an image to a digest, and chose the worker pool and snapshot location | [Set up sandbox templates]({{< link path="sandboxes/templates" >}}) |
+| The sandbox CLI | Created a Sandbox and ran a command in it | [Run commands with the CLI]({{< link path="sandboxes/cli" >}}) |
+
+## Clean up
+
+1. Delete the Sandbox.
    ```bash
    kagent sandbox delete $SANDBOX_ID
+   ```
+
+2. Optional: Delete the template. [Build a sandbox coding agent]({{< link path="get-started/sandbox-coding-agent" >}}) applies the same `python` template, so keep it if you go on to that guide.
+   ```bash
+   kubectl delete sandboxtemplate python -n kagent
    ```
 
 ## Next steps

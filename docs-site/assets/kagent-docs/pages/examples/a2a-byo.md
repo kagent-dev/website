@@ -1,9 +1,13 @@
+## About this tutorial
+
 The `byo` runtime runs a container image that you build, so long as the image implements kagent's {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) contract. This example takes the shortest path through that contract: build the minimal BYO agent that kagent tests itself against, run it on a {{< gloss "Harness" >}}Harness{{< /gloss >}}, and invoke it.
 
-The agent that you build here does not call a model or bind tools. It answers every message with a fixed string, which makes it a poor agent and a clear demonstration: everything that happens between `kagent agent invoke` and that reply is kagent's half of the contract. To review the contract and the configured agents that read their AgentTemplate instead of ignoring it, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}).
+The agent that you build here does not call a model or bind tools. It answers every message with a fixed string, which makes it a poor agent and a clear demonstration: everything that happens between `kagent agent invoke` and that reply is kagent's half of the contract. To review the contract and the configured agents that read their AgentTemplate instead of ignoring it, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}). For how a Harness, an AgentTemplate, and an Agent fit together, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
+**Time:** about 30 minutes.
 
 ## Before you begin
 
@@ -42,6 +46,8 @@ The agent that you build here does not call a model or bind tools. It answers ev
    WORKERPOOL       SNAPSHOT
    kagent-default   s3://ate-snapshots/kagent/
    ```
+
+{{% steps %}}
 
 ## Build the agent image
 
@@ -138,7 +144,7 @@ A `byo` Harness carries two fields that the other runtimes do not need: an empty
    True True True True
    ```
 
-## Invoke the agent
+## Verify that the agent answers {#invoke-the-agent}
 
 At this point, the BYO agent behaves in the same way as any other. The {{< gloss "Session" >}}Session{{< /gloss >}} is the conversation, and the CLI reaches it through the controller's A2A service. Nothing in these commands names the runtime.
 
@@ -177,6 +183,8 @@ At this point, the BYO agent behaves in the same way as any other. The {{< gloss
    ```bash
    kagent agent invoke --session $SESSION_ID --task "hello again"
    ```
+
+{{% /steps %}}
 
 ## Read the agent's code
 
@@ -255,6 +263,16 @@ An agent of your own takes the same path as the example image, with two differen
    kagent agent session create --agent byo-example-agent
    ```
 
+## What you built
+
+A BYO agent image that kagent runs on a Harness of its own, and that answers through the same A2A service as every other agent. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Bring your own agent | Ran your own image on a `byo` Harness | [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}) |
+| Harness | Set the image, the entrypoint, and the WorkerPool that the agent runs on | [Agent harness]({{< link path="agents/agent-harness" >}}) |
+| Sessions over A2A | Invoked the agent from the kagent CLI, and watched its Actor resume between turns | [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#suspension-between-turns" >}}) |
+
 ## Clean up
 
 1. Delete the Session. Repeat for any Session that you created from an image of your own.
@@ -262,7 +280,7 @@ An agent of your own takes the same path as the example image, with two differen
    kagent agent session delete $SESSION_ID
    ```
 
-2. Delete the AgentTemplate and the Harness.
+2. Delete the Agent, the AgentTemplate, and the Harness.
    ```bash
    kubectl delete agent byo-example-agent -n kagent
    kubectl delete agenttemplate byo-example-template -n kagent

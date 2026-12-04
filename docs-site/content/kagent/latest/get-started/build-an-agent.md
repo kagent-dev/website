@@ -7,15 +7,21 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Build your first agent in the kagent UI: a personal assistant that you create from one form. Then turn its behavior into a shared template that other agents can reuse.
 
 An agent has two halves. A **template** describes what the agent does: its model, its system prompt, and its tools. A **harness** describes where and how the agent runs. `kagent install` creates a `kagent-default` harness for you, so the first agent needs only the template half.
 
-To build the same kind of agent from YAML and the CLI instead, see [Your first agent]({{< link path="get-started/your-first-agent" >}}).
+For how templates, harnesses, and agents fit together, see [About agents]({{< link path="agents/about" >}}). To build the same kind of agent from YAML and the CLI instead, see [Your first agent]({{< link path="get-started/your-first-agent" >}}).
+
+**Time:** about 10 minutes.
 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
+
+{{% steps %}}
 
 ## Build the agent
 
@@ -130,6 +136,54 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the agents
+
+1. Check that both agents are ready.
+   ```bash
+   kubectl get agent personal-assistant team-assistant -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME                READY   AGE
+   personal-assistant  True    2m
+   team-assistant      True    2m
+   ```
+
+2. Check that the shared template exists.
+   ```bash
+   kubectl get agenttemplate assistant-template -n kagent
+   ```
+
+3. In the kagent UI, click the name of each agent, and send it a message. Both answer in the same friendly, concise style.
+
+{{% /steps %}}
+
+## What you built
+
+Two agents: one that keeps its behavior inline, and one that takes it from a shared template. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Agents and inline templates | Created an agent whose model and prompt live in the Agent itself | [About agents]({{< link path="agents/about" >}}) |
+| Shared AgentTemplates | Moved the behavior into a template that several agents reference | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Harnesses | Ran both agents on the `kagent-default` harness | [Agent harness]({{< link path="agents/agent-harness" >}}) |
+
+## Clean up
+
+The next tutorials, such as [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}) and [Schedule an agent]({{< link path="get-started/schedule-an-agent" >}}), reuse the `personal-assistant` agent. Keep it if you go on to them.
+
+1. Delete the agent that references the template, and then the template.
+   ```bash
+   kubectl delete agent team-assistant -n kagent
+   kubectl delete agenttemplate assistant-template -n kagent
+   ```
+
+2. Optional: Delete the personal assistant.
+   ```bash
+   kubectl delete agent personal-assistant -n kagent
+   ```
 
 ## Next steps
 

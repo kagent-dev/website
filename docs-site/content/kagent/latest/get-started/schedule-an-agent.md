@@ -7,11 +7,17 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
-A schedule runs an agent automatically, at times that you choose, with a prompt that you write. Each run starts a new conversation with the agent. In this tutorial, you schedule the personal assistant to write a plan for your day every morning.
+## About this tutorial
+
+A schedule runs an agent automatically, at times that you choose, with a prompt that you write. Each run starts a new conversation with the agent. In this tutorial, you schedule the personal assistant to write a plan for your day every morning. A schedule is not a Kubernetes resource. kagent keeps it in its database. For how schedules work, see [Scheduled runs]({{< link path="agents/scheduled-runs" >}}).
+
+**Time:** about 5 minutes.
 
 ## Before you begin
 
 1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
+
+{{% steps %}}
 
 ## Schedule the agent
 
@@ -68,6 +74,30 @@ A schedule is not a Kubernetes resource, so it has no YAML. To create one withou
 {{< /tabs >}}
 
 </div>
+
+## Verify the schedule
+
+1. In the kagent UI, click **Schedules**, and open `morning-brief`. The page shows the schedule as enabled, with its next execution in your local time.
+
+2. Click **Run** to start a run now.
+
+3. Check that the **Execution history** table lists the run, and click its link to read the plan that the agent wrote.
+
+{{% /steps %}}
+
+## What you built
+
+A schedule that starts a conversation with the personal assistant every morning. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Scheduled runs | Created a daily schedule with a time zone and a prompt, and ran it on demand | [Scheduled runs]({{< link path="agents/scheduled-runs" >}}) |
+
+## Clean up
+
+1. Delete the schedule. In the kagent UI, click **Schedules**, and delete `morning-brief`. With the API, call `DeleteScheduledRun`, as described in [Scheduled runs]({{< link path="agents/scheduled-runs#manage-schedules-with-the-api" >}}).
+
+   To keep the schedule but stop its runs, click **Pause** on its page instead.
 
 ## Next steps
 

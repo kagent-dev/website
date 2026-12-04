@@ -1,3 +1,5 @@
+## About this tutorial
+
 An agent sends every turn of a conversation to a model provider, and each of those requests carries whatever the person typed, personally identifiable information (PII) included. When agentgateway routes that traffic, the gateway sees each request before the provider does, so you can inspect and stop a prompt at the gateway. This example adds a prompt guard to the model that an agent calls, then watches the gateway reject a prompt that carries an email address.
 
 This guide builds on the routing configured in [Agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}), including extending the `AgentgatewayModel` and the {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that those steps create.
@@ -12,6 +14,10 @@ A guard can live in two places, and the choice follows the routing that you alre
 - **On the `AgentgatewayModel`**, under `spec.policies.promptGuard`. The guard applies to that one model, and no other resource is involved. This example uses this form, because [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}) attaches models straight to a `Gateway` listener.
 - **On an `AgentgatewayPolicy`** that targets an `HTTPRoute`. An `AgentgatewayPolicy` cannot name an `AgentgatewayModel` in its `targetRefs`, so this form requires the model to attach to an HTTPRoute rather than to the listener. For more information about this variant, see [Attach the guard to a route instead](#attach-the-guard-to-a-route-instead).
 
+For how an agent reaches its model through a ModelConfig, see [Core concepts]({{< link path="about/core-concepts" >}}).
+
+**Time:** about 20 minutes.
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}), and [create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a {{< gloss "Harness" >}}Harness{{< /gloss >}} to pair with. This example uses a Harness named `my-first-harness` in the `kagent` namespace.
@@ -19,6 +25,8 @@ A guard can live in two places, and the choice follows the routing that you alre
 2. Set up [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}), which installs agentgateway with `--set agentgatewayModels.enabled=true` and creates a `Gateway` named `agentgateway-proxy` and an `AgentgatewayModel` named `gpt-4o-mini`.
 
 3. Create the [ModelConfig]({{< link path="setup/model-providers/byo-agentgateway#create-the-modelconfig" >}}) that points at the gateway. This example uses a ModelConfig named `agentgateway-model-config` in the `kagent` namespace, and the deployment that it reaches does not enforce API key authentication.
+
+{{% steps %}}
 
 ## Add the prompt guard to the model
 
@@ -221,14 +229,29 @@ Add `scope` to the guard to cover tool traffic. `ToolOutput` covers the results 
      '{"spec":{"policies":{"promptGuard":{"request":[{"scope":["SystemPrompt","Messages","ToolOutput"],"regex":{"builtins":["Email","Ssn","CreditCard"],"action":"Mask"}}]}}}}'
    ```
 
-2. Confirm that agentgateway accepted the model.
+> [!NOTE]
+> Listing `scope` replaces the default rather than adding to it, so name `SystemPrompt` and `Messages` alongside the tool scopes to keep guarding the conversation. In an API that sends tool arguments as opaque JSON, a `Mask` action on `ToolInput` can rewrite those arguments into invalid JSON, so prefer `ToolOutput` unless you have a reason to inspect the arguments.
+
+## Verify the guard
+
+1. Confirm that agentgateway accepted the model with its new scope. A guard that fails validation leaves the model unaccepted, and the gateway keeps serving the previous configuration.
    ```bash
    kubectl get agentgatewaymodel gpt-4o-mini -n agentgateway-system \
      -o jsonpath='{range .status.parents[0].conditions[?(@.type=="Accepted")]}{.status} {.reason} {.message}{end}'
    ```
 
-> [!NOTE]
-> Listing `scope` replaces the default rather than adding to it, so name `SystemPrompt` and `Messages` alongside the tool scopes to keep guarding the conversation. In an API that sends tool arguments as opaque JSON, a `Mask` action on `ToolInput` can rewrite those arguments into invalid JSON, so prefer `ToolOutput` unless you have a reason to inspect the arguments.
+   Example output:
+   ```console
+   True Accepted Successfully accepted AgentgatewayModel
+   ```
+
+2. Send the agent the task that carries an email address again. As in [Mask instead of reject](#mask-instead-of-reject), the turn succeeds, and the address never reaches the provider.
+   ```bash
+   kagent agent invoke --session $SESSION_ID \
+     --task "Summarize this ticket: alex@example.com reports that checkout returns 503 errors during peak hours."
+   ```
+
+{{% /steps %}}
 
 ## Attach the guard to a route instead
 
@@ -311,6 +334,16 @@ An `AgentgatewayPolicy` holds the same `promptGuard` configuration, and one poli
 
 > [!NOTE]
 > The listener must allow the `HTTPRoute` kind for this variant. The Gateway that [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}) creates already allows both `HTTPRoute` and `AgentgatewayModel`, so no change to the Gateway is needed.
+
+## What you built
+
+A prompt guard at the gateway that keeps PII in an agent's prompts and tool results from reaching the model provider, with no change to the agent itself. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| agentgateway model routing | Sent an agent's model traffic through an `AgentgatewayModel` and a ModelConfig | [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}) |
+| ModelConfig | Pointed an AgentTemplate at the guarded model | [Configure models]({{< link path="setup/model-providers" >}}) |
+| Prompt guards | Rejected, then masked, PII in requests and tool results | [agentgateway regex guardrails](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/guardrails/regex/#block-requests-with-pii) |
 
 ## Clean up
 

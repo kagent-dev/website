@@ -5,4 +5,6 @@ weight: 40
 author: kagent.dev
 ---
 
+{{< tutorial-banner >}}
+
 {{< reuse "kagent-docs/pages/examples/skills.md" >}}

@@ -7,11 +7,15 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 A {{< gloss "Skill" >}}skill{{< /gloss >}} packages know-how that an agent picks up at run time: a `SKILL.md` file of instructions, plus any scripts and reference files that the instructions use. A tool lets an agent call something. A skill tells it how to do a job.
 
 In this tutorial, you build a skill that turns commit subjects into release notes, publish it as a container image, and attach it to an agent. The kagent UI has no page for skills, so you work from the command line, and then try the agent in the UI.
 
 This tutorial is the short path. For how skills load and the tools that they add, see [Skills]({{< link path="skills-and-mcp/skills" >}}). For troubleshooting, see the [Skills example]({{< link path="examples/skills" >}}).
+
+**Time:** about 20 minutes.
 
 ## Before you begin
 
@@ -25,6 +29,8 @@ This tutorial is the short path. For how skills load and the tools that they add
    ```
 
    A registry on `localhost` that only your machine can reach does not work, because Agent Substrate pulls the image from inside the cluster. The cluster pulls without credentials, so make the repository public. A new package on GitHub Container Registry is private by default: after the first push, change its visibility to public in the package settings. For a private registry, see the [Skills example]({{< link path="examples/skills" >}}).
+
+{{% steps %}}
 
 ## Write the skill
 
@@ -168,7 +174,7 @@ kagent takes a skill as a container image whose root is the skill directory.
    kubectl get agent release-writer -n kagent -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}'
    ```
 
-## Try the skill
+## Verify that the agent uses the skill
 
 **Open the kagent UI**
 
@@ -187,6 +193,30 @@ kagent takes a skill as a container image whose root is the skill directory.
    ```
 
 The agent loads the skill, runs its script, and returns the grouped notes. The conversation shows the `load_skill` and `bash` tool calls.
+
+{{% /steps %}}
+
+## What you built
+
+A skill, published as a pinned container image, that an agent loads at run time. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="skills-and-mcp/skills" >}}) |
+| AgentTemplate and Agent | Kept the agent's behavior in a template, and ran it on the `kagent-default` harness | [About agents]({{< link path="agents/about" >}}) |
+| Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
+
+## Clean up
+
+If you go on to [Add a plugin]({{< link path="get-started/add-a-plugin" >}}), keep these resources, because that tutorial reuses them.
+
+1. Delete the agent and its template.
+   ```bash
+   kubectl delete agent release-writer -n kagent
+   kubectl delete agenttemplate release-writer -n kagent
+   ```
+
+2. Optional: Delete the image from your registry, and the local `release-notes` directory.
 
 ## Next steps
 

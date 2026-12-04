@@ -17,11 +17,19 @@ tutorial:
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Build an agent that works on a timer. Every day, it reads the cluster, writes a short health report, and leaves the report in a conversation for you to read. Nobody has to ask.
+
+The agent gets only tools that read, because nobody watches it while it runs. A schedule starts a new Session with the agent each time it fires. For how schedules work, see [Scheduled runs]({{< link path="agents/scheduled-runs" >}}).
+
+**Time:** about 15 minutes.
 
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
+
+{{% steps %}}
 
 ## Build the reporting agent
 
@@ -129,6 +137,44 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the agent
+
+1. Check that the agent is ready.
+   ```bash
+   kubectl get agent cluster-reporter -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME               READY   AGE
+   cluster-reporter   True    5m
+   ```
+
+2. In the kagent UI, click **Schedules**, and open `nightly-health-report`. The page shows the next execution time. After you click **Run**, or after the first scheduled time, the **Execution history** lists the run.
+
+3. Click the run's conversation link, and check that it holds a report of ten lines or fewer.
+
+{{% /steps %}}
+
+## What you built
+
+An agent that writes a cluster health report every day without being asked. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Scheduled runs | Ran the agent every day with a fixed prompt | [Scheduled runs]({{< link path="agents/scheduled-runs" >}}) |
+| MCP tools | Bound only the read-only tools of the built-in `kagent-tool-server` | [About tools]({{< link path="skills-and-mcp/about-tools" >}}), [Tools ecosystem]({{< link path="reference/tools-ecosystem" >}}) |
+| Agents and inline templates | Gave the agent its report format in its system prompt | [System prompts]({{< link path="agents/system-prompts" >}}) |
+
+## Clean up
+
+1. In the kagent UI, click **Schedules**, and delete `nightly-health-report`. If you created it with grpcurl, see [Scheduled runs]({{< link path="agents/scheduled-runs" >}}) for the `DeleteScheduledRun` call.
+
+2. Delete the agent.
+   ```bash
+   kubectl delete agent cluster-reporter -n kagent
+   ```
 
 ## Next steps
 

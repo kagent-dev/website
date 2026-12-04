@@ -7,13 +7,19 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Some agents only answer questions. Others call tools that change something, cost money, or read sensitive data. For those, you can put a person in the loop: the agent stops before it runs the tool, shows you what it wants to do, and continues only after you approve.
 
-In this tutorial, you turn on approval for the weather tool of the personal assistant, and then approve a call in the chat. The weather tool is harmless, which makes it a safe one to practice on.
+In this tutorial, you turn on approval for the weather tool of the personal assistant, and then approve a call in the chat. The weather tool is harmless, which makes it a safe one to practice on. For how a pause works, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+
+**Time:** about 5 minutes.
 
 ## Before you begin
 
 1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}) and [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
+
+{{% steps %}}
 
 ## Require approval for a tool
 
@@ -93,6 +99,46 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify that the agent asks first
+
+1. Check that the agent is ready after the change.
+   ```bash
+   kubectl get agent personal-assistant -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME                READY   AGE
+   personal-assistant  True    2m
+   ```
+
+2. Check that the weather tool binding requires approval.
+   ```bash
+   kubectl get agent personal-assistant -n kagent -o jsonpath='{.spec.template.inline.tools[0].mcp.requireApproval}'
+   ```
+
+   Example output:
+   ```console
+   true
+   ```
+
+3. In a **New chat**, ask `What is the weather in Toronto right now?` The agent stops before it calls the tool and waits for you to click **Approve** or **Reject**.
+
+{{% /steps %}}
+
+## What you built
+
+An agent that stops for your approval before it runs a tool. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Tool approval | Set `requireApproval` on an MCP tool binding, then approved and rejected calls | [Human in the loop]({{< link path="agents/human-in-the-loop" >}}) |
+| MCP tools | Bound the weather server's tools to the agent | [About tools]({{< link path="skills-and-mcp/about-tools" >}}) |
+
+## Clean up
+
+1. To let the agent call the weather tool freely again, open its edit form, clear **Require approval** on the `kagent/weather` row, and click **Save agent**. From the command line, apply the YAML again without the `requireApproval` line.
 
 ## Next steps
 

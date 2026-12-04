@@ -1,3 +1,5 @@
+## About this tutorial
+
 An agent answers from its model unless you give it a source, such as in a vector database. This example crawls a documentation website into a vector database with [doc2vec](https://github.com/kagent-dev/doc2vec), serves that database over the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP), and binds it to an agent so that the agent searches your documentation before it answers.
 
 Only the last two steps are kagent's. doc2vec and its MCP server are a separate project, so this guide treats them as a supplied tool server and spends its detail on the kagent side. To bind your first MCP tool without the crawl, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}).
@@ -18,6 +20,8 @@ The MCP server exposes three tools, and an AgentTemplate names the ones it wants
 | `query_code` | Semantic search over crawled source code. |
 | `get_chunks` | Returns the chunks of one document, so an agent can read a page rather than a snippet. |
 
+**Time:** about 30 minutes, depending on the size of the site that you crawl.
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}), and [create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a Harness and know which label it admits.
@@ -30,6 +34,8 @@ The MCP server exposes three tools, and an AgentTemplate names the ones it wants
    ```bash
    export OPENAI_API_KEY=<your-api-key>
    ```
+
+{{% steps %}}
 
 ## Crawl your documentation
 
@@ -259,7 +265,7 @@ The AgentTemplate binds the tools and sets the system prompt that makes the agen
    echo $SESSION_ID
    ```
 
-## Ask a question
+## Verify that the agent searches your documentation
 
 Ask the agent something that the crawled documentation covers, and then something that it does not, so that you can tell retrieval from recall.
 
@@ -288,6 +294,18 @@ Ask the agent something that the crawled documentation covers, and then somethin
    The provided documentation does not cover how to configure Istio ambient mode mTLS.
    Would you like me to try another query or help with something else?
    ```
+
+{{% /steps %}}
+
+## What you built
+
+An agent that searches your own documentation over MCP before it answers. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Remote MCP servers | Registered an MCP server that runs in your cluster, and read its tool catalog from the resource status | [About tools]({{< link path="skills-and-mcp/about-tools" >}}) |
+| AgentTemplate and Agent | Bound two of the server's tools in a template, and paired it with your Harness | [About agents]({{< link path="agents/about" >}}) |
+| System prompts | Told the agent to search first and to answer only from what it finds | [System prompts]({{< link path="agents/system-prompts" >}}) |
 
 ## Clean up
 

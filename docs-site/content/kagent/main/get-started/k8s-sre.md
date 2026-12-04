@@ -12,13 +12,19 @@ tutorial:
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Build an agent that works like a careful site reliability engineer. It reads the cluster on its own to find out what is wrong, and it stops to ask you before it changes anything.
 
-kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. You give the agent two sets of those tools: read-only tools that it can call freely, and tools that change the cluster, which need your approval on every call.
+kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. You give the agent two sets of those tools: read-only tools that it can call freely, and tools that change the cluster, which need your approval on every call. For how a tool call pauses for a person, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}). For how an agent is put together, see [About agents]({{< link path="agents/about" >}}).
+
+**Time:** about 15 minutes.
 
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
+
+{{% steps %}}
 
 ## Build the SRE agent
 
@@ -149,6 +155,50 @@ The CLI cannot approve a tool call. When you ask the agent for a change, such as
 {{< /tabs >}}
 
 </div>
+
+## Verify the agent
+
+1. Check that the agent is ready.
+   ```bash
+   kubectl get agent k8s-sre -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME      READY   AGE
+   k8s-sre   True    5m
+   ```
+
+2. Check that the agent binds both sets of tools, and that only the second set requires approval.
+   ```bash
+   kubectl get agent k8s-sre -n kagent \
+     -o jsonpath='{range .spec.template.inline.tools[*]}{.mcp.requireApproval}{" "}{.mcp.tools}{"\n"}{end}'
+   ```
+
+   The first line lists the four read-only tools with no approval flag. The second line starts with `true` and lists `k8s_scale` and `k8s_rollout`.
+
+3. On the agent's chat page in the kagent UI, ask for a change, such as `Scale the kagent-ui deployment to 2 replicas.` The agent stops and asks you to approve or reject the `k8s_scale` call. Reject it to leave the deployment as it is.
+
+{{% /steps %}}
+
+## What you built
+
+An agent that investigates the cluster freely and asks before it changes anything. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Agents and inline templates | Gave the agent its model and SRE prompt in one form | [About agents]({{< link path="agents/about" >}}), [System prompts]({{< link path="agents/system-prompts" >}}) |
+| MCP tools | Bound selected tools from the built-in `kagent-tool-server` | [About tools]({{< link path="skills-and-mcp/about-tools" >}}), [Tools ecosystem]({{< link path="reference/tools-ecosystem" >}}) |
+| Human in the loop | Required approval on every call to the tools that change the cluster | [Human in the loop]({{< link path="agents/human-in-the-loop" >}}) |
+
+## Clean up
+
+1. Delete the agent. The `kagent-tool-server` is part of your installation, so leave it in place.
+   ```bash
+   kubectl delete agent k8s-sre -n kagent
+   ```
+
+2. If you approved a scale during the tutorial, scale the `kagent-ui` deployment back to the replica count that it had before.
 
 ## Next steps
 

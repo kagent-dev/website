@@ -5,4 +5,6 @@ weight: 50
 author: kagent.dev
 ---
 
+{{< tutorial-banner >}}
+
 {{< reuse "kagent-docs/pages/examples/agent-delegation.md" >}}

@@ -12,13 +12,19 @@ tutorial:
 
 {{< tutorial-banner >}}
 
+## About this tutorial
+
 Build an agent that writes a Python program for a request, runs it in a fresh Sandbox, reports the output, and deletes the Sandbox. The Sandbox keeps the code that the agent writes apart from the agent itself, with its own files and no network access unless you grant it.
 
-This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the kagent UI or as YAML.
+This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the kagent UI or as YAML. For how a Sandbox is isolated and how long it lives, see [About Sandboxes]({{< link path="sandboxes/about" >}}).
+
+**Time:** about 20 minutes.
 
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
+
+{{% steps %}}
 
 ## Set the sandbox guest image
 
@@ -199,6 +205,48 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the agent
+
+1. Check that the agent is ready.
+   ```bash
+   kubectl get agent code-runner -n kagent
+   ```
+
+   Example output:
+   ```console
+   NAME          READY   AGE
+   code-runner   True    5m
+   ```
+
+2. Check the reply to the request that you sent. It reports the program output, which contains `10`, and the exit code `0`.
+
+3. Check that the agent deleted its Sandbox. The conversation in the kagent UI shows a `delete_sandbox` call before the answer.
+
+{{% /steps %}}
+
+## What you built
+
+An agent that runs the code it writes in a fresh, isolated Sandbox, and cleans up after itself. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Sandbox templates | Set the guest image, and created a template from a Python image | [Sandbox templates]({{< link path="sandboxes/templates" >}}) |
+| Agent sandbox tools | Gave the agent the sandbox tools of the built-in `kagent-api` server | [Give an agent sandbox tools]({{< link path="sandboxes/agent-sandbox-tools" >}}) |
+| Agents and inline templates | Told the agent in its prompt which template to use and when to delete a Sandbox | [About agents]({{< link path="agents/about" >}}) |
+
+## Clean up
+
+1. Delete the agent and the sandbox template.
+   ```bash
+   kubectl delete agent code-runner -n kagent
+   kubectl delete sandboxtemplate python -n kagent
+   ```
+
+2. Optional: Delete the local values file. The guest image setting stays on your kagent release, so other sandbox templates can use it.
+   ```bash
+   rm sandbox-values.yaml
+   ```
 
 ## Next steps
 

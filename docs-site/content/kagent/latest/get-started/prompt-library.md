@@ -7,11 +7,17 @@ author: kagent.dev
 
 {{< tutorial-banner >}}
 
-A prompt library is a named set of prompt fragments, such as a tone of voice or a list of safety rules. Agents include a fragment by its key, so the text lives in one place and a change reaches every agent that uses it. kagent installs one library, `kagent-builtin-prompts`. In this tutorial, you create your own in the kagent UI.
+## About this tutorial
+
+A prompt library is a named set of prompt fragments, such as a tone of voice or a list of safety rules. Agents include a fragment by its key, so the text lives in one place and a change reaches every agent that uses it. kagent installs one library, `kagent-builtin-prompts`. In this tutorial, you create your own in the kagent UI. For how an agent's prompt is built, see [System prompts]({{< link path="agents/system-prompts" >}}).
+
+**Time:** about 10 minutes.
 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
+
+{{% steps %}}
 
 ## Create and use a prompt library
 
@@ -83,6 +89,43 @@ EOF
 {{< /tabs >}}
 
 </div>
+
+## Verify the library
+
+1. Check that kagent stored the library as a labeled ConfigMap.
+   ```bash
+   kubectl get configmap -n kagent -l kagent.dev/prompt-library=true
+   ```
+
+   The output lists `assistant-prompts`, beside the built-in `kagent-builtin-prompts` library.
+
+2. Read one fragment back.
+   ```bash
+   kubectl get configmap assistant-prompts -n kagent -o jsonpath='{.data.tone}'
+   ```
+
+   Example output:
+   ```console
+   Be friendly and concise. Use plain language and short sentences.
+   ```
+
+{{% /steps %}}
+
+## What you built
+
+A prompt library with two fragments that any agent in the namespace can include. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Prompt libraries | Stored reusable prompt fragments in one labeled ConfigMap | [System prompts]({{< link path="agents/system-prompts" >}}) |
+| Prompt templating | Saw the `include` tag that pulls a fragment into a prompt | [Template the prompt]({{< link path="agents/system-prompts#template-the-prompt" >}}) |
+
+## Clean up
+
+1. Delete the library. If an agent still includes one of its fragments, change that agent first.
+   ```bash
+   kubectl delete configmap assistant-prompts -n kagent
+   ```
 
 ## Next steps
 
