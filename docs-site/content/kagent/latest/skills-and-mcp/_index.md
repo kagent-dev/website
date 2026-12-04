@@ -4,3 +4,5 @@ description: Give an agent capabilities through skills and Model Context Protoco
 weight: 50
 author: kagent.dev
 ---
+
+{{< tutorial-banner >}}

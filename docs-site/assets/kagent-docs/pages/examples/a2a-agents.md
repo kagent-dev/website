@@ -1,10 +1,13 @@
+## About this tutorial
+
 Every {{< gloss "Agent" >}}Agent{{< /gloss >}} is reachable over the {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) protocol through the kagent controller. This example calls that service directly to read an Agent's card, send it a message, stream a reply, and answer the agent when it pauses for a person.
 
-In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="examples/agents-via-mcp" >}}) reach an Agent through the same service.
+In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="examples/agents-via-mcp" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the requests and replies directly. Real callers use an A2A client library rather than assembling requests by hand.
 
-## About the kagent A2A service
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
 The controller serves `lf.a2a.v1.A2AService` on port `8083`, alongside its REST API and its MCP endpoint. The kagent CLI reaches the same port and the same service.
 
@@ -27,7 +30,8 @@ If the Agent, the Session, or the task does not exist, an A2A call fails with `T
 
 {{< reuse "kagent-docs/snippets/examples/a2a-port-warning.md" >}}
 
-### A2A methods
+<details class="doc-details">
+<summary>The A2A methods that this example uses</summary>
 
 The following table covers the methods that this example uses. The `TaskPushNotificationConfig` calls manage a task's callbacks, and this example reaches them through the kagent CLI. For the further methods that `lf.a2a.v1.A2AService` defines, see the [A2A protocol specification](https://a2a-protocol.org/latest/specification/#31-core-operations).
 
@@ -43,11 +47,17 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 | `ListTaskPushNotificationConfigs` | Lists the active callbacks for one task. |
 | `DeleteTaskPushNotificationConfig` | Removes a task callback. |
 
+</details>
+
+**Time:** about 30 minutes.
+
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/grpcurl-prerequisites.md" >}}
 
 The examples in the rest of this page use `grpcurl` to call the gRPC transport. To call the same service over HTTP/JSON-RPC with `curl`, see [Call an agent over HTTP/JSON-RPC](#call-an-agent-over-httpjson-rpc).
+
+{{% steps %}}
 
 ## Read the agent card
 
@@ -329,29 +339,32 @@ The kagent CLI wraps the push notification configuration methods, so this sectio
    kagent agent session push delete $SESSION_ID $PUSH_TASK_ID audit-webhook
    ```
 
-### Handle deliveries
+### Handle deliveries {.no-step-marker}
 
-A delivery is an A2A `StreamResponse` that holds a `statusUpdate` with the task ID, the context ID, and the latest published status, including any status message. Ordinary progress updates do not trigger a callback. For example, the receiver gets this body when a task completes:
+Build the receiver that the callback URL points to.
 
-```json
-{
-  "statusUpdate": {
-    "taskId": "task-123",
-    "contextId": "context-456",
-    "status": { "state": "TASK_STATE_COMPLETED" }
-  }
-}
-```
+1. Accept a `POST` whose body is an A2A `StreamResponse`. It holds a `statusUpdate` with the task ID, the context ID, and the latest published status, including any status message. Ordinary progress updates do not trigger a callback. For example, the receiver gets this body when a task completes:
+   ```json
+   {
+     "statusUpdate": {
+       "taskId": "task-123",
+       "contextId": "context-456",
+       "status": { "state": "TASK_STATE_COMPLETED" }
+     }
+   }
+   ```
 
-Build the receiver around these rules:
+2. Acknowledge the delivery with any `2xx` response. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
 
-* Any `2xx` response acknowledges a delivery. Every other response counts as a failed attempt, and a redirect is one of them, so register the final callback URL.
-* A delivery can arrive more than once, or out of order. Treat `GetTask` as the source of truth for the task's current state.{{% version include-if="1.0.x" %}}
+3. Call `GetTask` to read the task's current state and artifacts. A delivery can arrive more than once, or out of order, so treat `GetTask` as the source of truth.
+
+When a delivery fails:
+
+* Nothing tells you about it, because kagent does not expose delivery status.{{% version include-if="1.0.x" %}}
 * kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}{{% version exclude-if="1.0.x" %}}
 * The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}
-* kagent does not expose delivery status, so nothing reports whether a delivery failed.
 
-To tune delivery, configure the following Helm values under `config.push`.
+To tune delivery, set the following Helm values under `config.push`.
 
 | Value | Default | Effect |
 | ----- | ------- | ------ |
@@ -360,7 +373,7 @@ To tune delivery, configure the following Helm values under `config.push`.
 | `recoveryInterval` | `60s` | How often an idle controller scans for deliveries that a missed wake-up left pending. |{{% version exclude-if="1.0.x" %}}
 | `signingKeyActivationDelay` | `300s` | How long the controller publishes a replacement signing key before it signs callbacks with the replacement key. Use a value that covers the interval at which the receiver refreshes its cached JSON Web Key Set (JWKS). The maximum is `86400s`. |{{% /version %}}
 
-### Secure callback deliveries
+### Secure callback deliveries {.no-step-marker}
 
 A callback URL is a public endpoint that receives task state from kagent. Before you register a callback in production, decide how the receiver establishes that a delivery came from kagent.
 
@@ -487,6 +500,26 @@ Answering a pause needs the human-in-the-loop extension, which a caller requests
 
 A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
 
+## Verify the tasks
+
+1. Read the task that you answered. Its `status.state` is now `TASK_STATE_COMPLETED`, and its `artifacts` hold the agent's reply.
+   ```bash
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","id":"'"$PAUSED_TASK_ID"'"}' \
+     localhost:8083 lf.a2a.v1.A2AService/GetTask
+   ```
+
+2. List the completed tasks of the first Session. The response includes the task that you saved in `TASK_ID`, and `totalSize` counts every completed task on that Session.
+   ```bash
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","contextId":"'"$SESSION_ID"'","status":"TASK_STATE_COMPLETED"}' \
+     localhost:8083 lf.a2a.v1.A2AService/ListTasks
+   ```
+
+{{% /steps %}}
+
 ## Call an agent over HTTP/JSON-RPC
 
 The `grpcurl` examples in this page call the gRPC transport. The controller serves the same service over HTTP/JSON-RPC on the same port `8083`, where the URL path selects the Agent instead of a `tenant` field. Both transports take the same `A2A-Version: 1.0` header.
@@ -521,11 +554,27 @@ The `grpcurl` examples in this page call the gRPC transport. The controller serv
 
 The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Older A2A clients called six of them `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
 
+## What you built
+
+A caller that talks to an Agent over A2A without the kagent CLI: it reads the card, sends and streams messages, reads tasks back, registers callbacks, and answers a pause. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| A2A service | Called `lf.a2a.v1.A2AService` on the controller, over gRPC and HTTP/JSON-RPC | [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}) |
+| Sessions and tasks | Started Sessions with `contextId`, and read and listed their tasks | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Human in the loop | Answered an agent that paused with `TASK_STATE_INPUT_REQUIRED` | [Human in the loop]({{< link path="agents/human-in-the-loop" >}}) |
+
 ## Clean up
 
-* This example does not create Kubernetes resources, so you have nothing to delete.
-* You can stop the 8083 port-forward for the kagent-controller service with `Ctrl+C`.
-* The tasks that your messages created stay on the Session, and deleting the Session removes them.
+This example does not create Kubernetes resources. The tasks that your messages created stay on their Sessions.
+
+1. Optional: Delete the Sessions, which removes their tasks.
+   ```bash
+   kagent agent session delete $SESSION_ID
+   kagent agent session delete $PAUSED_SESSION_ID
+   ```
+
+2. Stop the port-forward to the kagent-controller service with `Ctrl+C`.
 
 ## Next steps
 

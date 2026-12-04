@@ -185,6 +185,9 @@ Every field is required. For the complete schema, see the [API reference]({{< li
 
 kagent compiles the bound template into the parent agent's own configuration and runs it inside the parent's {{< gloss "Actor" >}}Actor{{< /gloss >}}, so the two agents share one sandbox. A bound template is not an MCP server and does not have an endpoint of its own. A bound template also does not need an {{< gloss "Agent" >}}Agent{{< /gloss >}} resource because the parent's Agent runs it.
 
+> [!IMPORTANT]
+> **A subagent binding hands over the conversation rather than returning an answer.** The parent's model transfers the turn to the bound agent, which then answers it and keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output and cannot summarize it or combine it with a second agent's. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For a worked example, see [Agent delegation]({{< link path="examples/agent-delegation" >}}).
+
 > [!NOTE]
 > Dedicated subagents, which would give a bound agent its own Harness, Session, and Actor, are not part of the served API. The `subAgent.agentRef` field that would select one is unavailable, so `templateRef` is the only binding that you can write.
 

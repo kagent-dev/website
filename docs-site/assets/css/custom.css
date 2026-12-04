@@ -384,3 +384,54 @@ html .glossary-term:focus {
 html .glossary-term > span span {
   font-weight: 400;
 }
+
+/* ── Accent for docs-theme-extras' landing and guide components ─────────────
+   The hero, banners, tiles, product sub-nav and grouped sidebar take their
+   accent from these variables; unset, they would use the OSS brand blue.
+   kagent purple, #7c3aed. */
+:root {
+    --extras-accent-hue: 262deg;
+    --extras-accent-saturation: 83%;
+    --extras-accent-lightness: 58%;
+}
+
+/* Content that only applies to a local kind cluster, such as the install
+   recording that starts with `kind create cluster`. The kind tab in "Before
+   you begin" carries a .kind-tab-marker; when the page has that tab and
+   another tab of the group is selected, .kind-only content is hidden. A page
+   without the marker shows it unconditionally. */
+.content:has(.kind-tab-marker):not(:has(.hextra-tabs-panel[data-state="selected"] .kind-tab-marker)) .kind-only {
+    display: none;
+}
+
+/* Top navbar spans the full window, like everything below it. Hextra caps the
+   navbar row at 90rem and centers it, but this site's page body (sub-nav,
+   sidebar, content) runs edge to edge, so on a wide window the logo floated in
+   from the left while the sub-nav and sidebar beneath it stayed flush. */
+.hextra-nav-container > nav {
+    max-width: none;
+}
+
+/* Tutorial card icons (static/icons/tutorial-*.svg): small two-tone purple
+   illustrations in a tinted tile, larger than the theme's line icons. */
+svg.section-card-icon[data-tutorial-icon] {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0;
+}
+
+/* Grouped sidebar. The theme draws the group headings (Get started,
+   Documentation) and the categories (the entries with an `anchor` under Guides
+   and Tutorials) as small uppercase labels, which mixes with the sentence-case
+   pages around them. Keep both in sentence case. A group heading keeps its
+   small, muted, semi-bold style so that it still reads as a heading; a
+   category takes the size of its siblings and stays semi-bold. */
+.sidebar-group-heading {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sidebar-link.sidebar-category {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}

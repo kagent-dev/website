@@ -125,10 +125,7 @@ Review the following table of kagent tools. Bind only the tools that the agent n
    Exit code: 0
    ```
 
-2. [Launch the kagent UI]({{< link path="ui/launch-ui" >}}) to check which tools the agent called. Leave the following command running, then open [http://localhost:8082](http://localhost:8082).
-   ```bash
-   kagent dashboard
-   ```
+2. [Launch the kagent UI]({{< link path="ui/launch-ui" >}}) to check which tools the agent called.
 
    Open the `code-runner` agent's Session. The conversation view shows each tool call and its result. Check that the program exited successfully and that the agent deleted its Sandbox.
 

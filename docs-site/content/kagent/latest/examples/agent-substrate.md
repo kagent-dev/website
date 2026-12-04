@@ -5,4 +5,6 @@ weight: 10
 author: kagent.dev
 ---
 
+{{< tutorial-banner >}}
+
 {{< reuse "kagent-docs/pages/examples/agent-substrate.md" >}}

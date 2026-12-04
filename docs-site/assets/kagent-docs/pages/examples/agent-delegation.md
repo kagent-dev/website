@@ -1,32 +1,26 @@
+## About this tutorial
+
 An {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} can bind another AgentTemplate as a tool, so that a general agent passes work to a specialist instead of answering itself. This example builds a front-line incident agent with two specialists behind it, and shows what a caller sees when a hand-off happens.
 
 For the binding fields and the rules that constrain a tree, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}). For the Harness that all of these templates run on, see [Agent harness]({{< link path="agents/agent-harness" >}}).
 
-## About subagent bindings
-
-A binding names a second AgentTemplate in the same namespace and describes when to use it.
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
 > [!IMPORTANT]
-> **A subagent binding hands over the conversation rather than returning an answer.** kagent compiles the binding into a subagent of the parent and runs the whole tree in one Actor, so the parent's model can transfer the turn to it. Once that happens, the bound agent answers, and it keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output and cannot summarize it or combine it with a second agent's. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results.
+> **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For the reason and for the binding fields, see [Subagents as tools]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}).
 
-Every field is required. For the complete schema, see the [API reference]({{< link path="reference/api-ref#subagenttoolbinding" >}}).
+Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own. For how Agents, AgentTemplates, and Harnesses fit together, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
-| Field | Description |
-| ----- | ----------- |
-| `tools[].subAgent.name` | The name that the parent's model sees for this binding. It replaces the bound template's own name. |
-| `tools[].subAgent.description` | What the binding is for. The parent's model reads this to decide when to hand work over, so it does the same job that a tool description does. |
-| `tools[].subAgent.templateRef.name` | The AgentTemplate to bind, in the same namespace. |
-
-> [!NOTE]
-> Dedicated subagents, which would give a bound agent its own {{< gloss "Actor" >}}Actor{{< /gloss >}}, sandbox, and Session, are not part of the served API. The `subAgent.agentRef` field that would select one is deferred until a dedicated subagent can create and invoke its own Session.
-
-Every template in the tree is an ordinary AgentTemplate, and only the coordinator needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. A bound template compiles under the coordinator's Agent and its Harness, so the specialists need neither an Agent nor a Harness reference of their own.
+**Time:** about 15 minutes.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}).
+1. [Install kagent]({{< link path="install" >}}).
 
 2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have a Harness to pair with. This example uses a Harness named `my-first-harness` in the `kagent` namespace.
+
+{{% steps %}}
 
 ## Create specialist agents
 
@@ -140,7 +134,7 @@ Each binding renames the specialist that it points to, so the coordinator's syst
    echo $SESSION_ID
    ```
 
-## Watch the hand-off
+## Verify the hand-off
 
 1. Send a request that matches one specialist's description.
    ```bash
@@ -168,6 +162,18 @@ Each binding renames the specialist that it points to, so the coordinator's syst
    ```
 
    The conversation stayed with the researcher. A hand-off is not scoped to one turn: the specialist that took the conversation keeps it. To reach a different specialist, start a new conversation by creating a second Session on the coordinator's Agent.
+
+{{% /steps %}}
+
+## What you built
+
+A front-line incident agent that hands a conversation to one of two specialists. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Subagent bindings | Bound two AgentTemplates to a coordinator under `tools[].subAgent` | [Subagents as tools]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}) |
+| AgentTemplate and Agent | Gave only the coordinator an Agent, and ran the whole tree on one Harness | [About agents]({{< link path="agents/about" >}}), [Agent harness]({{< link path="agents/agent-harness" >}}) |
+| Sessions | Watched the specialist keep the conversation across turns | [Core concepts]({{< link path="about/core-concepts" >}}) |
 
 ## Clean up
 
