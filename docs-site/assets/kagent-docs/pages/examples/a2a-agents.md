@@ -352,15 +352,13 @@ Build the receiver that the callback URL points to.
 
 3. Call `GetTask` to read the task's current state and artifacts. A delivery can arrive more than once, or out of order, so treat `GetTask` as the source of truth.
 
-4. Optional: Tune delivery with the Helm values under `config.push`, as described after these steps.
+When a delivery fails:
 
-kagent retries a failed delivery without reporting it:
-
-* kagent does not expose delivery status, so nothing tells you that a delivery failed.{{% version include-if="1.0.x" %}}
+* Nothing tells you about it, because kagent does not expose delivery status.{{% version include-if="1.0.x" %}}
 * kagent makes up to ten attempts for each state that a task publishes, and the count carries across controller restarts. After the last attempt, kagent drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}{{% version exclude-if="1.0.x" %}}
 * The controller makes up to 20 attempts for each state that a task publishes, and the count carries across controller restarts. Retry waits start at 5 seconds and double to a maximum of 60 seconds. After the last attempt, the controller drops that delivery but keeps the callback registered, so the next state still reaches the receiver.{{% /version %}}
 
-You can tune delivery with the following Helm values under `config.push`.
+To tune delivery, set the following Helm values under `config.push`.
 
 | Value | Default | Effect |
 | ----- | ------- | ------ |

@@ -6,7 +6,7 @@ For the binding fields and the rules that constrain a tree, see [About tools]({{
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
 > [!IMPORTANT]
-> **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For why, and for the binding fields, see [Subagents as tools]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}).
+> **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For the reason and for the binding fields, see [Subagents as tools]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}).
 
 Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own.
 

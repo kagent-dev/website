@@ -14,7 +14,7 @@ disableCards: true
 
 ## Use cases
 
-Real agents, each built from start to finish. Pick any one. If you are new to kagent, start with the personal AI assistant. Every guide on this page walks through steps; to look up how a feature works, see [Features]({{< link path="features" >}}).
+Real agents, each built from start to finish. Pick any one. If you are new to kagent, start with the personal AI assistant. To look up how a feature works rather than build with it, see [Features]({{< link path="features" >}}).
 
 {{< tile-grid cols="3" >}}
   {{< tile title="Build a personal AI assistant" page="personal-assistant" image="img/kagent-tutorial-personal-assistant.png" text="An assistant with a personality of its own, a weather tool, and a morning routine that runs without you asking." note="Best place to start" >}}
