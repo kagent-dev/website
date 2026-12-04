@@ -420,10 +420,16 @@ svg.section-card-icon[data-tutorial-icon] {
     margin-bottom: 0;
 }
 
-/* Grouped sidebar categories (the entries with an `anchor` under Guides and
-   Tutorials). The theme draws them as small uppercase labels, which mixes
-   with the sentence-case pages around them. Keep them sentence case at the
-   size of their siblings, semi-bold so that they still read as groupings. */
+/* Grouped sidebar. The theme draws the group headings (Get started,
+   Documentation) and the categories (the entries with an `anchor` under Guides
+   and Tutorials) as small uppercase labels, which mixes with the sentence-case
+   pages around them. Keep both in sentence case. A group heading keeps its
+   small, muted, semi-bold style so that it still reads as a heading; a
+   category takes the size of its siblings and stays semi-bold. */
+.sidebar-group-heading {
+  letter-spacing: normal;
+  text-transform: none;
+}
 .sidebar-link.sidebar-category {
   font-size: inherit;
   letter-spacing: normal;
