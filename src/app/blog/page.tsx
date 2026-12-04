@@ -9,6 +9,15 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'did-my-agent-go-haywire',
+        image: '/images/blog/thumbnails/did-my-agent-go-haywire.webp',
+        publishDate: '2026-12-04',
+        title: 'Did My Agent Go Haywire?',
+        description: 'An Agent can nail a task one day and fumble an obvious one the next. Learn how to baseline, score, and compare an Agent with kagent, Agent Substrate, and agentevals: build a golden eval set, swap in a cheaper model, and see what the change did to tool trajectory, response quality, tokens, and latency.',
+        authorId: 'michaellevan',
+        category: 'Tutorial',
+    },
+    {
         slug: 'troubleshoot-agent-substrate-kagent',
         publishDate: '2026-12-02',
         title: 'How to Troubleshoot Agent Substrate with kagent: A Field Guide',
