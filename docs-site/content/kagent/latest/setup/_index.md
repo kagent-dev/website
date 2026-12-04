@@ -1,7 +1,8 @@
 ---
 title: Quickstart
 # Listed as Quickstart under Get started in the left nav (see the `sidebar`
-# list on this version's landing page). Helm installs are Installation.
+# list on this version's landing page). Install kagent (install.md) lists every
+# install path, and Install with Helm and Advanced Install cover Helm.
 linkTitle: Quickstart
 description: Install kagent and configure the model providers that your agents use.
 weight: 5
@@ -71,15 +72,9 @@ tabs:
    ```
    {{% /tab %}}
 
-   {{% tab name="Ollama" %}}
-   The installer sets up an [Ollama Cloud](https://docs.ollama.com/cloud) model, which takes an API key. To use an Ollama server that you host yourself, see [Ollama]({{< link path="setup/model-providers/ollama" >}}).
-   ```bash
-   export OLLAMA_API_KEY="your-api-key-here"
-   ```
-   {{% /tab %}}
 
    {{% tab name="Others" %}}
-   For every other provider, such as xAI, Azure OpenAI, Amazon Bedrock, Google Vertex AI, or a provider of your own, see [Configure model providers]({{< link path="setup/model-providers" >}}).
+   For every other provider, such as Ollama, xAI, Azure OpenAI, Amazon Bedrock, Google Vertex AI, or a provider of your own, see [Configure model providers]({{< link path="setup/model-providers" >}}).
    {{% /tab %}}
    {{< /tabs >}}
 
@@ -89,7 +84,7 @@ For the full requirements, see [Advanced Install]({{< link path="setup/installat
 {{% panel title="Install with CLI" id="install-kagent" %}}
 The CLI installation suits evaluation, because it deploys a development PostgreSQL database. To pin a release or pass your own chart values, see [Customize the CLI installation]({{< link path="setup/installation#customize-the-cli-installation" >}}).
 
-1. Install the kagent CLI and run it. The first command downloads the `kagent` CLI. The second installs the CRDs, Agent Substrate, a development PostgreSQL database, and kagent into your cluster, in that order, and takes a few minutes. `kagent install` reads the API key that you set in [Before you begin](#before-you-begin), and uses OpenAI unless you name another provider in the `--provider` flag.
+1. Install the kagent CLI and run it. The first command downloads the `kagent` CLI. The second installs the CRDs, Agent Substrate, a development PostgreSQL database, and kagent into your cluster, and takes a few minutes. `kagent install` reads the API key that you set in [Before you begin](#before-you-begin), and uses OpenAI unless you name another provider in the `--provider` flag.
 
    {{< tabs >}}
    {{% tab name="OpenAI" %}}
@@ -110,11 +105,6 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
    ```
    {{% /tab %}}
 
-   {{% tab name="Ollama" %}}
-   ```bash
-   curl -sL https://kagent.dev/install | bash && kagent install --provider Ollama
-   ```
-   {{% /tab %}}
 
    {{% tab name="Others" %}}
    `kagent install` sets up one of the providers in the other tabs. To use a different provider, install with one of them, then add yours as described in [Configure model providers]({{< link path="setup/model-providers" >}}).
@@ -133,10 +123,25 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
    </div>
 
-2. Open the kagent dashboard. The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. On Linux and Windows, follow the port-forward steps in [Launch the UI]({{< link path="ui/launch-ui" >}}). The dashboard lists your agents, models, MCP servers, and the tools that kagent discovered.
+2. Open the kagent dashboard. The dashboard lists your agents, models, MCP servers, and the tools that kagent discovered.
+
+   {{< tabs >}}
+   {{% tab name="macOS" %}}
    ```bash
    kagent dashboard
    ```
+
+   The command forwards the UI to `http://localhost:8082` and opens it in your browser.
+   {{% /tab %}}
+
+   {{% tab name="Linux and Windows" %}}
+   ```bash
+   kubectl port-forward -n kagent svc/kagent-ui 8082:8080
+   ```
+
+   Open `http://localhost:8082` in your browser. On these platforms, `kagent dashboard` only prints this command.
+   {{% /tab %}}
+   {{< /tabs >}}
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 

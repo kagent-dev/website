@@ -31,12 +31,6 @@ Skip this section if kagent already runs in your cluster.
    ```
    {{% /tab %}}
 
-   {{% tab name="Ollama" %}}
-   ```bash
-   export OLLAMA_API_KEY="your-api-key-here"
-   curl -sL https://kagent.dev/install | bash && kagent install --provider Ollama
-   ```
-   {{% /tab %}}
    {{< /tabs >}}
 
 4. Check that the kagent pods run. Every pod reports `Running`.

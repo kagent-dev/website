@@ -13,8 +13,9 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 
 ## Before you begin
 
-1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}) and [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
-## Steps
+1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}) and [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
+
+## Require approval for a tool
 
 Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
 
@@ -24,11 +25,7 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Require approval for a tool**
 

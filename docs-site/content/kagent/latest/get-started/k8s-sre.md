@@ -1,8 +1,13 @@
 ---
 title: Build a K8s SRE
-description: Build a Kubernetes SRE agent in the kagent UI that investigates the cluster on its own and asks for approval before it changes anything.
+description: Build a Kubernetes SRE agent that investigates the cluster on its own and asks for approval before it changes anything.
 weight: 3
 author: kagent.dev
+# Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
+tutorial:
+  agent: "k8s-sre"
+  task: "Are any pods in the kagent namespace unhealthy?"
+  reply: "The agent calls its read-only tools, such as `k8s_get_resources`, and explains what it found."
 ---
 
 {{< tutorial-banner >}}
@@ -25,11 +30,7 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the agent**
 
@@ -139,22 +140,11 @@ EOF
 
 **Talk to the agent**
 
-1. Wait for the agent to report `Ready`.
-   ```bash
-   kubectl wait agent/k8s-sre -n kagent --for=condition=Ready --timeout=5m
-   ```
+{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
 
-2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
-   ```bash
-   export SESSION_ID=$(kagent agent session create --agent k8s-sre -o json | jq -r '.session.id')
-   ```
+**Approve a change**
 
-3. Send a message to the Session.
-   ```bash
-   kagent agent invoke --session $SESSION_ID --task "Are any pods in the kagent namespace unhealthy?"
-   ```
-
-   The agent calls its read-only tools, such as `k8s_get_resources`, and explains what it found. The wording of the reply depends on the model.
+The CLI cannot approve a tool call. When you ask the agent for a change, such as `Scale the kagent-ui deployment to 2 replicas.`, the turn pauses before `k8s_scale` runs. `kagent agent invoke` prints the agent's text and `Input required to continue this Session.`, and then exits. To see the agent ask first, and to approve or reject the call, ask for the change on the agent's chat page in the kagent UI, as in the last step of the kagent UI tab.
 {{% /tab %}}
 {{< /tabs >}}
 

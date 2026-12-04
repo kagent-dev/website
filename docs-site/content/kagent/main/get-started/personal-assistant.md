@@ -1,8 +1,18 @@
 ---
 title: Build a personal AI assistant
-description: Build an assistant in the kagent UI that knows how you like to work, can check the weather, and sends you a plan for the day every morning.
+description: Build an assistant that knows how you like to work, can check the weather, and sends you a plan for the day every morning.
 weight: 2
 author: kagent.dev
+# Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
+tutorial:
+  agent: "personal-assistant"
+  task: "What is the weather in Toronto today?"
+  reply: "The agent calls the weather tool and answers in its own voice."
+  schedule:
+    name: "morning-brief"
+    cron: "0 8 * * *"
+    at: "8:00"
+    prompt: "Give me a short plan for today: three priorities and one reminder to take a break. Include the weather in Toronto."
 ---
 
 {{< tutorial-banner >}}
@@ -11,13 +21,14 @@ Build an assistant of your own from start to finish in the kagent UI. You give i
 
 By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning.
 
+## Before you begin
+
+1. Make sure that your cluster can reach the internet. The weather tool is a public server.
+
 ## Set up kagent
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Before you begin
-
-1. Make sure that your cluster can reach the internet. The weather tool is a public server.
 ## Build it
 
 Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
@@ -28,11 +39,7 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the assistant**
 
@@ -62,6 +69,9 @@ Start with who the assistant is. Its system prompt is where you describe how it 
 
 An assistant that can only talk cannot tell you whether to take an umbrella. Tools come from Model Context Protocol (MCP) servers, so register a weather server, and then hand its tool to the assistant.
 
+> [!NOTE]
+> The weather server is a public demonstration server that the kagent project does not run. It can change or go away. When it has been idle, its first answer can take close to a minute, so these steps give it a 60-second connection timeout.
+
 {{< reuse-image src="img/kagent-ui-add-mcp-server.gif" alt="The kagent UI registering an MCP server named weather, expanding it to show the get_weather tool, then adding the server to the personal-assistant agent" caption="Figure: Registering the weather server and adding it to the assistant, sped up" >}}
 
 1. In the sidebar, click **MCP Servers**, and then click **New Server**.
@@ -73,6 +83,7 @@ An assistant that can only talk cannot tell you whether to take an umbrella. Too
    | **Name** | `weather` |
    | **Server URL** | `mcp-weather-1cyg.onrender.com/mcp` |
    | **TLS** | **HTTPS** |
+   | **Connection timeout** | `60s` |
 
 3. Click **Refresh** until the `weather` server shows `1` in the **Tools** column. Expand the row to see the tool, `get_weather`.
 
@@ -83,9 +94,6 @@ An assistant that can only talk cannot tell you whether to take an umbrella. Too
 6. Click **Save agent**, and wait until the agent returns to **Ready**.
 
 7. Open a **New chat** with the assistant, and ask `What is the weather in Toronto right now?`
-
-> [!NOTE]
-> The weather server is a public demonstration server that the kagent project does not run. It can be slow to answer its first request, and it can change or go away.
 
 **Give it a morning routine**
 
@@ -123,9 +131,11 @@ metadata:
   name: weather
   namespace: kagent
 spec:
+  description: Current weather for a pair of GPS coordinates
   protocol: STREAMABLE_HTTP
   url: https://mcp-weather-1cyg.onrender.com/mcp
-  timeout: 5s
+  # The server can take close to a minute to answer after it has been idle.
+  timeout: 60s
   terminateOnClose: true
 EOF
 ```
@@ -164,62 +174,11 @@ EOF
 
 **Talk to the agent**
 
-1. Wait for the agent to report `Ready`.
-   ```bash
-   kubectl wait agent/personal-assistant -n kagent --for=condition=Ready --timeout=5m
-   ```
-
-2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
-   ```bash
-   export SESSION_ID=$(kagent agent session create --agent personal-assistant -o json | jq -r '.session.id')
-   ```
-
-3. Send a message to the Session.
-   ```bash
-   kagent agent invoke --session $SESSION_ID --task "What is the weather in Toronto today?"
-   ```
-
-   The agent calls the weather tool and answers in its own voice. The wording of the reply depends on the model.
+{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
 
 **Give it a morning routine**
 
-A schedule is not a Kubernetes resource, so it has no YAML. Create it through the kagent API with [grpcurl](https://github.com/fullstorydev/grpcurl). `kagent install` turns on the gRPC reflection that grpcurl relies on.
-
-1. Port-forward the controller's gRPC port, and leave the command running in a second terminal.
-   ```bash
-   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
-   ```
-
-2. Create the schedule, and save its ID. The `schedule` field takes cron syntax, so `0 8 * * *` runs every day at 8:00 in the `time_zone` that you set.
-   ```bash
-   export SCHEDULE_ID=$(grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/CreateScheduledRun <<EOF | jq -r '.scheduledRun.id'
-   {
-     "agent": {"namespace": "kagent", "name": "personal-assistant"},
-     "request_id": "morning-brief-1",
-     "config": {
-       "name": "morning-brief",
-       "schedule": "0 8 * * *",
-       "time_zone": "America/Toronto",
-       "prompt": "Give me a short plan for today: three priorities and one reminder to take a break. Include the weather in Toronto.",
-       "execution_timeout": "900s"
-     }
-   }
-   EOF
-   )
-   echo $SCHEDULE_ID
-   ```
-
-3. Run the schedule once now instead of waiting for the first run.
-   ```bash
-   grpcurl -plaintext -d @ localhost:8083 kagent.api.v1.ScheduledRunService/TriggerScheduledRun <<EOF
-   {
-     "scheduled_run_id": "$SCHEDULE_ID",
-     "request_id": "morning-brief-first-run"
-   }
-   EOF
-   ```
-
-   Each run starts a new Session with the agent, which holds the agent's reply. The **Schedules** page of the kagent UI lists the schedule, with each run in its **Execution history**.
+{{< reuse "kagent-docs/snippets/grpcurl-schedule.md" >}}
 {{% /tab %}}
 {{< /tabs >}}
 
@@ -231,7 +190,7 @@ Your assistant is one agent with a prompt, a tool, and a schedule. Each of these
 
 | Idea | How |
 | --- | --- |
-| Let it search documentation | Register a second MCP server, such as `search.solo.io/mcp`, and add it to the assistant. |
+| Give it more tools | Register another MCP server, as in [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}), and add it to the assistant. |
 | Make it ask before it acts | Turn on approval for a tool, as in [Human in the loop]({{< link path="get-started/human-in-the-loop" >}}). |
 | Share its voice with other agents | Keep its tone and rules in a [prompt library]({{< link path="get-started/prompt-library" >}}). |
 | Run it on another model | [Add a model]({{< link path="get-started/add-a-model" >}}), and choose it in the assistant's edit form. |
@@ -241,5 +200,5 @@ Your assistant is one agent with a prompt, a tool, and a schedule. Each of these
 {{< cards >}}
   {{< card link=`{{< link path="get-started/k8s-sre" >}}` title="Build a K8s SRE" subtitle="Build an agent that investigates your cluster and asks before it acts." >}}
   {{< card link=`{{< link path="get-started/cve-agent" >}}` title="Build a CVE agent" subtitle="Build an agent that reports the newest exploited vulnerabilities." >}}
-  {{< card link=`{{< link path="get-started" >}}` title="All tutorials" subtitle="See every project and single-task tutorial." >}}
+  {{< card link=`{{< link path="get-started" >}}` title="Guides and Tutorials" subtitle="See every use case and single-task tutorial." >}}
 {{< /cards >}}

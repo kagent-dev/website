@@ -1,10 +1,10 @@
 ---
-title: Set up kagent
+title: Install kagent
 # Sidebar label under Documentation (see the `sidebar` list on this version's
 # landing page), where Install with Helm, Advanced Install, and Configure models
 # sit under it. The Quickstart, under Get started, is the fastest of the paths
 # that this page lists.
-linkTitle: Setup
+linkTitle: Install
 description: Install kagent and Agent Substrate, on a local kind cluster or on a Kubernetes cluster that you already run, with the kagent CLI or with Helm, then connect your model providers.
 weight: 4
 author: kagent.dev
@@ -19,13 +19,7 @@ sidebarHidden: true
 |---|---|---|
 | **kagent CLI** | [Quickstart]({{< link path="setup" >}}) | [Quickstart]({{< link path="setup" >}}), then [Customize the CLI installation]({{< link path="setup/installation#customize-the-cli-installation" >}}) |
 | **Helm** | [Install with Helm]({{< link path="setup/helm" >}}) | [Install with Helm]({{< link path="setup/helm" >}}) |
-| **Production** | | [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}): your own PostgreSQL and certificates |
-
-{{< cards cols="3" >}}
-  {{< card title="Quickstart" subtitle="One command with the kagent CLI, on a kind cluster or your own. A development database is included." path="/setup/" icon="terminal" >}}
-  {{< card title="Install with Helm" subtitle="Helm and kubectl only, in five steps, on a development database." path="/setup/helm/" icon="cube" >}}
-  {{< card title="Advanced Install" subtitle="Customize the CLI installation, or install each chart against your own PostgreSQL." path="/setup/installation/" icon="adjustments" >}}
-{{< /cards >}}
+| **Production** | Not recommended | [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}): your own PostgreSQL and certificates |
 
 ## Configure models
 

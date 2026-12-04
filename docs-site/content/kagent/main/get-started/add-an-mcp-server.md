@@ -1,25 +1,22 @@
 ---
 title: Add an MCP server
-description: Register a Model Context Protocol server in the kagent UI and give its tools to your agent.
+description: Register a Model Context Protocol server and give its tools to your agent.
 weight: 11
 author: kagent.dev
 ---
 
 {{< tutorial-banner >}}
 
-A system prompt tells an agent how to behave. Tools tell it what it can do. In this tutorial, you register a weather {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server in the kagent UI, and give its tool to the personal assistant from [Build an Agent]({{< link path="get-started/build-an-agent" >}}).
+A system prompt tells an agent how to behave. Tools tell it what it can do. In this tutorial, you register a weather {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server in the kagent UI, and give its tool to the personal assistant from [Build an agent]({{< link path="get-started/build-an-agent" >}}).
 
 To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}).
 
 ## Before you begin
 
-1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
-2. Make sure that your cluster can reach the internet. The servers in this tutorial are public endpoints.
+1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
+2. Make sure that your cluster can reach the internet. The weather server in this tutorial is a public demonstration server that the kagent project does not run, so it can change or go away. Any MCP server that speaks streamable HTTP or SSE works the same way.
 
-> [!NOTE]
-> The weather server in this tutorial is a public demonstration server that the kagent project does not run. It can be slow to answer its first request, and it can change or go away. Any MCP server that speaks streamable HTTP or SSE works the same way.
-
-## Steps
+## Register the server and use it
 
 Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
 
@@ -29,11 +26,7 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Register the MCP server**
 
@@ -50,12 +43,15 @@ The command forwards the UI to `http://localhost:8082`, and on macOS also opens 
    | **Server URL** | `mcp-weather-1cyg.onrender.com/mcp` |
    | **TLS** | **HTTPS**. The scheme in front of the URL changes to `https://`. |
    | **Use streamable HTTP instead of SSE** | Selected, which is the default. |
+   | **Connection timeout** | `60s`. When the server has been idle, its first answer can take close to a minute. |
 
 3. Click **Create server**. kagent connects to the server and reads its list of tools.
 
 4. On the **MCP servers** page, click **Refresh** until the `weather` server shows `1` in the **Tools** column. Expand the row to see the tool, `get_weather`, which returns the current weather for a pair of GPS coordinates.
 
 **Give the tool to your agent**
+
+An agent does not need an egress policy to reach a model or a registered MCP server.
 
 1. In the sidebar, click **Agents**. In the row of the `personal-assistant` agent, click the edit icon.
 
@@ -66,20 +62,6 @@ The command forwards the UI to `http://localhost:8082`, and on macOS also opens 
 3. Click **Save agent**. The agent shows the **Updating** status while kagent prepares a new revision, and then returns to **Ready**.
 
 4. Click the agent name to open its chat page, and ask about the weather, such as `What is the weather in Toronto right now?`.
-
-An agent does not need an egress policy to reach a model or a registered MCP server.
-
-**Try another server**
-
-Register a second server the same way. The Solo.io documentation search server is a public server that needs no API key.
-
-| Field | Value |
-| --- | --- |
-| **Name** | `solo-docs` |
-| **Server URL** | `search.solo.io/mcp` |
-| **TLS** | **HTTPS** |
-
-The server offers three tools: `search`, `get_chunks`, and `get_full_page`. Add it to the personal assistant to let the agent answer questions from the Solo.io product documentation.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
@@ -96,9 +78,11 @@ metadata:
   name: weather
   namespace: kagent
 spec:
+  description: Current weather for a pair of GPS coordinates
   protocol: STREAMABLE_HTTP
   url: https://mcp-weather-1cyg.onrender.com/mcp
-  timeout: 5s
+  # The server can take close to a minute to answer after it has been idle.
+  timeout: 60s
   terminateOnClose: true
 EOF
 ```

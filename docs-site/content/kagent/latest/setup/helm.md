@@ -12,10 +12,10 @@ disableCards: true
 This page gets a working installation running with Helm, without the `kagent` CLI. It makes the simplest choices at each step, so that you can copy the commands as they are.
 
 > [!WARNING]
-> The database in this page is for evaluation only. It runs in the cluster with fixed passwords, without TLS, and without durable storage. For an installation that you keep, use your own PostgreSQL, as described in [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}).
+> The database and the object store in this page are for evaluation only. The database runs in the cluster with fixed passwords, without TLS, and without durable storage, and the object store uses the fixed `rustfsadmin` credentials. For an installation that you keep, use your own PostgreSQL, as described in [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}).
 
 {{% panel title="Before you begin" id="before-you-begin" %}}
-1. Have a Kubernetes cluster at version **1.37 or later**. To create a local one, see [Before you begin]({{< link path="setup#before-you-begin" >}}) on the Install page.
+1. Have a Kubernetes cluster at version **1.37 or later**. To create a local one, see [Before you begin]({{< link path="setup#before-you-begin" >}}) in the Quickstart.
 
 2. Install [`helm`](https://helm.sh/docs/intro/install/) 3, [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl), [`jq`](https://jqlang.org/download/), and [`openssl`](https://www.openssl.org).
 
@@ -197,7 +197,7 @@ kagent and Agent Substrate share one PostgreSQL database, each in its own schema
 {{% panel title="4. Install Agent Substrate" id="install-agent-substrate" %}}
 Agent Substrate installs as two releases: `substrate-atelet`, the agent that runs on each node, and `substrate`, the control plane.
 
-1. Install `atelet`, and wait for it to roll out.
+1. Install `atelet`, and wait for it to roll out. The values point `atelet` at the RustFS object store at `rustfs.ate-system.svc:9000`, which is installed with the control plane in the next step.
    ```bash
    kubectl create secret generic kagent-rustfs-credentials -n ate-system \
      --from-literal=AWS_ACCESS_KEY_ID=rustfsadmin \
@@ -312,7 +312,7 @@ Agent Substrate installs as two releases: `substrate-atelet`, the agent that run
    kubectl port-forward -n kagent svc/kagent-ui 8082:8080
    ```
 
-Now [build your first agent]({{< link path="get-started" >}}).
+Now [deploy an agent]({{< link path="deploy-an-agent" >}}).
 {{% /panel %}}
 
 {{% panel title="Go further" id="go-further" %}}

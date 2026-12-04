@@ -12,7 +12,8 @@ A prompt library is a named set of prompt fragments, such as a tone of voice or 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
-## Steps
+
+## Create and use a prompt library
 
 Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
 
@@ -22,11 +23,7 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the library**
 

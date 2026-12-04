@@ -1,6 +1,6 @@
 ---
 title: Add a model
-description: Add a model from a second provider in the kagent UI, and run an agent on it beside your default model.
+description: Add a model from a second provider, and run an agent on it beside your default model.
 weight: 15
 author: kagent.dev
 ---
@@ -11,13 +11,14 @@ author: kagent.dev
 
 An agent reaches its model through a model configuration, which names a provider, a model, and where the API key is stored. The installation created one, `default-model-config`, from the API key that you set. In this tutorial, you add a second configuration for another provider in the kagent UI, and create an agent that uses it. Your other agents keep the model that they have.
 
-This tutorial stands on its own. You do not need any of the projects to follow it.
+This tutorial stands on its own. You do not need any of the use cases to follow it.
 
 ## Before you begin
 
 1. [Install kagent]({{< link path="install" >}}).
 2. Have an API key for the provider that you want to add. This tutorial uses Anthropic.
-## Steps
+
+## Add the model
 
 Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
 
@@ -27,11 +28,7 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Add the model**
 
@@ -112,5 +109,5 @@ EOF
 
 {{< cards >}}
   {{< card link=`{{< link path="setup/model-providers" >}}` title="Configure model providers" subtitle="Read the settings for each provider, and how to share a model across namespaces." >}}
-  {{< card link=`{{< link path="get-started" >}}` title="Tutorials" subtitle="Build a personal assistant in the UI, step by step." >}}
+  {{< card link=`{{< link path="get-started" >}}` title="Guides and Tutorials" subtitle="See every use case and single-task tutorial." >}}
 {{< /cards >}}

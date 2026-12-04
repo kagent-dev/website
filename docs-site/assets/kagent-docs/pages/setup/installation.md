@@ -60,15 +60,9 @@ This page covers the installations that need more than one command. To get kagen
    ```
    {{% /tab %}}
 
-   {{% tab name="Ollama" %}}
-   The installer sets up an [Ollama Cloud](https://docs.ollama.com/cloud) model, which takes an API key. To use an Ollama server that you host yourself, see [Ollama]({{< link path="setup/model-providers/ollama" >}}).
-   ```bash
-   export OLLAMA_API_KEY="your-api-key-here"
-   ```
-   {{% /tab %}}
 
    {{% tab name="Others" %}}
-   For every other provider, such as xAI, Azure OpenAI, Amazon Bedrock, Google Vertex AI, or a provider of your own, see [Configure model providers]({{< link path="setup/model-providers" >}}).
+   For every other provider, such as Ollama, xAI, Azure OpenAI, Amazon Bedrock, Google Vertex AI, or a provider of your own, see [Configure model providers]({{< link path="setup/model-providers" >}}).
    {{% /tab %}}
    {{< /tabs >}}
 

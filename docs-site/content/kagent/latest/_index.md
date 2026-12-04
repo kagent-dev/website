@@ -30,7 +30,7 @@ sidebar:
           - page: about/core-concepts
           - page: about/architecture/agent-substrate
           - page: about/architecture/kagent
-      - title: Setup
+      - title: Install
         page: install
         items:
           - title: Install with Helm
@@ -133,76 +133,39 @@ sidebar:
         tree: true
 ---
 
-{{< landing-hero title="Run Agent Substrate with Kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-text="Overview of agents, models, and recent activity." ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
+{{< landing-hero title="Run Agent Substrate with kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-text="Overview of agents, models, and recent activity." ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
-  {{< card title="Setup" path="/install/" icon="download" >}}
+  {{< card title="Install" path="/install/" icon="download" >}}
   {{< card title="Documentation" path="/about/" icon="book-open" >}}
 {{< /cards >}}
 
-## What is Kagent?
+## What is kagent?
 
 {{< landing-split figure="kagent/substrate-diagram.html" >}}
-kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate is the runtime: it gives every agent its own sandbox, puts it to sleep while it waits, and wakes it in sub-milliseconds. kagent is the control plane on top, so platform teams get one place to deploy, manage, and govern the agents that Agent Substrate runs.
+kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate is the runtime: it gives every agent its own sandbox, puts it to sleep while it waits, and wakes it in less than 500 milliseconds. kagent is the control plane on top, so platform teams get one place to deploy, manage, and govern the agents that Agent Substrate runs.
 
 [Learn more →]({{< link path="about/what-is-kagent" >}})
 {{< /landing-split >}}
 
 ## Quick start
 
-Run kagent and Agent Substrate on a local kind cluster in three commands. You need [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl), [`helm`](https://helm.sh/docs/intro/install/) 3, [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) v0.32.0 or later, and an API key from your model provider.
+On a Kubernetes cluster at version 1.37 or later, with [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) and [`helm`](https://helm.sh/docs/intro/install/) 3 installed, one command installs the kagent CLI, Agent Substrate, and kagent. This example uses OpenAI.
 
-1. Create a cluster.
-   ```bash
-   kind create cluster --name kagent --image kindest/node:v1.37.0
-   ```
+```bash
+export OPENAI_API_KEY="your-api-key-here"
+curl -sL https://kagent.dev/install | bash && kagent install
+```
 
-2. Set your API key, then install the kagent CLI and run it. `kagent install` sets up the CRDs, Agent Substrate, a development PostgreSQL database, and kagent, and takes a few minutes.
+To create a local kind cluster first, use another model provider, or open the dashboard, follow the [Quickstart]({{< link path="setup" >}}). To install with Helm or for production, see [Install kagent]({{< link path="install" >}}). Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
 
-   {{< tabs >}}
-   {{% tab name="OpenAI" %}}
-   ```bash
-   export OPENAI_API_KEY="your-api-key-here"
-   curl -sL https://kagent.dev/install | bash && kagent install
-   ```
-   {{% /tab %}}
+## Get started
 
-   {{% tab name="Anthropic" %}}
-   ```bash
-   export ANTHROPIC_API_KEY="your-api-key-here"
-   curl -sL https://kagent.dev/install | bash && kagent install --provider Anthropic
-   ```
-   {{% /tab %}}
-
-   {{% tab name="Gemini" %}}
-   ```bash
-   export GOOGLE_API_KEY="your-api-key-here"
-   curl -sL https://kagent.dev/install | bash && kagent install --provider Gemini
-   ```
-   {{% /tab %}}
-
-   {{% tab name="Ollama" %}}
-   ```bash
-   export OLLAMA_API_KEY="your-api-key-here"
-   curl -sL https://kagent.dev/install | bash && kagent install --provider Ollama
-   ```
-   {{% /tab %}}
-   {{< /tabs >}}
-
-3. Open the dashboard at `http://localhost:8082`.
-   ```bash
-   kagent dashboard
-   ```
-
-For every step in detail, see the [Quickstart]({{< link path="setup" >}}). To install with Helm or for production, see [Install kagent]({{< link path="install" >}}). Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
-
-## Get Started
-
-Build a working agent in the kagent UI. Start with Build an Agent, or pick a project that takes you from an empty installation to an agent that you can use.
+Build a working agent in the kagent UI. Start with Build an agent, or pick a use case that takes you from an empty installation to an agent that you can use.
 
 {{< cards cols="3" >}}
-  {{< card title="Build an Agent" subtitle="Start here. Create your first agent from one form." path="/get-started/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
+  {{< card title="Build an agent" subtitle="Start here. Create your first agent from one form." path="/get-started/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Build a personal AI assistant" subtitle="A personality, a weather tool, and a morning routine." path="/get-started/personal-assistant/" icon="/icons/tutorial-prompts.svg" >}}
   {{< card title="Build a K8s SRE" subtitle="Investigates your cluster and asks before it acts." path="/get-started/k8s-sre/" icon="/icons/tutorial-policy.svg" >}}
   {{< card title="Build a sandbox coding agent" subtitle="Writes code and runs it in an isolated Sandbox." path="/get-started/sandbox-coding-agent/" icon="/icons/tutorial-sandbox.svg" >}}
@@ -210,7 +173,7 @@ Build a working agent in the kagent UI. Start with Build an Agent, or pick a pro
   {{< card title="Build a CVE agent" subtitle="Reports the newest exploited vulnerabilities from CISA." path="/get-started/cve-agent/" icon="/icons/tutorial-model.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give any agent tools from a server." path="/get-started/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Human in the loop" subtitle="Make an agent ask before it runs a tool." path="/get-started/human-in-the-loop/" icon="/icons/tutorial-approval.svg" >}}
-  {{< card title="All tutorials" subtitle="Every project and single-task tutorial." path="/get-started/" icon="/icons/tutorial-plugin.svg" >}}
+  {{< card title="Guides and Tutorials" subtitle="Every use case and single-task tutorial." path="/get-started/" icon="/icons/tutorial-plugin.svg" >}}
 {{< /cards >}}
 
 ## What's new in 1.0

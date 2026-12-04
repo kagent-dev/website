@@ -11,8 +11,9 @@ A schedule runs an agent automatically, at times that you choose, with a prompt 
 
 ## Before you begin
 
-1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
-## Steps
+1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}), so that the `personal-assistant` agent exists.
+
+## Schedule the agent
 
 Create and manage the schedule in the kagent UI, or with the kagent API.
 
@@ -22,11 +23,7 @@ Create and manage the schedule in the kagent UI, or with the kagent API.
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the schedule**
 

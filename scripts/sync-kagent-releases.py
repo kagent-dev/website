@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#   "pyyaml==6.0.4",
+#   "markdown-it-py==4.3.0",
+#   "linkify-it-py==2.2.0",
+#   "nh3==0.3.8",
+# ]
+# ///
 """
 Snapshot the kagent GitHub releases into docs-site/data/kagent_releases.yaml.
 
@@ -7,14 +16,16 @@ The docs render the Changelog page (reference/release-notes/changelog) and the
 `latest-release` shortcodes, so the Hugo build never calls the GitHub API.
 Rerun this script after a kagent release and commit the updated data file:
 
-  python3 scripts/sync-kagent-releases.py
+  uv run scripts/sync-kagent-releases.py
 
 Set GITHUB_TOKEN to raise the API rate limit; it is optional for this public
-repository. Requires PyYAML, markdown-it-py, linkify-it-py, and nh3, for
-example:
+repository. The dependencies are pinned in the script metadata above, so that
+the sanitizer (nh3) and the renderer cannot change between two runs. Run it
+with uv, which reads that metadata:
 
-  uv run --with pyyaml --with markdown-it-py --with linkify-it-py --with nh3 \
-      python scripts/sync-kagent-releases.py
+  uv run scripts/sync-kagent-releases.py
+
+Bump a pin on purpose, and review the diff of the data file that it produces.
 
 Release notes carry pull request titles that any contributor writes, and the
 site renders Markdown with raw HTML allowed. So this script does not hand the
@@ -96,6 +107,40 @@ def _shorten_links(text: str) -> str:
     return "".join(out)
 
 
+def _demote_headings(tokens: list) -> list:
+    """Drop the "What's Changed" heading, and turn level-1 and level-2 headings
+    into level 3. This works on the parsed tokens, so a line in a code block
+    that starts with "#", such as a shell comment, is left as it is."""
+    out = []
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.type == "heading_open" and t.tag in ("h1", "h2"):
+            if tokens[i + 1].content.strip() == "What's Changed":
+                i += 3  # heading_open, inline, heading_close
+                continue
+            t.tag = tokens[i + 2].tag = "h3"
+        out.append(t)
+        i += 1
+    return out
+
+
+_SEMVER = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-(.+))?$")
+
+
+def _release_order(r: dict) -> tuple:
+    """Sort key, newest first with reverse=True: by version, a final release
+    above its prereleases, and prereleases of one version by publish time.
+    Publish time alone is not enough, because a backport to an older line can
+    be published after a newer release."""
+    published = r.get("published_at") or r.get("created_at") or ""
+    m = _SEMVER.match(r["tag_name"])
+    if not m:
+        return (-1, 0, 0, 0, published)
+    major, minor, patch, pre = m.groups()
+    return (int(major), int(minor), int(patch), 0 if pre else 1, published)
+
+
 def clean_body(body: str) -> str:
     """Return the release notes as sanitized HTML on a single line.
 
@@ -106,9 +151,7 @@ def clean_body(body: str) -> str:
     block through untouched only until the first blank line."""
     body = (body or "").replace("\r\n", "\n")
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S).strip()
-    body = re.sub(r"^##\s+What's Changed\s*\n", "", body, flags=re.M)
-    body = re.sub(r"^#{1,2}\s", "### ", body, flags=re.M)
-    html = _MD.render(_shorten_links(body))
+    html = _MD.renderer.render(_demote_headings(_MD.parse(_shorten_links(body))), _MD.options, {})
     html = nh3.clean(
         html,
         tags=_TAGS,
@@ -135,9 +178,8 @@ _Dumper.add_representer(str, _str)
 
 def main() -> int:
     out = []
-    # Newest first, by full publish time (an rc and its final release often
-    # ship on the same day).
-    rels = sorted(fetch(), key=lambda r: r.get("published_at") or r.get("created_at") or "", reverse=True)
+    # Newest version first (see _release_order).
+    rels = sorted(fetch(), key=_release_order, reverse=True)
     for r in rels:
         # 0.x releases have their own notes in the 0.x docs.
         if r.get("draft") or r["tag_name"].startswith("v0."):

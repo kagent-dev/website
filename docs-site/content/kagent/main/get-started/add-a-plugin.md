@@ -15,7 +15,7 @@ In this tutorial, you turn the skill from [Add a skill]({{< link path="get-start
 
 1. Complete [Add a skill]({{< link path="get-started/add-a-skill" >}}). This tutorial reuses its `release-notes` directory, its `Dockerfile`, and the `release-writer` agent.
 
-2. Set the repository for the plugin image. Replace the example value with your own repository.
+2. Set the repository for the plugin image. Replace the example value with your own repository. As for the skill, the repository must be public, and the cluster must reach it over HTTPS.
    ```bash
    export PLUGIN_REPO=ghcr.io/<your-org>/release-tools
    ```
@@ -44,11 +44,11 @@ A plugin is a directory with a `plugin.json` manifest at its root and one subdir
 
 ## Publish the plugin
 
-Build the plugin image the same way as a skill image, so that the plugin directory is the root of the image.
+Build the plugin image the same way as a skill image, so that the plugin directory is the root of the image. `NODE_ARCH` is the node architecture that you set in [Add a skill]({{< link path="get-started/add-a-skill" >}}).
 
 ```bash
 mv skills/release-notes/Dockerfile .
-docker buildx build --push --platform linux/amd64 -t "$PLUGIN_REPO:1.0.0" .
+docker buildx build --push --platform "linux/$NODE_ARCH" -t "$PLUGIN_REPO:1.0.0" .
 export PLUGIN_OCI="$PLUGIN_REPO@$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$PLUGIN_REPO:1.0.0")"
 echo "$PLUGIN_OCI"
 ```
@@ -79,9 +79,12 @@ echo "$PLUGIN_OCI"
    > [!IMPORTANT]
    > A plugin enables only the skills that you list. If you omit `skills`, or leave it empty, the agent gets none of them, and kagent accepts the empty list without an error.
 
-2. In the kagent UI, click **Agents**, and wait until the `release-writer` agent returns to **Ready**.
+2. Wait for the agent to report `Ready` again. kagent pulls the plugin image while it prepares the new revision.
+   ```bash
+   kubectl wait agent/release-writer -n kagent --for=condition=Ready --timeout=5m
+   ```
 
-3. Open the agent, start a **New chat**, and ask `What skills do you have?` The agent reports `release-notes`, the same as before. A chat that you started earlier keeps the version of the agent that it began with, so use a new one.
+3. In the kagent UI, open the agent, start a **New chat**, and ask `What skills do you have?` The agent reports `release-notes`, the same as before. A chat that you started earlier keeps the version of the agent that it began with, so use a new one.
 
 ## Next steps
 

@@ -3,21 +3,26 @@ title: Build a sandbox coding agent
 description: Build an agent that writes Python code, runs it in an isolated Sandbox, and reports the result.
 weight: 4
 author: kagent.dev
+# Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
+tutorial:
+  agent: "code-runner"
+  task: "Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON."
+  reply: "The agent creates a Sandbox, writes and runs the file, reports the output, and deletes the Sandbox."
 ---
 
 {{< tutorial-banner >}}
 
 Build an agent that writes a Python program for a request, runs it in a fresh Sandbox, reports the output, and deletes the Sandbox. The Sandbox keeps the code that the agent writes apart from the agent itself, with its own files and no network access unless you grant it.
 
-This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the UI.
+This tutorial has two parts. You prepare Sandboxes from the command line, because the kagent UI has no page for sandbox templates. Then you build the agent in the kagent UI or as YAML.
 
 ## Set up kagent
 
 {{< reuse "kagent-docs/snippets/usecase-setup.md" >}}
 
-## Before you begin
+## Set the sandbox guest image
 
-1. Set the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a sandbox template does not become ready until you set one. Save the setting in a values file.
+1. Choose the sandbox guest image. kagent runs its own guest program in every Sandbox, and the chart does not ship a default image for it, so a sandbox template does not become ready until you set one. Save the setting in a values file.
    ```bash
    cat > sandbox-values.yaml <<'EOF'
    config:
@@ -35,6 +40,7 @@ This tutorial has two parts. You prepare Sandboxes from the command line, becaus
      --namespace kagent --version "$KAGENT_CHART_VERSION" \
      --reuse-values -f sandbox-values.yaml --wait
    ```
+
 ## Set up a sandbox template
 
 A SandboxTemplate names the image that every Sandbox starts from. The image holds the programs that the agent can run. This template uses a Python image.
@@ -72,7 +78,7 @@ A SandboxTemplate names the image that every Sandbox starts from. The image hold
    True Prepared Sandbox runtime is prepared
    ```
 
-   If the output reports `False PreparationFailed`, the guest image from [Before you begin](#before-you-begin) is not set.
+   If the output reports `False PreparationFailed`, the guest image from [Set the sandbox guest image](#set-the-sandbox-guest-image) is not set.
 
 ## Build it
 
@@ -84,11 +90,7 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the agent**
 
@@ -192,22 +194,7 @@ EOF
 
 **Talk to the agent**
 
-1. Wait for the agent to report `Ready`.
-   ```bash
-   kubectl wait agent/code-runner -n kagent --for=condition=Ready --timeout=5m
-   ```
-
-2. Create a Session against the agent, and save its ID. The command uses [`jq`](https://jqlang.org/download/) to read the ID out of the JSON output.
-   ```bash
-   export SESSION_ID=$(kagent agent session create --agent code-runner -o json | jq -r '.session.id')
-   ```
-
-3. Send a message to the Session.
-   ```bash
-   kagent agent invoke --session $SESSION_ID --task "Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON."
-   ```
-
-   The agent creates a Sandbox, writes and runs the file, reports the output, and deletes the Sandbox. The wording of the reply depends on the model.
+{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
 {{% /tab %}}
 {{< /tabs >}}
 

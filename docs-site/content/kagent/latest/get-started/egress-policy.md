@@ -11,8 +11,9 @@ An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reac
 
 ## Before you begin
 
-1. Complete [Build an Agent]({{< link path="get-started/build-an-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
-## Steps
+1. Complete [Build an agent]({{< link path="get-started/build-an-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
+
+## Allow the agent to reach GitHub
 
 Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
 
@@ -22,11 +23,7 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 {{% tab name="kagent UI" %}}
 **Open the kagent UI**
 
-```bash
-kagent dashboard
-```
-
-The command forwards the UI to `http://localhost:8082`, and on macOS also opens it in your browser. Leave it running while you work.
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
 **Create the policy**
 
@@ -36,7 +33,7 @@ The command forwards the UI to `http://localhost:8082`, and on macOS also opens 
 
 2. In the **Name** field, enter `github-api`. Leave the **Namespace** as `kagent`.
 
-3. Under **Destination 1**, in the **Origin** field, enter `https://api.github.com`. An origin is a scheme, a host, and an optional port, without a path. A value such as `*.example.com` matches one level of subdomain.
+3. Under **Destination 1**, in the **Origin** field, enter `https://api.github.com`. An origin is a scheme, a host, and an optional port, without a path. A value such as `https://*.example.com` matches one level of subdomain.
 
 4. Leave **Authentication** set to **None**. To have the gateway add a credential to each request, so that the agent never sees it, choose **Secret key** instead.
 

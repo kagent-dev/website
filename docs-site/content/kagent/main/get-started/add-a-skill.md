@@ -24,7 +24,7 @@ This tutorial is the short path. For how skills load, the tools that they add, a
    export SKILL_REPO=ghcr.io/<your-org>/release-notes
    ```
 
-   A registry on `localhost` that only your machine can reach does not work, because Agent Substrate pulls the image from inside the cluster.
+   A registry on `localhost` that only your machine can reach does not work, because Agent Substrate pulls the image from inside the cluster. The cluster pulls without credentials, so make the repository public. A new package on GitHub Container Registry is private by default: after the first push, change its visibility to public in the package settings. For a private registry, see the [Skills example]({{< link path="examples/skills" >}}).
 
 ## Write the skill
 
@@ -112,9 +112,10 @@ kagent takes a skill as a container image whose root is the skill directory.
    EOF
    ```
 
-2. Build and push the image, for the architecture that your worker nodes run.
+2. Build and push the image for the architecture that your nodes run. The first command reads it from your cluster, such as `arm64` for a kind cluster on an Apple silicon Mac, or `amd64` for most cloud nodes. An image for another architecture cannot be pulled.
    ```bash
-   docker buildx build --push --platform linux/amd64 -t "$SKILL_REPO:1.0.0" .
+   export NODE_ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$SKILL_REPO:1.0.0" .
    ```
 
 3. Save the reference with its digest. kagent accepts only a reference that is pinned to a digest, not a tag.
@@ -157,13 +158,25 @@ kagent takes a skill as a container image whose root is the skill directory.
    EOF
    ```
 
-2. Open the kagent UI with `kagent dashboard`, and click **Agents**. Wait until the `release-writer` agent is **Ready**.
+2. Wait for the agent to report `Ready`. kagent pulls the skill image while it prepares the agent, which can take a minute.
+   ```bash
+   kubectl wait agent/release-writer -n kagent --for=condition=Ready --timeout=5m
+   ```
 
-   A ready agent means that kagent accepted the reference, not that the image exists. A wrong digest shows up only when the agent starts a chat.
+   If the image cannot be pulled, for example because the repository is private or the image is for another architecture, the agent does not become ready. Its `Ready` condition then reports `could not pull image`.
+   ```bash
+   kubectl get agent release-writer -n kagent -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}'
+   ```
 
 ## Try the skill
 
-1. Click the agent name, `release-writer`, to open its chat page.
+**Open the kagent UI**
+
+{{< reuse "kagent-docs/snippets/open-ui.md" >}}
+
+**Chat with the agent**
+
+1. In the sidebar, click **Agents**, and then click the agent name, `release-writer`, to open its chat page.
 
 2. Send a request that the skill covers.
    ```text

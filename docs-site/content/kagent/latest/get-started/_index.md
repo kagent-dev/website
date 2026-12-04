@@ -25,14 +25,14 @@ Real agents, each built from start to finish. Pick any one. If you are new to ka
   {{< tile title="Build a documentation agent" page="../examples/documentation-agent" image="img/kagent-tutorial-documentation-agent.png" text="An agent that searches your own documentation, crawled into a vector database and served over MCP." note="You learn: retrieval over MCP, from the command line" >}}
 {{< /tile-grid >}}
 
-Every tutorial below covers one task and takes a few minutes. Examples go further: each puts several features together, mostly from the command line.
+Each tutorial in the following sections covers one task and takes a few minutes. Examples go further: each puts several features together, mostly from the command line.
 
 ## Agents
 
 Create an agent, then change how and when it runs.
 
 {{< cards cols="3" >}}
-  {{< card title="Build an Agent" subtitle="Create an agent from one form, then a shared template." path="/get-started/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
+  {{< card title="Build an agent" subtitle="Create an agent from one form, then a shared template." path="/get-started/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Add a model" subtitle="Run an agent on a second provider." path="/get-started/add-a-model/" icon="/icons/tutorial-model.svg" >}}
   {{< card title="Create a prompt library" subtitle="Keep reusable prompt text in one place." path="/get-started/prompt-library/" icon="/icons/tutorial-prompts.svg" >}}
   {{< card title="Schedule an agent" subtitle="Run an agent automatically." path="/get-started/schedule-an-agent/" icon="/icons/tutorial-schedule.svg" >}}
