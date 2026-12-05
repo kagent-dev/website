@@ -34,6 +34,7 @@ kubectl get agent <name> -n kagent \
 Example output for a healthy Agent:
 ```console
 Accepted=True  Accepted: Agent explicitly selects its template and harness
+EgressPoliciesApplied=True  Applied: All requested egress grants are admitted
 ResolvedRefs=True  Resolved: All runtime references resolved
 Compatible=True  Compatible: Resolved configuration is compatible with the Harness
 Ready=True  Ready: ActorTemplate golden snapshot is ready
@@ -41,7 +42,7 @@ Ready=True  Ready: ActorTemplate golden snapshot is ready
 
 ## Read the readiness conditions
 
-The four conditions form a pipeline rather than an unordered set, so their order tells you how far preparation reached before it stopped.
+Four of the conditions, `Accepted`, `ResolvedRefs`, `Compatible`, and `Ready`, form a pipeline rather than an unordered set, so their order tells you how far preparation reached before it stopped. The fifth, `EgressPoliciesApplied`, sits outside the pipeline and does not block it. It is `True` when every egress policy attached to the Agent is admitted, including when none are attached. When it is `False`, its reason is `EgressPolicyNotFound`, `InvalidEgressPolicy`, or `EgressGrantConflict`, and its message names the policy.
 
 Each condition covers one stage, and a stage runs only when the stage before it succeeded.
 

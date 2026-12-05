@@ -4,3 +4,5 @@ description: Set up an OpenTelemetry stack and review the traces, metrics, and l
 weight: 70
 author: kagent.dev
 ---
+
+{{< tutorial-banner >}}

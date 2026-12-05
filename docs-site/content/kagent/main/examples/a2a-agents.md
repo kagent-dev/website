@@ -5,4 +5,6 @@ weight: 30
 author: kagent.dev
 ---
 
+{{< tutorial-banner >}}
+
 {{< reuse "kagent-docs/pages/examples/a2a-agents.md" >}}

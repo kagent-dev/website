@@ -134,7 +134,7 @@ MCP:
 
 A2A:
   short: "The Agent2Agent protocol, which callers and other agents use to talk to an Agent. The conversation's context identifier is the Session ID, so a second message on the same ID continues the same conversation."
-  link: "/docs/kagent/latest/examples/a2a-agents/#about-the-kagent-a2a-service"
+  link: "/docs/kagent/latest/examples/a2a-agents/"
 
 gVisor:
   short: "A user-space kernel that isolates a workload from the host kernel by intercepting its system calls. A default kagent installation compiles ActorTemplates to the gvisor sandbox class."

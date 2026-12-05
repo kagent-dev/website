@@ -4,3 +4,5 @@ description: Configure how an agent runs and what it knows, from the harness beh
 weight: 40
 author: kagent.dev
 ---
+
+{{< tutorial-banner >}}

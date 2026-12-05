@@ -1,6 +1,13 @@
-[Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend, resume, and checkpoint creation.
+## About this tutorial
+
+[Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend and resume, pins its conversation with a checkpoint, and forks that checkpoint into a second Session. For how a Session maps to an Actor, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 The Actor that these steps follow is also the isolation boundary. Every Actor runs in its own {{< gloss "gVisor" >}}gVisor{{< /gloss >}} sandbox rather than sharing one with its neighbors. This isolation allows a model to safely run tools and execute commands. For what the sandbox blocks, see [Sandboxing]({{< link path="about/substrate-runtime/sandboxing" >}}).
+
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
+
+**Time:** about 20 minutes.
 
 ## Before you begin
 
@@ -23,6 +30,8 @@ Checkpoints have no kagent CLI commands yet, so this example calls `CheckpointSe
    export TASK_ID=$(kagent agent invoke --session $SESSION_ID --task "What is 2+2?" -o json | jq -r '.task.id')
    echo "$SESSION_ID $TASK_ID"
    ```
+
+{{% steps %}}
 
 ## Watch the Actor suspend between turns
 
@@ -181,6 +190,31 @@ A fork starts a new Session from a checkpoint. The new Session replays the conve
    ```
 
    The fork does not know the number, because the two conversations diverged at the checkpoint.
+
+## Verify the checkpoint and the fork
+
+1. Check that the checkpoint still pins its snapshot. The listing includes a Tag named `checkpoint-<checkpoint-id>`, with the ID that you saved in `CHECKPOINT_ID`.
+   ```bash
+   kubectl ate get tags --atespace kagent
+   ```
+
+2. Check that both Sessions exist. The listing shows the source Session and the fork, each with the state `READY`.
+   ```bash
+   kagent agent session list
+   ```
+
+{{% /steps %}}
+
+## What you built
+
+One conversation, pinned at a turn and forked into a second one, on top of an Actor that suspends between turns. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Suspend and resume | Watched the Actor give up its Worker between turns and resume for the next one | [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}) |
+| Checkpoints | Pinned a finished turn with `CreateCheckpoint` | [Checkpoints]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}) |
+| Forked Sessions | Started a second Session from the checkpoint with `ForkSession` | [Checkpoints]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}) |
+| Sandboxing | Every Actor in this example ran in its own gVisor sandbox | [Sandboxing]({{< link path="about/substrate-runtime/sandboxing" >}}) |
 
 ## Clean up
 

@@ -5,4 +5,6 @@ weight: 80
 author: kagent.dev
 ---
 
+{{< tutorial-banner >}}
+
 {{< reuse "kagent-docs/pages/examples/agentgateway.md" >}}
