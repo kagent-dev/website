@@ -55,6 +55,39 @@ An invalid field stops the controller from starting. After you apply a change, c
 kubectl logs -n kagent deployment/kagent-controller
 ```
 
+{{% version exclude-if="1.0.x" %}}
+### Service IP families {#service-ip-families}
+
+Use the Service IP-family Helm values when cluster networking requires IPv6 or dual-stack addresses for the kagent UI, controller API, or controller metrics Service. Each Service has its own settings. The metrics Service can move to IPv6 separately from the controller API Service. If you omit both fields, Kubernetes uses the cluster defaults.
+
+```yaml
+ipv6:
+  enabled: true
+ui:
+  service:
+    ipFamilyPolicy: PreferDualStack
+    ipFamilies: [IPv4, IPv6]
+controller:
+  service:
+    ipFamilyPolicy: PreferDualStack
+    ipFamilies: [IPv4, IPv6]
+  metrics:
+    enabled: true
+    service:
+      ipFamilyPolicy: PreferDualStack
+      ipFamilies: [IPv4, IPv6]
+```
+
+| Setting | Description |
+| ------- | ----------- |
+| `ipv6.enabled` | Enables the UI's IPv6 nginx listener. Keep this field enabled when the UI Service uses IPv6. |
+| `ui.service.ipFamilyPolicy`, `controller.service.ipFamilyPolicy`, and `controller.metrics.service.ipFamilyPolicy` | Set the Kubernetes Service IP-family policy. Supported values are `SingleStack`, `PreferDualStack`, and `RequireDualStack`. If you omit this field, Kubernetes uses the cluster default. |
+| `ui.service.ipFamilies`, `controller.service.ipFamilies`, and `controller.metrics.service.ipFamilies` | Set the ordered Service IP families. Use `[IPv4]` or `[IPv6]` for a single-stack Service, or use `[IPv4, IPv6]` or `[IPv6, IPv4]` for a dual-stack Service. The first family becomes the primary family. If you omit this field, Kubernetes chooses the families. |
+| `controller.metrics.enabled` | Creates the metrics Service before the chart applies the `controller.metrics.service` settings. |
+
+These settings configure only Service addresses and discovery. They do not change process listeners, `config.metrics.bindAddress`, client address-family preference, or external dependencies. The cluster must support the requested families. For an existing Service, preserve the current primary family and ClusterIP when you add a secondary family. Kubernetes does not allow changing the primary family in place. Moving an IPv4-primary Service directly to IPv6-only requires a separate Service migration and coordinated consumer changes.
+{{% /version %}}
+
 ### Agent Substrate actor ingress {#agent-substrate-actor-ingress}
 
 The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. `kagent install` sets the router values on both charts, and an [exported installation]({{< link path="operations/export-to-helm" >}}) carries them. When you write the Helm values yourself, set both charts as follows.
