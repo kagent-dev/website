@@ -8,7 +8,12 @@ This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the
 
 The controller serves `lf.a2a.v1.A2AService` on port `8083`, alongside its REST API and its MCP endpoint. The kagent CLI reaches the same port and the same service.
 
+{{% version include-if="1.0.x,0.x" %}}
 Every A2A call must send the `A2A-Version: 1.0` header, as gRPC metadata or as an HTTP header. Without it, the controller rejects the call with `this version is not supported: requested "0.3", served "1.0"`. The A2A client libraries set the header automatically, but a hand-assembled request such as a `grpcurl` call must set it.
+{{% /version %}}
+{{% version exclude-if="1.0.x,0.x" %}}
+Every A2A call must send the `A2A-Version: 1.0` header, as gRPC metadata or as an HTTP header. If the header is omitted, empty, or set to a value other than `1.0`, the controller rejects the call. JSON-RPC returns error code `-32009`, and gRPC returns `FAILED_PRECONDITION` with reason `VERSION_NOT_SUPPORTED`. The A2A client libraries set the header automatically, but a hand-assembled request such as a `grpcurl` call must set it.
+{{% /version %}}
 
 A gRPC caller identifies the Agent in the standard A2A `tenant` field, as `<namespace>/<name>`, and the controller routes the call to that Agent. The same controller serves A2A over HTTP JSON-RPC, where the URL path selects the Agent instead:
 
@@ -42,6 +47,10 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 | `CreateTaskPushNotificationConfig` | Adds or replaces a callback for a task that is still active. |
 | `ListTaskPushNotificationConfigs` | Lists the active callbacks for one task. |
 | `DeleteTaskPushNotificationConfig` | Removes a task callback. |
+
+{{% version exclude-if="1.0.x,0.x" %}}
+For direct gRPC clients, the `ListTaskPushNotificationConfigs` response includes `nextPageToken` when more callback configurations remain.
+{{% /version %}}
 
 ## Before you begin
 
