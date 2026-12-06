@@ -331,6 +331,10 @@ Each setting reaches a different set of harnesses, and `maxCaptureBytes` bounds 
 
 These settings are the installation's default. To change the capture decision for one Harness, set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` in that Harness's `spec.env` field. The `kagent`, `codex`, and `claude` harnesses all read the variable and apply it in place of the installation default. Set `SPAN_ONLY` to put prompts and replies on spans, or `NO_CONTENT` to turn capture off.
 
+{{% version exclude-if="1.0.x" %}}
+For the built-in `kagent` harness, the Go Agent Development Kit (ADK) runtime's `telemetry.Init` supplies `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_44`. If the Harness does not set the variable, the runtime supplies that value. The value keeps ADK spans on the OpenTelemetry GenAI schema that records model messages and tool calls as structured values. To restore the legacy schema for a Harness, set `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36` in `spec.env`. An explicit value wins over the runtime default.
+{{% /version %}}
+
 A `byo` image receives the same variable whenever any signal is enabled, but whether the image acts on it depends on its own instrumentation. An image that exports to its own backend continues to do so. For more information, see [Tracing]({{< link path="observability/tracing#about-trace-coverage" >}}).
 
 ## Environment variables on an Actor
