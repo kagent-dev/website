@@ -47,6 +47,56 @@ A Harness and an AgentTemplate do not reference each other. An {{< gloss "Agent"
 
 The image, command, arguments, environment, and resolved AgentTemplate together form a {{< gloss "Revision" >}}revision{{< /gloss >}}, which kagent identifies by a digest of that content. Editing any of them produces a new revision at the next reconcile. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until that Session ends, so only Sessions that start after the edit use the new revision.
 
+{{% version exclude-if="1.0.x" %}}
+### Prepare a repository workspace {#prepare-a-repository-workspace}
+
+A `kagent`, `codex`, or `claude` agent can start each new Session from a Git repository. Add `spec.workspace.repositories` to the Agent, not to the AgentTemplate, so several Agents can share one AgentTemplate and still choose different repositories. The preparation step checks out the repository into `/data/workspace` before the first turn starts.
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-git
+  namespace: kagent
+stringData:
+  authorization: "Basic <base64-user-token>"
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: workspace-agent
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: claude-template
+  harnessRef:
+    name: claude-harness
+  workspace:
+    repositories:
+      - url: https://github.com/<org>/<repo>.git
+        ref: 0123456789abcdef0123456789abcdef01234567
+        credentialRef:
+          name: github-git
+          key: authorization
+EOF
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#agent" >}}).
+
+| Field | Required | Description |
+| ----- | -------- | ----------- |
+| `spec.workspace` | No | The initial workspace for the Agent. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. A `byo` Harness does not support workspace sources. |
+| `spec.workspace.repositories` | No | The Git repository list to prepare before the first turn. The list currently accepts at most one entry. |
+| `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
+| `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. Use a full commit SHA for reproducibility. Branches and tags resolve during preparation, and an existing prepared workspace does not update when the ref moves. |
+| `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that contains the complete Git HTTPS `Authorization` header value, such as `Basic <base64-user-token>`. The Secret name and key are required when you set this field, and `optional: true` is rejected. Only the golden preparation step receives this credential. |
+
+New Sessions get independent writable copies of the prepared checkout. If a Session is suspended, resumed, or forked from a checkpoint, the saved files are restored without fetching the repository again.
+
+{{% /version %}}
+
 ### Built-in runtime images
 
 Each kagent release ships a runtime image for the `kagent`, `codex`, and `claude` harnesses, pinned by digest. If a Harness of one of these types omits `workload.image`, it runs the image of the installed release. If the Harness explicitly sets `workload.image`, this image overrides the release image. After the Agent compiles, `status.workloadImage` reports the image that the Agent's desired revision runs. Existing Sessions keep both the revision and the image that they were created from.

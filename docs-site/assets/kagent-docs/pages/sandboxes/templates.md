@@ -100,6 +100,58 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
    kagent     python  docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
    ```
 
+{{% version exclude-if="1.0.x" %}}
+## Start sandboxes from a repository {#start-sandboxes-from-a-repository}
+
+Use `spec.workspace.repositories` when every Sandbox that is created from a template must start from the same Git repository. The preparation step checks out the repository into `/data/workspace` before a caller starts the first command. The tools image must include `git` when you configure a repository.
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-git
+  namespace: kagent
+stringData:
+  authorization: "Basic <base64-user-token>"
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: SandboxTemplate
+metadata:
+  name: repo-python
+  namespace: kagent
+spec:
+  workload:
+    image: ghcr.io/<org>/python-git@sha256:<digest>
+  workspace:
+    repositories:
+      - url: https://github.com/<org>/<repo>.git
+        ref: 0123456789abcdef0123456789abcdef01234567
+        credentialRef:
+          name: github-git
+          key: authorization
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+EOF
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#sandboxtemplate" >}}).
+
+| Field | Required | Description |
+| ----- | -------- | ----------- |
+| `workspace` | No | The initial workspace for Sandboxes that use the template. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. |
+| `workspace.repositories` | No | The Git repository list to prepare before the Sandbox is ready. The list currently accepts at most one entry. |
+| `workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
+| `workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. Use a full commit SHA for reproducibility. Branches and tags resolve during preparation, and an existing prepared workspace does not update when the ref moves. |
+| `workspace.repositories[].credentialRef` | No | A same-namespace Secret key that contains the complete Git HTTPS `Authorization` header value, such as `Basic <base64-user-token>`. The Secret name and key are required when you set this field, and `optional: true` is rejected. Only the golden preparation step receives this credential. |
+
+Each Sandbox gets an independent writable copy of the prepared checkout. If a Sandbox is suspended and resumed, the saved files are restored without fetching the repository again.
+
+{{% /version %}}
+
 ## Grant network access
 
 A Sandbox cannot open any outbound connection until its template selects an EgressPolicy. Inside the Sandbox, a destination that no policy allows does not resolve, so a client reports a name-resolution error. For example, Python reports `Name or service not known`.
