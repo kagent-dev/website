@@ -77,6 +77,13 @@ export const authors: Author[] = [
     photo: "",
     bio: "Steven is a software engineer at Solo.io working on kagent.",
   },
+  {
+    id: "hugoguerrero",
+    name: "Hugo Guerrero",
+    title: "Senior AI Architect, Solo.io",
+    photo: "/images/authors/hugoguerrero.jpg",
+    bio: "Hugo Guerrero is an AI architect and open source advocate exploring agentic AI, MCP, and the infrastructure that connects agents to the world.",
+  },
 ];
 
 export const getAuthorById = (id: string): Author | undefined => {
