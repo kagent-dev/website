@@ -4,7 +4,7 @@ title: Install kagent
 # landing page), where Install with Helm, Advanced Install, and Configure models
 # sit under it. The Quickstart, under Get started, is the fastest of the paths
 # that this page lists.
-linkTitle: Install
+linkTitle: Setup
 description: Install kagent and Agent Substrate, on a local kind cluster or on a Kubernetes cluster that you already run, with the kagent CLI or with Helm, then connect your model providers.
 weight: 4
 author: kagent.dev

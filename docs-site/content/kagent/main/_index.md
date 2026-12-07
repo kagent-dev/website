@@ -30,7 +30,7 @@ sidebar:
           - page: about/core-concepts
           - page: about/architecture/agent-substrate
           - page: about/architecture/kagent
-      - title: Install
+      - title: Setup
         page: install
         items:
           - title: Install with Helm
@@ -137,7 +137,7 @@ sidebar:
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/setup/" icon="terminal" >}}
-  {{< card title="Install" path="/install/" icon="download" >}}
+  {{< card title="Setup" path="/install/" icon="download" >}}
   {{< card title="Documentation" path="/about/" icon="book-open" >}}
 {{< /cards >}}
 

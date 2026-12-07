@@ -259,7 +259,7 @@ params:
     items:
       - label: Overview
         root: true
-      - label: Install
+      - label: Setup
         paths: [install, introduction/installation]
         also: [setup, setup/helm, setup/installation, setup/model-providers]
       - label: Documentation
