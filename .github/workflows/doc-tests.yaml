@@ -89,17 +89,62 @@ jobs:
       # Every selected functional scenario, {file, test, runner}, for the PR verdicts.
       expected: ${{ steps.select.outputs.expected }}
       matrix: ${{ steps.select.outputs.matrix }}
+      # The docs-tests commit that every job checks out.
+      docs_tests_sha: ${{ steps.docs-tests-ref.outputs.sha }}
     steps:
       - name: Checkout website
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
 
+      # A PR that changes a tested block can be tested only against the updated
+      # tests. So when solo-io/docs-tests has a branch with the same name as
+      # this PR's branch, every job checks out that branch; otherwise main. A
+      # manual run can name a branch or a full SHA instead, which must exist.
+      # The ref is resolved once, to a SHA, so all jobs use the same commit
+      # even if the branch moves during the run. HEAD_REF comes from the PR
+      # author, so it goes through env and is only compared, never run.
+      - name: Pick docs-tests ref
+        id: docs-tests-ref
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REQUESTED_REF: ${{ inputs.docs_tests_ref }}
+        run: |
+          set -o pipefail
+          REPO=https://github.com/solo-io/docs-tests.git
+          resolve() { git ls-remote --heads "$REPO" | awk -v r="refs/heads/$1" '$2 == r { print $1 }'; }
+          SHA=""
+          if [ -n "$REQUESTED_REF" ]; then
+            if [[ "$REQUESTED_REF" =~ ^[0-9a-f]{40}$ ]]; then
+              SHA="$REQUESTED_REF"
+            else
+              SHA=$(resolve "$REQUESTED_REF")
+            fi
+            if [ -z "$SHA" ]; then
+              echo "::error::docs-tests ref '$REQUESTED_REF' not found. Pass a branch name or a full 40-character SHA."
+              exit 1
+            fi
+            echo "::notice::Using requested docs-tests ref '$REQUESTED_REF' ($SHA)."
+            echo "Doc tests ran against docs-tests ref \`$REQUESTED_REF\` (\`${SHA:0:8}\`), not main." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$HEAD_REF" ] && [ "$HEAD_REF" != "main" ]; then
+            SHA=$(resolve "$HEAD_REF")
+            if [ -n "$SHA" ]; then
+              echo "::notice::Using docs-tests branch '$HEAD_REF' ($SHA), which matches this PR's branch name."
+              echo "Doc tests ran against docs-tests branch \`$HEAD_REF\` (\`${SHA:0:8}\`), not main." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          [ -n "$SHA" ] || SHA=$(resolve main)
+          if [ -z "$SHA" ]; then
+            echo "::error::Could not resolve a docs-tests ref."
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
       - name: Checkout docs-tests
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: solo-io/docs-tests
-          ref: ${{ inputs.docs_tests_ref || 'main' }}
+          ref: ${{ steps.docs-tests-ref.outputs.sha }}
           path: docs-tests
           persist-credentials: false
 
@@ -220,7 +265,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: solo-io/docs-tests
-          ref: ${{ inputs.docs_tests_ref || 'main' }}
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
           path: docs-tests
           persist-credentials: false
 
@@ -321,7 +366,7 @@ jobs:
           count=$(python3 -c "import yaml; d = yaml.safe_load(open('out/tests/generated/test-results.yaml')) or {}; print(len(d.get('tests') or {}) + len(d.get('skipped_needs_update') or {}))" 2>/dev/null || echo 0)
           echo "Doc test scenarios run: $count"
           if [ "$count" -eq 0 ]; then
-            echo "::error::No doc test scenarios ran. Check that docs-tests (ref '${{ inputs.docs_tests_ref || 'main' }}') has products/kagent/."
+            echo "::error::No doc test scenarios ran. Check that docs-tests (commit '${{ needs.select.outputs.docs_tests_sha }}') has products/kagent/."
             exit 1
           fi
 
@@ -410,7 +455,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: solo-io/docs-tests
-          ref: ${{ inputs.docs_tests_ref || 'main' }}
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
           path: docs-tests
           persist-credentials: false
 
@@ -625,7 +670,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: solo-io/docs-tests
-          ref: ${{ inputs.docs_tests_ref || 'main' }}
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
           path: docs-tests
           persist-credentials: false
 
