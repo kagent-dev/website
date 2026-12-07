@@ -179,6 +179,23 @@ Upgrade the kagent control plane. The upgrade has no separate migration step.
    deployment "kagent-controller" successfully rolled out
    ```
 
+3. List the Harnesses that pin a runtime image. A Harness that sets `workload.image` keeps that image when you upgrade kagent. The upgraded controller can write an agent configuration that the older runtime cannot read. Agents on that Harness then fail to become ready, and their `Ready` condition reports `GoldenActorCrashed`.
+   ```bash
+   kubectl get harnesses -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,IMAGE:.spec.workload.image'
+   ```
+   A Harness that reports `<none>` runs the image of the installed release and needs no change. A `byo` Harness runs your own image, so you update it on your own schedule.
+
+4. For each Harness that pins a `golang-adk`, `codex-harness`, or `claude-harness` image, look up the digest of the same image at the target version. The following example looks up the `golang-adk` image.
+   ```bash
+   docker buildx imagetools inspect ghcr.io/kagent-dev/kagent/golang-adk:${KAGENT_VERSION} --format '{{.Manifest.Digest}}'
+   ```
+
+5. Set the Harness image to the new digest. Replace `<harness-name>`, `<namespace>`, and `<digest>` with your values.
+   ```bash
+   kubectl patch harness <harness-name> -n <namespace> --type merge \
+     -p '{"spec":{"workload":{"image":"ghcr.io/kagent-dev/kagent/golang-adk@<digest>"}}}'
+   ```
+
 ## Verify the upgrade
 
 Confirm that every release runs the new version and that the agents are ready.

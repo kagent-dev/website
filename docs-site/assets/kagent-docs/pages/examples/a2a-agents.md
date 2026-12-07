@@ -386,6 +386,7 @@ kagent does not generate its own signing key, so you are responsible for creatin
 3. Set `controller.push.signing.secretName` to the Secret name, and set `config.push.issuer` to a URL that reaches the controller. Use the Helm release name and version that you installed kagent with.
    ```bash
    helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
      --namespace kagent --reuse-values \
      --set controller.push.signing.secretName=kagent-push-signing \
      --set config.push.issuer=https://kagent.example

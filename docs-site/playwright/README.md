@@ -130,11 +130,17 @@ UI_BASE_URL=http://localhost:8082 SANDBOX_SESSION_ID=<session-id> npm run update
 npm run sync-docs
 ```
 
-The initial pair was captured from kagent 1.0.1 on `kind-kagent-oss` on 2026-11-19,
-using Session `01a1f4f5-1b50-76de-ad92-a5eb4442c6de`. It shows the end of the actual
-conversation, including sandbox cleanup and the result. The model recovered from
-an earlier invalid base64 tool argument by running Python with `-c`; the screenshot
-does not imply that every run makes exactly the same calls.
+The current pair was captured from kagent 1.0.1 on a kind cluster (Kubernetes 1.37)
+on 2026-12-07, using Session `01a25201-0193-709c-abec-e81cddc224c7`. The guide's
+system prompt at that point runs the code with `python3 -c` and does not bind
+`write_sandbox_file`. The image shows the end of the conversation, including the
+sandbox cleanup and the result. The screenshot does not imply that every run
+makes exactly the same calls.
+
+Pass `--update-snapshots=all`, not plain `--update-snapshots`, when you replace
+this pair with a new Session. Plain `--update-snapshots` rewrites a baseline only
+when it differs by more than the 1% tolerance, and a new Session's IDs and dates
+usually stay under that, so the old image is silently kept.
 
 ## Task: capture against the mock backend
 
