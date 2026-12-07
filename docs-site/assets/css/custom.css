@@ -425,12 +425,16 @@ svg.section-card-icon[data-tutorial-icon] {
    and Tutorials) as small uppercase labels, which mixes with the sentence-case
    pages around them. Keep both in sentence case. A group heading keeps its
    small, muted, semi-bold style so that it still reads as a heading; a
-   category takes the size of its siblings and stays semi-bold. */
-.sidebar-group-heading {
+   category takes the size of its siblings and stays semi-bold.
+
+   The theme's own stylesheet (docs-theme-extras.css) loads after this one, so
+   a selector of equal weight loses to it. Each selector repeats a class to
+   outweigh the theme's rule whatever the load order. */
+.sidebar-group-heading.sidebar-group-heading {
   letter-spacing: normal;
   text-transform: none;
 }
-.sidebar-link.sidebar-category {
+.sidebar-link.sidebar-category.sidebar-category {
   font-size: inherit;
   letter-spacing: normal;
   text-transform: none;
