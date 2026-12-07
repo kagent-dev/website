@@ -262,9 +262,9 @@ params:
       - label: Setup
         paths: [install, introduction/installation]
         also: [setup, setup/helm, setup/installation, setup/model-providers]
-      - label: Documentation
-        paths: [about, introduction]
-        also: [get-started, getting-started, examples]
+      - label: Tutorials
+        paths: [get-started, getting-started]
+        also: [examples]
       - label: Features
         paths: [features]
         also: [agents, skills-and-mcp, sandboxes, ui]
