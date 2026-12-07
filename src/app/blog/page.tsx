@@ -9,6 +9,32 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'migrate-openshell-claude-code-to-agent-substrate-kagent',
+        image: '/images/blog/thumbnails/migrate-openshell-claude-code-to-agent-substrate-kagent.webp',
+        publishDate: '2026-12-02',
+        title: 'Running Claude Code on Agent Substrate: What Changes from OpenShell',
+        description: 'Running Claude Code in an OpenShell sandbox? Move it to kagent 1.x and Agent Substrate with no image to build: the Claude runtime is built in, and idle agents stop holding compute.',
+        authorId: 'hugoguerrero',
+        category: 'Tutorial',
+    },
+    {
+        slug: 'troubleshoot-agent-substrate-kagent',
+        publishDate: '2026-12-02',
+        title: 'How to Troubleshoot Agent Substrate with kagent: A Field Guide',
+        description: 'Troubleshoot Agent Substrate with kagent OSS: fix Harness, SandboxTemplate, Sandbox, WorkerPool, and egress errors with the commands that confirm each cause.',
+        authorId: 'sebastianmaniak',
+        category: 'Tutorial',
+    },
+    {
+        slug: 'instrumenting-agentic-observability',
+        image: '/images/blog/thumbnails/instrumenting-agentic-observability.webp',
+        publishDate: '2026-12-02',
+        title: 'Instrumenting Agentic Observability in Kagent + Agent Substrate',
+        description: 'Most of what you know about monitoring and observability carries over to agents, with a few new things to watch. Stand up traces, metrics, logs, and evaluations for kagent, Agent Substrate, and agentgateway with Grafana, Prometheus, Loki, Tempo, OpenTelemetry, and agentevals.',
+        authorId: 'michaellevan',
+        category: 'Tutorial',
+    },
+    {
         slug: 'kagent-agents-as-mcp-tasks',
         image: '/images/blog/thumbnails/kagent-agents-as-mcp-tasks.webp',
         publishDate: '2026-11-25',
