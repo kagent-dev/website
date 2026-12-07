@@ -425,7 +425,8 @@ svg.section-card-icon[data-tutorial-icon] {
    and Tutorials) as small uppercase labels, which mixes with the sentence-case
    pages around them. Keep both in sentence case. A group heading keeps its
    small, muted, semi-bold style so that it still reads as a heading; a
-   category takes the size of its siblings and stays semi-bold.
+   category takes the size and weight of its siblings, so that it looks like
+   every other entry at its level. Only the current entry is semi-bold.
 
    The theme's own stylesheet (docs-theme-extras.css) loads after this one, so
    a selector of equal weight loses to it. Each selector repeats a class to
@@ -438,4 +439,7 @@ svg.section-card-icon[data-tutorial-icon] {
   font-size: inherit;
   letter-spacing: normal;
   text-transform: none;
+}
+.sidebar-link.sidebar-category:not(.sidebar-active-item) {
+  font-weight: inherit;
 }
