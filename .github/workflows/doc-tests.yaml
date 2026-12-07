@@ -366,7 +366,7 @@ jobs:
               --docs-tests-root docs-tests --docs-glob 'content/kagent/**/*.md' \
               --annotation-report out/annotations/attach-report.json \
               --file "$file" --test "$test" \
-              --report-file "out/tests/generated/shard/${index}/test-results.yaml" \
+              --report-file "$GITHUB_WORKSPACE/out/tests/generated/shard/${index}/test-results.yaml" \
               < /dev/null || failed=1
             index=$((index + 1))
           done 3< <(jq -r '.[] | "\(.file)\t\(.test)"' <<<"$SHARD_TESTS")
