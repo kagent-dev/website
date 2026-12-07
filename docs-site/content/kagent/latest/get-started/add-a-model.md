@@ -169,5 +169,5 @@ A second model configuration, and an agent that runs on it while your other agen
 
 {{< cards >}}
   {{< card link=`{{< link path="setup/model-providers" >}}` title="Configure model providers" subtitle="Read the settings for each provider, and how to share a model across namespaces." >}}
-  {{< card link=`{{< link path="get-started" >}}` title="Guides" subtitle="See every use case and single-task tutorial." >}}
+  {{< card link=`{{< link path="get-started" >}}` title="Tutorials" subtitle="See every use case and single-task tutorial." >}}
 {{< /cards >}}
