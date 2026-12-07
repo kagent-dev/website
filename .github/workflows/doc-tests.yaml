@@ -78,7 +78,7 @@ jobs:
   # so a change to a shared snippet selects every scenario that renders or
   # runs it. A change to this workflow runs the full suite.
   select:
-    name: Select tests
+    name: Discover test cases
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.select.outputs.run }}
@@ -213,30 +213,33 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-          # Shards by version tree and docs section, as in "latest · agents
-          # 2/3", so a red job says where to look without opening it. Paths
-          # are content/kagent/<version>/<section>/<page>.md. A kagent scenario
+          # Shards by version tree and docs section. Each shard is named after
+          # its scenarios and their tree, as in "a2a-agents::functional
+          # (latest), ...", cut at 80 characters, the same as the agentgateway
+          # site's doc tests. Paths are
+          # content/kagent/<version>/<section>/<page>.md. A kagent scenario
           # installs kagent and Agent Substrate in its own cluster (about 10
           # minutes), so a shard holds at most 4.
           matrix=$(jq -c --argjson size 4 '
+            def shardlabel: [.[] | "\(.test) (\(.file | split("/")[2]))"] | join(", ")
+              | if length > 80 then .[:77] + "..." else . end;
             [.[] | select(.runner == "linux") | {file, test}]
             | group_by(.file | split("/") | [.[2], (.[3] | sub("\\.md$"; ""))])
-            | [.[] | (.[0].file | split("/") | "\(.[2]) · \(.[3] | sub("\\.md$"; ""))") as $label
-                | length as $n
+            | [.[] | length as $n
                 | (($n + $size - 1) / $size | floor) as $k
                 | (($n + $k - 1) / $k | floor) as $per
                 | . as $group
                 | range($k) as $j
-                | {name: (if $k > 1 then "\($label) \($j + 1)/\($k)" else $label end),
-                   tests: $group[$j * $per:($j + 1) * $per]}
-                | select(.tests | length > 0)]
+                | {tests: $group[$j * $per:($j + 1) * $per]}
+                | select(.tests | length > 0)
+                | .name = (.tests | shardlabel)]
             | length as $total
             | {include: [to_entries[] | {shard: (.key + 1), of: $total, name: .value.name,
                 tests: (.value.tests | tojson)}]}' <<<"$TESTS")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "Shards: $(jq '.include | length' <<<"$matrix")"
 
-  # The functional scenarios, spread over the shards "Select tests" chose.
+  # The functional scenarios, spread over the shards "Discover test cases" chose.
   # Each shard runs its scenarios one after another, one kind cluster each.
   run-test:
     name: ${{ matrix.name }}
@@ -457,7 +460,7 @@ jobs:
   # Schema checks: each version tree against the CRDs of the releases it
   # documents. No cluster, so its own job.
   run-schema:
-    name: Run schema checks
+    name: Schema validation (no cluster)
     needs: select
     if: needs.select.outputs.schema != 'false'
     runs-on: ubuntu-latest
@@ -677,7 +680,7 @@ jobs:
   # summary, Slack, and the next PR's comparison read. Runs nothing from the
   # pages, so it can have checks: write for the grey check.
   report:
-    name: Report results
+    name: Aggregate results and report
     needs: [select, run-test, run-schema]
     if: ${{ !cancelled() && needs.select.result == 'success' }}
     runs-on: ubuntu-latest
