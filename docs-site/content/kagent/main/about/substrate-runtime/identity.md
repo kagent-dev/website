@@ -57,16 +57,14 @@ config:
         authority: prod-cluster
 ```
 
-The workload sends a ServiceAccount token whose audience is `kagent-invocation` as a bearer token in the `Authorization` header. A workload usually mounts the token as a projected volume. To test from a terminal, create a token with `kubectl`, port-forward the controller's port `8083`, and call the API. The `grpcurl` command relies on gRPC reflection, which `kagent install` turns on and a Helm installation turns on with `config.server.grpcReflection=true`. Reflection requires the same authentication as the other gRPC calls, and the `-H` flag sends the token on the reflection requests as well as on the call.
+The workload sends a ServiceAccount token whose audience is `kagent-invocation` as a bearer token in the `Authorization` header. A workload usually mounts the token as a projected volume. To test from a terminal, first run `kubectl port-forward -n kagent svc/kagent-controller 8083:8083` in a separate terminal and leave it running. Then create a token with `kubectl` and call the API. The `grpcurl` command relies on gRPC reflection, which `kagent install` turns on and a Helm installation turns on with `config.server.grpcReflection=true`. Reflection requires the same authentication as the other gRPC calls, and the `-H` flag sends the token on the reflection requests as well as on the call.
 
 ```bash
 kubectl create namespace ci-bots
 kubectl create serviceaccount scheduler -n ci-bots
-kubectl port-forward -n kagent svc/kagent-controller 8083:8083 &
 TOKEN=$(kubectl create token scheduler -n ci-bots --audience kagent-invocation)
 grpcurl -plaintext -H "Authorization: Bearer $TOKEN" -d '{}' \
   localhost:8083 kagent.api.v1.SystemService/GetCurrentUser
-kill %1
 ```
 
 Example output:

@@ -146,8 +146,7 @@ In the output, a failure sets the reason to `ReferenceResolutionFailed` and the 
     "reason": "ReferenceResolutionFailed",
     "message": "resolve systemPromptFrom: ConfigMap \"shared-prompts\" does not contain key \"kubernetes-assistant\""
   }
-  ]
-}
+]
 ```
 
 | Message | Cause |

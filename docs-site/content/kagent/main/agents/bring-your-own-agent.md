@@ -96,6 +96,12 @@ The `runtime` object is the root of the configuration document, and subagents in
 
 A `byo` Harness takes the same fields as any other Harness. Its own block, `spec.byo`, is an empty object, because the image defines the behavior that the other harnesses take settings for.
 
+Save your image, pinned by its `sha256` digest, in an environment variable.
+
+```bash
+export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
+```
+
 ```yaml
 kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3
@@ -106,7 +112,7 @@ metadata:
 spec:
   byo: {}
   workload:
-    image: <your-registry>/my-agent@sha256:<digest>
+    image: $AGENT_IMAGE
     command: ["/my-agent"]
   substrate:
     workerPoolRef:

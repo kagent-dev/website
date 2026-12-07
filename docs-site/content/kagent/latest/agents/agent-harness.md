@@ -220,6 +220,12 @@ The `byo` harness runs an agent that you built with an agent framework of your o
 
 An image that reads the agent configuration accepts the same model providers as the `kagent` harness, and kagent rejects structured output on a `byo` Harness. An image that ignores the configuration decides everything itself, and its AgentTemplate needs only a name. For the contract that the image must implement, how to read the configuration, and the known limitations, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}).
 
+Save your image, pinned by its `sha256` digest, in an environment variable.
+
+```bash
+export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
+```
+
 ```yaml
 kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3
@@ -230,7 +236,7 @@ metadata:
 spec:
   byo: {}
   workload:
-    image: <your-registry>/my-agent@sha256:<digest>
+    image: $AGENT_IMAGE
     command: ["/my-agent"]
   substrate:
     workerPoolRef:

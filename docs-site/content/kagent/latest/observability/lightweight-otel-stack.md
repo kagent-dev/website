@@ -131,7 +131,7 @@ helm upgrade --install otel-collector opentelemetry-collector \
   --repo https://open-telemetry.github.io/opentelemetry-helm-charts \
   --version {{< reuse "kagent-docs/versions/otel-collector.md" >}} \
   --namespace telemetry \
-  --values - <<EOF
+  --values - <<'EOF'
 fullnameOverride: otel-collector
 mode: deployment
 image:
@@ -323,7 +323,7 @@ Create a Session that picks up the new telemetry settings, and send it a request
 
 1. Create a new Session. A Session keeps the runtime configuration that it was created with, so only a new Session exports traces.
    ```bash
-   kagent agent session create --agent my-first-agent
+   export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
    ```
 
 2. Confirm that the Session runs the Agent's current revision. The command waits until kagent finishes compiling the Agent, then compares that revision with the one that the Session started from. If the command prints `Outdated`, the Session was created from an earlier revision, and exports without the new settings. Create another Session, and run the command again.

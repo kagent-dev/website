@@ -48,6 +48,9 @@ Set your OpenAI API key, then install the kagent CLI and run it.
 
 ```bash
 export OPENAI_API_KEY="your-api-key-here"
+```
+
+```bash
 curl -sL https://kagent.dev/install | bash && kagent install
 ```
 

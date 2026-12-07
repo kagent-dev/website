@@ -19,7 +19,14 @@ A skill can be published on its own, or bundled with other skills in a {{< gloss
 
 Use `spec.skills` to attach a standalone skill. Each entry gives the skill a name and an immutable source to fetch it from.
 
+Save the `sha256` digest of the skill's OCI artifact in an environment variable.
+
+```bash
+export SKILL_DIGEST=<digest>
+```
+
 ```yaml
+kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
 metadata:
@@ -32,7 +39,8 @@ spec:
   skills:
     - name: incident-triage
       source:
-        oci: registry.example.com/skills/incident-triage@sha256:<digest>
+        oci: registry.example.com/skills/incident-triage@sha256:$SKILL_DIGEST
+EOF
 ```
 
 | Field | Description |

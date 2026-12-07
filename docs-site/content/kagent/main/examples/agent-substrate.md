@@ -44,9 +44,9 @@ Checkpoints have no kagent CLI commands yet, so this example calls `CheckpointSe
    kagent     session-0198c3d7-4f2a-7b61-9c3e-5d8f7a2b4e10   kagent/my-first-agent-5f2b3c1a9e8d   ACTOR_STATE_SUSPENDED   <none>                 4         11m
    ```
 
-2. Send the agent another message. Nothing in the command acknowledges that the Actor was suspended, because resuming is automatic.
+2. Send the agent another message, and save the ID of the new task. Nothing in the command acknowledges that the Actor was suspended, because resuming is automatic. The checkpoint that you create later pins the latest turn, so `TASK_ID` must name this task rather than the first one.
    ```bash
-   kagent agent invoke --session $SESSION_ID --task "Summarize this conversation so far."
+   export TASK_ID=$(kagent agent invoke --session $SESSION_ID --task "Summarize this conversation so far." -o json | jq -r '.task.id')
    ```
 
 3. From a second terminal, list the Actors again while the turn is still running.

@@ -36,8 +36,7 @@ Besides the standard Go runtime and process metrics, the controller reports the 
 
 | Metric | Type | Measures |
 | ------ | ---- | -------- |
-| `kagent_grpc_server_requests_total` | Counter | Requests to the controller's gRPC API, by `method`, `code`, and `rpc_type`. The `method` label names the full gRPC method, such as `/kagent.api.v1.SessionService/CreateSession`. |
-| `kagent_grpc_server_request_duration_seconds` | Histogram | Latency of requests to the controller's gRPC API, with the same labels. |
+| `rpc_server_call_duration_seconds` | Histogram | Time that each request to the controller's gRPC API takes, by `rpc_method` and `rpc_response_status_code`. The `rpc_method` label names the full gRPC method, such as `kagent.api.v1.SessionService/CreateSession`. The `_count` series counts the requests. Agent Substrate components report the same metric. To keep the two apart in a query, filter by the scrape job. |
 | `controller_runtime_reconcile_total`, `controller_runtime_reconcile_errors_total`, `controller_runtime_reconcile_time_seconds` | Counter, counter, histogram | Reconciliations of kagent resources, by controller, and how long each one takes. A rising error count means that the controller cannot bring a resource to its desired state. |
 | `workqueue_depth`, `workqueue_queue_duration_seconds`, `workqueue_retries_total` | Gauge, histogram, counter | Work waiting for a reconciler, how long it waits, and how often it is retried. |
 | `leader_election_master_status` | Gauge | `1` on the controller replica that holds the leader lease. With several replicas, exactly one reports `1`. |
@@ -122,9 +121,9 @@ Run the following queries in Prometheus or Grafana.
   histogram_quantile(0.95, sum by (le, ate_snapshot_phase) (rate(ate_actor_restore_duration_seconds_bucket[5m])))
   ```
 
-- The rate of requests to the kagent gRPC API, by method.
+- The rate of requests to the kagent gRPC API, by method. The query uses the job name from the OTel stack. In the lightweight stack, the job is `kagent-controller`.
   ```text
-  sum by (method) (rate(kagent_grpc_server_requests_total[5m]))
+  sum by (rpc_method) (rate(rpc_server_call_duration_seconds_count{job="kagent-controller-metrics"}[5m]))
   ```
 
 - The rate of failed reconciliations in the kagent controller, by reconciler. The query uses the job name from the OTel stack. In the lightweight stack, the job is `kagent-controller`.

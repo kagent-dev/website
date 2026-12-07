@@ -362,7 +362,7 @@ A change to a ConfigMap does not change the AgentTemplate's `metadata.generation
 1. Delete the Sessions that you created in this guide.
    ```bash
    kagent agent session list -o json \
-     | jq -r '.sessions[] | select(.agent.name == "structured-answer" or .agent.name == "structured-answer-shared") | .id' \
+     | jq -r '.sessions[] | select(.agent.ref.name == "structured-answer" or .agent.ref.name == "structured-answer-shared") | .id' \
      | xargs -n1 kagent agent session delete
    ```
 

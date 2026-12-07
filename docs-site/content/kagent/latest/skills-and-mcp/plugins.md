@@ -25,7 +25,14 @@ The manifest's `$schema` must be exactly `https://agent-plugins.org/schemas/1.0.
 
 Use `spec.plugins` to attach a plugin and list the skills that the agent needs from it.
 
+Save the full commit ID of the plugin repository in an environment variable. kagent fetches the plugin at that commit.
+
+```bash
+export PLUGIN_COMMIT=<full-commit-id>
+```
+
 ```yaml
+kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
 metadata:
@@ -39,11 +46,12 @@ spec:
     - source:
         git:
           url: https://github.com/example/agent-plugins
-          commit: <full-commit-id>
+          commit: $PLUGIN_COMMIT
         path: bundles/observability
       skills:
         - log-search
         - runbook-lookup
+EOF
 ```
 
 | Field | Description |

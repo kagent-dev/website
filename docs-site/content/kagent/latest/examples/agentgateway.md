@@ -195,6 +195,7 @@ Two paths are worth checking in order. Calling the gateway directly isolates the
      harnessRef:
        name: my-first-harness
    EOF
+   kubectl wait agent/support-triage -n kagent --for=condition=Ready --timeout=600s
    export SESSION_ID=$(kagent agent session create --agent support-triage -o json | jq -r '.session.id')
    echo $SESSION_ID
    ```

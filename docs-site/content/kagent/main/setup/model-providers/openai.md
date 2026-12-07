@@ -17,9 +17,10 @@ The `OpenAI` provider calls the OpenAI API directly.
    export OPENAI_API_KEY=<your_api_key>
    ```
 
-2. Create a Kubernetes Secret that stores the API key. Create the Secret in the same namespace as the ModelConfig, such as `kagent`.
+2. Create a Kubernetes Secret that stores the API key. Create the Secret in the same namespace as the ModelConfig, such as `kagent`. If you set an API key when you installed kagent, the chart already created this Secret. The command updates the Secret in that case.
    ```bash
-   kubectl create secret generic kagent-openai -n kagent --from-literal OPENAI_API_KEY=$OPENAI_API_KEY
+   kubectl create secret generic kagent-openai -n kagent --from-literal OPENAI_API_KEY=$OPENAI_API_KEY \
+     --dry-run=client -o yaml | kubectl apply -f -
    ```
 
 3. Create a `ModelConfig` that references the Secret.
