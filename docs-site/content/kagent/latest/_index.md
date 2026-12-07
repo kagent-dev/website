@@ -13,8 +13,6 @@ disableCards: true
 sidebar:
   - group: Get started
     items:
-      - title: Overview
-        page: "."
       - title: Quickstart
         page: setup
       - title: Deploy an agent
