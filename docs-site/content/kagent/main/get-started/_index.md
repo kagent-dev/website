@@ -1,5 +1,5 @@
 ---
-title: Guides and Tutorials
+title: Guides
 description: Learn kagent by building, with use cases to follow from start to finish, short tutorials for single tasks, and examples that put several features together.
 weight: 6
 author: kagent.dev

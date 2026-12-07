@@ -38,9 +38,9 @@ sidebar:
           - title: Configure models
             page: setup/model-providers
             tree: true
-      - title: Guides and Tutorials
+      - title: Guides
         page: get-started
-        # Categories: each links to its section of the Guides and Tutorials
+        # Categories: each links to its section of the Guides
         # page (the `anchor`) and lists its guides and tutorials. Keep them
         # in step with the sections on get-started/_index.md. The examples
         # keep their URLs under examples/, whose own page is sidebarHidden.
@@ -171,7 +171,7 @@ Build a working agent in the kagent UI. Start with Build an agent, or pick a use
   {{< card title="Build a CVE agent" subtitle="Reports the newest exploited vulnerabilities from CISA." path="/get-started/cve-agent/" icon="/icons/tutorial-model.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give any agent tools from a server." path="/get-started/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Human in the loop" subtitle="Make an agent ask before it runs a tool." path="/get-started/human-in-the-loop/" icon="/icons/tutorial-approval.svg" >}}
-  {{< card title="Guides and Tutorials" subtitle="Every use case and single-task tutorial." path="/get-started/" icon="/icons/tutorial-plugin.svg" >}}
+  {{< card title="Guides" subtitle="Every use case and single-task tutorial." path="/get-started/" icon="/icons/tutorial-plugin.svg" >}}
 {{< /cards >}}
 
 ## What's new in 1.0

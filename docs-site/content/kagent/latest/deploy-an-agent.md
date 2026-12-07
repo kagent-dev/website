@@ -63,4 +63,4 @@ With kagent installed, deploy your first agent. Both paths create a working agen
   {{< card title="Your first MCP tool" subtitle="Bind a Model Context Protocol tool to an AgentTemplate in YAML." path="/get-started/your-first-mcp-tool/" icon="chip" >}}
 {{< /cards >}}
 
-For more use cases and tutorials, see [Guides and Tutorials]({{< link path="get-started" >}}).
+For more use cases and tutorials, see [Guides]({{< link path="get-started" >}}).

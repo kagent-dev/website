@@ -248,5 +248,5 @@ Delete what this tutorial created.
 {{< cards >}}
   {{< card link=`{{< link path="get-started/k8s-sre" >}}` title="Build a K8s SRE" subtitle="Build an agent that investigates your cluster and asks before it acts." >}}
   {{< card link=`{{< link path="get-started/cve-agent" >}}` title="Build a CVE agent" subtitle="Build an agent that reports the newest exploited vulnerabilities." >}}
-  {{< card link=`{{< link path="get-started" >}}` title="Guides and Tutorials" subtitle="See every use case and single-task tutorial." >}}
+  {{< card link=`{{< link path="get-started" >}}` title="Guides" subtitle="See every use case and single-task tutorial." >}}
 {{< /cards >}}
