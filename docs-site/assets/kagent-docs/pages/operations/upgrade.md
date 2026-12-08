@@ -156,7 +156,7 @@ Upgrade `atelet` first, then the Worker image of each WorkerPool, then the Agent
 
 ## Upgrade kagent {#upgrade-kagent}
 
-Upgrade the kagent control plane. The upgrade has no separate migration step.
+Upgrade the kagent control plane. The upgrade has no separate migration step. During the rollout, applications that call the controller gRPC API might get `Unavailable` errors for a few seconds. For how to retry these calls, see [About the Sandbox API]({{< link path="sandboxes/grpc#about-the-sandbox-api" >}}).
 
 1. Upgrade kagent. The saved values pin the Worker image to the previous Agent Substrate version, so the command sets the image again after the values file. A later `-f` file overrides an earlier one.
    ```bash
@@ -178,8 +178,6 @@ Upgrade the kagent control plane. The upgrade has no separate migration step.
    ```console
    deployment "kagent-controller" successfully rolled out
    ```
-
-   {{< reuse "kagent-docs/snippets/controller-retry-unavailable.md" >}}
 
 ## Verify the upgrade
 
