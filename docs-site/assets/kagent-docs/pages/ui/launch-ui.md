@@ -1,18 +1,5 @@
 The {{< reuse "kagent-docs/snippets/name-product.md" >}} UI is a read-and-write console for everything that the controller knows about, including the agents that you defined, the conversations that the agents hold, and the Agent Substrate capacity that those conversations run on. The kagent chart installs the UI alongside the controller, so a cluster that follows [Install kagent]({{< link path="setup/installation" >}}) already runs a UI instance.
 
-{{% version exclude-if="1.0.x" %}}
-## Disable the UI {#disable-the-ui}
-
-Set `ui.enabled` to `false` when an installation uses only the controller API, CLI, Model Context Protocol (MCP), and A2A endpoints. The chart omits the UI Deployment, Service, ServiceAccount, UI ConfigMaps, PodDisruptionBudget, HTTPRoute, and OpenShift Route. The `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled` values do not render UI resources while the UI is disabled.
-
-```yaml
-ui:
-  enabled: false
-```
-
-Do not enable `oauth2-proxy` when the UI is disabled. The chart fails to render because oauth2-proxy fronts the UI Service. The `kagent dashboard` command also requires the UI Service. Use the CLI and API guides instead.
-{{% /version %}}
-
 ## Before you begin
 
 1. [Install kagent]({{< link path="setup/installation" >}}) in your cluster.

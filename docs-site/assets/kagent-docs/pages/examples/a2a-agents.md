@@ -395,7 +395,7 @@ kagent does not generate its own signing key, so you are responsible for creatin
    The issuer that a receiver trusts must match the host that it fetches the JSON Web Key Set (JWKS) from. When you omit `config.push.issuer`, Helm derives it from `ui.externalUrl` and then from the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
    {{% /version %}}
    {{% version exclude-if="1.0.x" %}}
-   The issuer that a receiver trusts must match the host that it fetches the JWKS from. If you omit `config.push.issuer` and `ui.enabled` is `true` with `ui.externalUrl` set, Helm derives the issuer from `ui.externalUrl`. Otherwise, Helm uses the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
+   The issuer that a receiver trusts must match the host that it fetches the JWKS from. If you omit `config.push.issuer`, and the UI is enabled with `ui.externalUrl` set, Helm derives the issuer from `ui.externalUrl`. Otherwise, Helm uses `config.gateway.publicUrl`, which defaults to the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
 
    To rotate a key without interrupting signed deliveries, update the Secret, and set `config.push.signingKeyActivationDelay` to a value that covers the JWKS cache refresh of your receivers. The controller reloads the mounted key file every 15 seconds, publishes the replacement public key before it signs callbacks with the key, and adds a fixed 30-second buffer to the configured delay.
    {{% /version %}}
