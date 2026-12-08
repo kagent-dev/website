@@ -58,7 +58,7 @@ kubectl logs -n kagent deployment/kagent-controller
 {{% version exclude-if="1.0.x" %}}
 ### Service IP families {#service-ip-families}
 
-Use the Service IP-family Helm values when cluster networking requires IPv6 or dual-stack addresses for the kagent UI, controller API, or controller metrics Service. Each Service has its own settings. The metrics Service can move to IPv6 separately from the controller API Service. If you omit both fields, Kubernetes uses the cluster defaults.
+When cluster networking requires IPv6 or dual-stack addresses, set the IP-family Helm values for the UI Service, the controller API Service, and the controller metrics Service. Each Service has its own values, so the metrics Service can move to IPv6 separately from the controller API Service. The following example makes all three Services dual-stack.
 
 ```yaml
 ipv6:
@@ -78,14 +78,16 @@ controller:
       ipFamilies: [IPv4, IPv6]
 ```
 
+{{< reuse "kagent-docs/snippets/review-table.md" >}}
+
 | Setting | Description |
 | ------- | ----------- |
-| `ipv6.enabled` | Enables the UI's IPv6 nginx listener. Keep this field enabled when the UI Service uses IPv6. |
-| `ui.service.ipFamilyPolicy`, `controller.service.ipFamilyPolicy`, and `controller.metrics.service.ipFamilyPolicy` | Set the Kubernetes Service IP-family policy. Supported values are `SingleStack`, `PreferDualStack`, and `RequireDualStack`. If you omit this field, Kubernetes uses the cluster default. |
-| `ui.service.ipFamilies`, `controller.service.ipFamilies`, and `controller.metrics.service.ipFamilies` | Set the ordered Service IP families. Use `[IPv4]` or `[IPv6]` for a single-stack Service, or use `[IPv4, IPv6]` or `[IPv6, IPv4]` for a dual-stack Service. The first family becomes the primary family. If you omit this field, Kubernetes chooses the families. |
-| `controller.metrics.enabled` | Creates the metrics Service before the chart applies the `controller.metrics.service` settings. |
+| `ipv6.enabled` | Adds an IPv6 listener to the nginx server of the UI. When the UI Service includes IPv6, set this field to `true`. The default is `false`. |
+| `ui.service.ipFamilyPolicy`, `controller.service.ipFamilyPolicy`, and `controller.metrics.service.ipFamilyPolicy` | The Kubernetes Service IP-family policy. Accepted values are `SingleStack`, `PreferDualStack`, and `RequireDualStack`. If you omit this field, Kubernetes uses the cluster default. |
+| `ui.service.ipFamilies`, `controller.service.ipFamilies`, and `controller.metrics.service.ipFamilies` | The ordered Service IP families. For a single-stack Service, use `[IPv4]` or `[IPv6]`. For a dual-stack Service, use `[IPv4, IPv6]` or `[IPv6, IPv4]`. The first family is the primary family. If you omit this field, Kubernetes chooses the families. |
+| `controller.metrics.enabled` | The chart creates the metrics Service only when this field is `true` and the port in `config.metrics.bindAddress` is not `0`. Otherwise, the `controller.metrics.service` settings have no effect. The default is `false`. |
 
-These settings configure only Service addresses and discovery. They do not change process listeners, `config.metrics.bindAddress`, client address-family preference, or external dependencies. The cluster must support the requested families. For an existing Service, preserve the current primary family and ClusterIP when you add a secondary family. Kubernetes does not allow changing the primary family in place. Moving an IPv4-primary Service directly to IPv6-only requires a separate Service migration and coordinated consumer changes.
+These values change only the address families of the Services, and the cluster must support the requested families. The controller metrics listener still binds the address in `config.metrics.bindAddress`. Kubernetes does not allow a change to the primary family of an existing Service. To add a secondary family to an existing Service, keep the current primary family first in `ipFamilies`. To move an IPv4-primary Service to IPv6-only, you must re-create the Service.
 {{% /version %}}
 
 ### Agent Substrate actor ingress {#agent-substrate-actor-ingress}
