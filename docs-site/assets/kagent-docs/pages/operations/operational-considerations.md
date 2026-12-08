@@ -114,6 +114,10 @@ The only section of settings that the controller does not apply to itself is `co
 
 Each `config.runtimeDefaults` setting is the installation's default. A Harness can replace most of these settings for the agents that run on it by naming the equivalent variable in its `spec.env` field. Some names are reserved, such as the certificate trust variables that let a runtime reach the egress gateway. For the reserved names and the per-harness differences, see [Environment variables on an Actor]({{< link path="agents/agent-harness#environment-variables-on-an-actor" >}}).
 
+{{% version exclude-if="1.0.x" %}}
+To change how long a Session runtime stays awake after it wakes without receiving work, set `config.runtimeDefaults.idleTimeout`. The default is `300s`. A nonzero value must be at least `1s`, and `0s` turns off idle suspension after a wakeup. Existing Sessions keep the value of their pinned revision.
+{{% /version %}}
+
 ## Choose a database
 
 kagent stores {{< gloss "Session" >}}Sessions{{< /gloss >}} and compiled {{< gloss "Revision" >}}revisions{{< /gloss >}} in PostgreSQL. The kagent chart does not deploy a database of its own. kagent connects to the database with two logins, and reads the connection string for each login from a Kubernetes Secret.
@@ -257,6 +261,10 @@ Agent Substrate connects to the same database with its own owner and read/write 
    | `config.database.pool` | Connection pool sizing and failed-login retry behavior, through `maxConns`, `minConns`, `maxConnIdleTime`, `maxConnLifetime`, and `connectRetryTimeout`. The three durations take protobuf seconds notation, as in `90s` or `1800s`. If you omit `minConns` or set it to `0`, the pool keeps no minimum number of connections open. Each of `maxConns`, `maxConnIdleTime`, and `maxConnLifetime` that you omit keeps its pgx library default. </br></br>`config.database.pool.connectRetryTimeout` sets the retry window for a failed PostgreSQL login, such as while a serverless database resumes from a pause or a database restarts. The default is `90s`. Set the value to `0s` to make each call try one login. The controller rejects negative values and values greater than `600s`. </br> </br> The retry starts only when the login fails before PostgreSQL runs any SQL statement. The retry does not repeat database work. PostgreSQL logins rejected because of credentials, a missing database, or missing connect permission are not retried. A query that fails after login is not retried. </br></br> The retry window controls when a new login attempt can start. A running login attempt can finish after the retry window. As a result, a call can take up to the retry window plus one login attempt. To shorten a login attempt that waits on an unreachable host, set the PostgreSQL `connect_timeout` connection-string parameter to a number of seconds. Clients with shorter request timeouts, such as the web UI, might still fail the first request. Those clients must retry the request. </br></br>When the retry window ends and the login still fails, the controller API returns the gRPC `Unavailable` code with the message `database unavailable`, and the controller logs the cause. |{{% /version %}}
    | `config.database.skipMigrations` | Set to `true` to stop the controller from running migrations at startup. The controller then verifies through the read/write login that the database is already migrated, and fails if it is not. Apply the migrations from a pipeline before you install or upgrade. The controller then does not need the owner Secret or role. |
 
+   {{% version exclude-if="1.0.x" %}}
+   At startup, before migrations or migration verification, the controller waits up to two minutes for PostgreSQL to accept the login. Authentication, schema, and migration errors fail immediately.
+   {{% /version %}}
+
 5. Apply the values to the kagent Helm release. The `--reuse-values` flag keeps the values that an existing release was installed with, such as the provider key and the Agent Substrate settings that `kagent install` sets. On a first installation, the flag has no effect.
 
    ```bash
@@ -349,8 +357,9 @@ To sign callbacks, generate one unencrypted PKCS#8 Ed25519 key and store it in a
    | Setting | Description |
    | ------- | ----------- |
    | `controller.push.signing.secretName` | The Secret that holds `private-key.pem`. Leave it empty to send push notifications without JSON Web Token (JWT) authentication. Helm references a Secret that you create, and neither generates nor rotates signing keys. If you set this field, the chart mounts the key and sets `config.push.signingPrivateKeyFile` to `/etc/kagent/secrets/push-private-key.pem`. |{{% version exclude-if="1.0.x" %}}
-   | `controller.push.signing.previousSecretName` | Optional. The Secret that holds the previous `private-key.pem` during a signing-key handoff. If you set this field, the chart mounts the key and sets `config.push.previousSigningPrivateKeyFile` to `/etc/kagent/secrets/push-previous-private-key.pem`. The chart fails to render when this field is set without `controller.push.signing.secretName` or `config.push.signingPrivateKeyFile`. |{{% /version %}}
-   | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, the chart derives the issuer from `ui.externalUrl`, and then from the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% version exclude-if="1.0.x" %}}
+   | `controller.push.signing.previousSecretName` | Optional. The Secret that holds the previous `private-key.pem` during a signing-key handoff. If you set this field, the chart mounts the key and sets `config.push.previousSigningPrivateKeyFile` to `/etc/kagent/secrets/push-previous-private-key.pem`. The chart fails to render when this field is set without `controller.push.signing.secretName` or `config.push.signingPrivateKeyFile`. |{{% /version %}}{{% version include-if="1.0.x" %}}
+   | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, the chart derives the issuer from `ui.externalUrl`, and then from the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+   | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, the chart derives the issuer from `ui.externalUrl` when the UI is enabled and `ui.externalUrl` is set. Otherwise, the chart uses `config.gateway.publicUrl`, which defaults to the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `config.push.signingKeyActivationDelay` | How long the controller publishes a replacement public key before it signs callbacks with the replacement key. The default is `300s`, and the maximum is `86400s`. Add enough time for receivers to refresh their JWKS cache. The controller also adds a fixed 30-second buffer before signing with the replacement key. |{{% /version %}}
 
    ```bash
@@ -439,6 +448,25 @@ Each value applies per controller replica, so installation-wide delivery capacit
 | `config.push.maxConcurrency` | `10` | The maximum number of callbacks that one controller replica delivers at the same time. |
 | `config.push.sendTimeout` | `5s` | How long each callback attempt waits for the receiver before the attempt fails. Specify seconds, such as `5s`. A Go duration such as `5000ms` is not accepted. |
 | `config.push.recoveryInterval` | `60s` | How often each replica scans for callbacks that it missed and cleans up callback registrations that are no longer bound to a task. Specify seconds, such as `60s`. |
+
+{{% version exclude-if="1.0.x" %}}
+## Customize the controller startup probe {#customize-controller-startup-probe}
+
+The controller answers its startup probe only after the PostgreSQL connection check and the migrations finish. The default window depends on the chart that you install. For the default thresholds, see `controller.startupProbe` in the [Helm reference]({{< link path="reference/helm" >}}). When migrations need more time, set `controller.startupProbe`. An override replaces the default probe entirely, so include the `httpGet` handler.
+{{% /version %}}
+
+{{% version exclude-if="1.0.x" %}}
+## Disable the UI {#disable-the-ui}
+
+When an installation uses only the controller API, the CLI, and the Model Context Protocol (MCP) and A2A endpoints, set `ui.enabled` to `false`. The chart then omits every UI resource, including the PodDisruptionBudget, HTTPRoute, and OpenShift Route that `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled` would create.
+
+```yaml
+ui:
+  enabled: false
+```
+
+The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is disabled, because oauth2-proxy fronts the UI Service. The `kagent dashboard` command also requires the UI Service. Without the UI, use the [kagent CLI]({{< link path="reference/cli" >}}) or [call agents over A2A]({{< link path="examples/a2a-agents" >}}).
+{{% /version %}}
 
 ## Customize UI probes {#customize-ui-probes}
 

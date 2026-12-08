@@ -73,6 +73,8 @@ The controller also reports the following counters.
 | ------ | ---- | -------- |
 | `kagent_session_quiescence_claimed_total` | Counter | Session quiescence claims that the controller acquired before runtime I/O. Repeated quiescence of the same Session counts again, and a claim counts even when later processing fails. |
 | `kagent_push_delivery_claimed_total` | Counter | Push delivery attempts that the controller acquired before delivery I/O. Push retries count as separate attempts, and a claim counts even when later delivery fails. |
+| `kagent_session_quiescence_failed_total` | Counter | Session suspension attempts that failed after the controller claimed the work. A rising value can indicate a Session that cannot suspend, and that Session refuses sends until recovery succeeds. |
+| `kagent_session_resume_abandoned_total` | Counter | Interrupted Actor resumes that a controller replica abandoned, by the `kagent_session_resume_drop_reason` label: `queue_full` or `retry_budget_exhausted`. |
 
 The session quiescence and push delivery counters carry the `kagent_worker_trigger` label. The label value is `signal`, `recovery`, `startup`, `retry`, or `backlog`. Use `recovery` to count timer-driven discoveries of work. Follow-on claims use `backlog`, including worker handoffs and push delivery capacity refills. Empty scans and failed claim requests do not increase either counter. When the recovery timer finds work, the controller also writes the `recovery scan found work` log message with the `operation`, `recovery_interval_seconds`, and first `session_id` or `registration_id` fields.
 {{% /version %}}
