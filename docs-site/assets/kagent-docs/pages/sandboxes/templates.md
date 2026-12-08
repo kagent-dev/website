@@ -113,7 +113,7 @@ metadata:
   name: github-git
   namespace: kagent
 stringData:
-  authorization: "Basic <base64-user-token>"
+  authorization: "Basic <base64 of user:token>"
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: SandboxTemplate
@@ -145,10 +145,14 @@ EOF
 | `workspace` | No | The initial workspace for Sandboxes that use the template. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. |
 | `workspace.repositories` | No | The Git repository list to prepare before the Sandbox is ready. The list currently accepts at most one entry. |
 | `workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
-| `workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. Use a full commit SHA for reproducibility. Branches and tags resolve during preparation, and an existing prepared workspace does not update when the ref moves. |
-| `workspace.repositories[].credentialRef` | No | A same-namespace Secret key that contains the complete Git HTTPS `Authorization` header value, such as `Basic <base64-user-token>`. The Secret name and key are required when you set this field, and `optional: true` is rejected. Only the golden preparation step receives this credential. |
+| `workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
+| `workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
 
-Each Sandbox gets an independent writable copy of the prepared checkout. If a Sandbox is suspended and resumed, the saved files are restored without fetching the repository again.
+{{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
+
+Wait for the template to report `Ready` before callers create Sandboxes from it, as described in [Create a SandboxTemplate](#create-a-sandboxtemplate). A tools image without `git`, a wrong credential, or an unreachable repository fails the preparation, and the `Ready` condition then reports the reason `ActorTemplateRetrying` while kagent retries. When you correct the credential, the next retry succeeds without a change to the template.
+
+Each Sandbox gets an independent writable copy of the prepared checkout. When a Sandbox is suspended and resumed, kagent restores the saved files without fetching the repository again. A change to `workspace` applies only to Sandboxes that are created after the template is `Ready` again.
 
 {{% /version %}}
 
