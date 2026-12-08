@@ -59,7 +59,7 @@ When you attach a skill, the runtime appends the name and description of each at
 
 2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have a Harness and an AgentTemplate to attach a skill to.
 
-3. Install [Docker](https://docs.docker.com/get-started/get-docker/) to build the skill image.
+3. Install [Docker](https://docs.docker.com/get-docker/) to build the skill image.
 
 4. Choose a container registry that your cluster can reach over HTTPS, and set it as an environment variable. Replace the example value with your own repository.
    ```bash

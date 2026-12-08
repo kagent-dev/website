@@ -511,7 +511,7 @@ For more information, see [Azure AI Foundry]({{< link path="supported-providers/
 
 ### OpenAI Responses API
 
-You can now switch the harness to use the [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) instead of Chat Completions by setting `openAI.apiFormat: responses` on a `ModelConfig`. This is also compatible with gateways such as AgentGateway that expose the Responses API.
+You can now switch the harness to use the [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses) instead of Chat Completions by setting `openAI.apiFormat: responses` on a `ModelConfig`. This is also compatible with gateways such as AgentGateway that expose the Responses API.
 
 ```yaml
 spec:

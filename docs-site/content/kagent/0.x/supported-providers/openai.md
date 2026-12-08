@@ -67,7 +67,7 @@ For standard (non-reasoning) models and OpenAI-compatible endpoints, `openAI.max
 
 ## Responses API
 
-By default, kagent uses the [Chat Completions API](https://platform.openai.com/docs/api-reference/chat). To switch to the [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) instead, set `openAI.apiFormat: responses` on the `ModelConfig`. This is also compatible with gateways such as AgentGateway that expose the Responses API.
+By default, kagent uses the [Chat Completions API](https://developers.openai.com/api/reference/resources/chat). To switch to the [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses) instead, set `openAI.apiFormat: responses` on the `ModelConfig`. This is also compatible with gateways such as AgentGateway that expose the Responses API.
 
 ```yaml
 spec:

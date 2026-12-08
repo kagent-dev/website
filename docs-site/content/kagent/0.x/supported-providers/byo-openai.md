@@ -5,7 +5,7 @@ weight: 8
 author: kagent.dev
 ---
 
-You can bring your own model from an [OpenAI API-compatible](https://platform.openai.com/docs/api-reference/introduction) LLM provider. The example integrates with [Cohere AI](https://cohere.com/).
+You can bring your own model from an [OpenAI API-compatible](https://developers.openai.com/api/reference/overview) LLM provider. The example integrates with [Cohere AI](https://cohere.com/).
 
 1. Save your API key from the OpenAI-compatible provider as an environment variable. For example, navigate to the [Cohere AI dashboard](https://dashboard.cohere.com/api-keys).
 
