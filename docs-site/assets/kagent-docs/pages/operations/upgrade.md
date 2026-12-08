@@ -179,6 +179,8 @@ Upgrade the kagent control plane. The upgrade has no separate migration step.
    deployment "kagent-controller" successfully rolled out
    ```
 
+   {{< reuse "kagent-docs/snippets/controller-retry-unavailable.md" >}}
+
 ## Verify the upgrade
 
 Confirm that every release runs the new version and that the agents are ready.

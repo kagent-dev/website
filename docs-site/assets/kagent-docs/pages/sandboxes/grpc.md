@@ -16,6 +16,7 @@ The process and file services are the Agent Substrate guest protocol, unchanged.
 The lifecycle methods follow these rules.
 
 * **Retries**: Each call makes one attempt. After a temporary error, repeat the same call. `CreateSandbox` takes a required `request_id`, from 1 to 128 characters. A retry with the same `request_id` and the same input returns the same Sandbox. A retry with the same `request_id` and different input fails with `AlreadyExists`, and the message `request_id was used for different input`.
+* **Controller restarts**: {{< reuse "kagent-docs/snippets/controller-retry-unavailable.md" >}}
 * **Conflicts**: A call that conflicts with a lifecycle change that is still running fails with `Aborted`. Retry it after the other call returns.
 * **Reads**: `GetSandbox` and `ListSandboxes` only read state. They never advance pending work.
 * **Process starts**: `StartProcess` has no request ID. A start that times out might have started the process anyway, so check before you start it again.
