@@ -80,7 +80,7 @@ The only section of settings that the controller does not apply to itself is `co
 Each `config.runtimeDefaults` setting is the installation's default. A Harness can replace most of these settings for the agents that run on it by naming the equivalent variable in its `spec.env` field. Some names are reserved, such as the certificate trust variables that let a runtime reach the egress gateway. For the reserved names and the per-harness differences, see [Environment variables on an Actor]({{< link path="agents/agent-harness#environment-variables-on-an-actor" >}}).
 
 {{% version exclude-if="1.0.x" %}}
-To change how long a Session runtime stays awake after it wakes without receiving work, set `config.runtimeDefaults.idleTimeout`. The default is `300s`. A nonzero value must be at least `1s`, and `0s` turns off idle suspension after a wakeup. Existing Sessions keep the value of their pinned revision. For when the timeout applies, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#idle-wakeups-and-interrupted-resumes" >}}).
+To change how long a Session runtime stays awake after it wakes without receiving work, set `config.runtimeDefaults.idleTimeout`. The default is `300s`. A nonzero value must be at least `1s`, and `0s` turns off idle suspension after a wakeup. Existing Sessions keep the value of their pinned revision.
 {{% /version %}}
 
 ## Choose a database
@@ -324,7 +324,7 @@ To sign callbacks, generate one unencrypted PKCS#8 Ed25519 key and store it in a
    | `controller.push.signing.secretName` | The Secret that holds `private-key.pem`. Leave it empty to send push notifications without JSON Web Token (JWT) authentication. Helm references a Secret that you create, and neither generates nor rotates signing keys. If you set this field, the chart mounts the key and sets `config.push.signingPrivateKeyFile` to `/etc/kagent/secrets/push-private-key.pem`. |{{% version exclude-if="1.0.x" %}}
    | `controller.push.signing.previousSecretName` | Optional. The Secret that holds the previous `private-key.pem` during a signing-key handoff. If you set this field, the chart mounts the key and sets `config.push.previousSigningPrivateKeyFile` to `/etc/kagent/secrets/push-previous-private-key.pem`. The chart fails to render when this field is set without `controller.push.signing.secretName` or `config.push.signingPrivateKeyFile`. |{{% /version %}}{{% version include-if="1.0.x" %}}
    | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, the chart derives the issuer from `ui.externalUrl`, and then from the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-   | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, and the UI is enabled with `ui.externalUrl` set, the chart derives the issuer from `ui.externalUrl`. Otherwise, the chart uses `config.gateway.publicUrl`, which defaults to the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+   | `config.push.issuer` | The stable URL that webhook receivers trust as the JWT issuer. If you omit the key, the chart derives the issuer from `ui.externalUrl` when the UI is enabled and `ui.externalUrl` is set. Otherwise, the chart uses `config.gateway.publicUrl`, which defaults to the in-cluster A2A gateway URL. An empty string is rejected, because the controller requires an absolute `http://` or `https://` URL. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `config.push.signingKeyActivationDelay` | How long the controller publishes a replacement public key before it signs callbacks with the replacement key. The default is `300s`, and the maximum is `86400s`. Add enough time for receivers to refresh their JWKS cache. The controller also adds a fixed 30-second buffer before signing with the replacement key. |{{% /version %}}
 
    ```bash
@@ -417,20 +417,20 @@ Each value applies per controller replica, so installation-wide delivery capacit
 {{% version exclude-if="1.0.x" %}}
 ## Customize the controller startup probe {#customize-controller-startup-probe}
 
-The controller answers its startup probe only after the PostgreSQL connection check and the migrations finish. The default probe allows time for both, and the window differs by chart. For the default thresholds, see `controller.startupProbe` in the [Helm reference]({{< link path="reference/helm" >}}). When migrations need more time than the default allows, set `controller.startupProbe`. An override replaces the default probe entirely, so include the `httpGet` handler.
+The controller answers its startup probe only after the PostgreSQL connection check and the migrations finish. The default window depends on the chart that you install. For the default thresholds, see `controller.startupProbe` in the [Helm reference]({{< link path="reference/helm" >}}). When migrations need more time, set `controller.startupProbe`. An override replaces the default probe entirely, so include the `httpGet` handler.
 {{% /version %}}
 
 {{% version exclude-if="1.0.x" %}}
 ## Disable the UI {#disable-the-ui}
 
-When an installation uses only the controller API, the CLI, and the Model Context Protocol (MCP) and A2A endpoints, set `ui.enabled` to `false`. The chart then omits every UI resource, including the Deployment, Service, ServiceAccount, ConfigMaps, PodDisruptionBudget, HTTPRoute, and OpenShift Route, regardless of `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled`.
+When an installation uses only the controller API, the CLI, and the Model Context Protocol (MCP) and A2A endpoints, set `ui.enabled` to `false`. The chart then omits every UI resource, including the PodDisruptionBudget, HTTPRoute, and OpenShift Route that `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled` would create.
 
 ```yaml
 ui:
   enabled: false
 ```
 
-oauth2-proxy fronts the UI Service, so the chart fails to render when oauth2-proxy is enabled and the UI is disabled. The `kagent dashboard` command also requires the UI Service. Without the UI, use the [kagent CLI]({{< link path="reference/cli" >}}) or [call agents over A2A]({{< link path="examples/a2a-agents" >}}).
+The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is disabled, because oauth2-proxy fronts the UI Service. The `kagent dashboard` command also requires the UI Service. Without the UI, use the [kagent CLI]({{< link path="reference/cli" >}}) or [call agents over A2A]({{< link path="examples/a2a-agents" >}}).
 {{% /version %}}
 
 ## Customize UI probes {#customize-ui-probes}
