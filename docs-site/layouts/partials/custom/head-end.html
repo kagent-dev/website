@@ -8,6 +8,27 @@
 */ -}}
 {{ partial "themeExtras/head-end.html" . }}
 
+{{- /* Google Tag Manager (params.gtmContainerID) for the Hugo docs pages. The
+       Next.js marketing pages load a different container from src/app/layout.tsx.
+       Two gates keep non-production traffic out of GA:
+       - Build time: hugo.IsProduction excludes `hugo server`.
+       - Run time: the loader runs only when the page is served from
+         params.gtmHostname. Preview and production run the same `make build`,
+         so Cloudflare preview URLs get this script, and `make preview` builds
+         with a localhost baseURL. The host is a fixed param, not the baseURL host,
+         so neither one sends hits. */ -}}
+{{- with and hugo.IsProduction site.Params.gtmContainerID site.Params.gtmHostname }}
+<script>
+if (location.hostname === '{{ site.Params.gtmHostname }}') {
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','{{ site.Params.gtmContainerID }}');
+}
+</script>
+{{- end }}
+
 {{/* Consumer-local PostCSS pipeline (Tailwind utilities on top of the module CSS) */}}
 {{/* templates.Defer runs after every page has rendered, so Tailwind sees the
      complete hugo_stats.json. It replaces resources.PostProcess, which Hugo has
