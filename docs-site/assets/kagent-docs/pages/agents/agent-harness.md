@@ -260,6 +260,69 @@ spec:
 EOF
 ```
 
+{{% version exclude-if="1.0.x" %}}
+## Prepare a repository workspace {#prepare-a-repository-workspace}
+
+An Agent whose Harness is `kagent`, `codex`, or `claude` can start each new Session from a checkout of a Git repository. A `byo` Harness rejects workspace sources. Set `spec.workspace.repositories` on the Agent, not the AgentTemplate, so that Agents that share an AgentTemplate can use different repositories. Before the Agent reports `Ready`, kagent checks out the repository into `/data/workspace`, and Agent Substrate saves the checkout in the Agent's snapshot. Before you start, create the resources in [Claude harness](#claude-harness). The example reuses them.
+
+1. Create a Secret for the repository credential, and an Agent that selects the repository. For a public repository, omit the Secret and `credentialRef`.
+
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: github-git
+     namespace: kagent
+   stringData:
+     authorization: "Basic <base64 of user:token>"
+   ---
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: Agent
+   metadata:
+     name: workspace-agent
+     namespace: kagent
+   spec:
+     template:
+       ref:
+         name: claude-template
+     harnessRef:
+       name: claude-harness
+     workspace:
+       repositories:
+         - url: https://github.com/<org>/<repo>.git
+           ref: 0123456789abcdef0123456789abcdef01234567
+           credentialRef:
+             name: github-git
+             key: authorization
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#agent" >}}).
+
+   | Field | Required | Description |
+   | ----- | -------- | ----------- |
+   | `spec.workspace` | No | The initial workspace for the Agent. To start with an empty `/data/workspace` directory, omit this field or leave `repositories` empty. |
+   | `spec.workspace.repositories` | No | The Git repository list to prepare before the first turn. The list accepts at most one entry. |
+   | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
+   | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
+   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+
+   {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
+
+2. Before you create a Session that needs the repository, wait for the Agent to report `Ready`. If the preparation fails, the `Ready` reason is `ActorTemplateRetrying` while kagent retries, and new Sessions keep using the previous ready revision. Common causes are a wrong credential and an unreachable repository. A corrected credential takes effect at the next retry, with no change to the Agent.
+
+   ```bash
+   kubectl get agent workspace-agent -n kagent \
+     -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status} {.reason} {.message}{end}'
+   ```
+
+   The output starts with `True` when the preparation is complete.
+
+Each new Session gets an independent writable copy of the prepared checkout. When a Session is suspended, resumed, or forked from a checkpoint, kagent restores the saved files without fetching the repository again. A change to `spec.workspace` creates a new [revision](#configure-a-harness).
+
+{{% /version %}}
+
 ## Model provider support
 
 The harness that an agent runs on decides which ModelConfig it can use. The following table covers every value that the ModelConfig `provider` field accepts, including the three that no harness accepts with a credential Secret.

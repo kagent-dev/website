@@ -100,6 +100,71 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
    kagent     python  docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
    ```
 
+{{% version exclude-if="1.0.x" %}}
+## Start sandboxes from a repository {#start-sandboxes-from-a-repository}
+
+To start every Sandbox of a template from a Git repository, set `spec.workspace.repositories` on the template. kagent checks out the repository into `/data/workspace` before the template reports `Ready`, and Agent Substrate saves the checkout in the template's snapshot. When you configure a repository, the tools image must include `git`.
+
+1. Create a Secret for the repository credential, and a SandboxTemplate that selects the repository. For a public repository, omit the Secret and `credentialRef`.
+
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: github-git
+     namespace: kagent
+   stringData:
+     authorization: "Basic <base64 of user:token>"
+   ---
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: SandboxTemplate
+   metadata:
+     name: repo-python
+     namespace: kagent
+   spec:
+     workload:
+       image: ghcr.io/<org>/python-git@sha256:<digest>
+     workspace:
+       repositories:
+         - url: https://github.com/<org>/<repo>.git
+           ref: 0123456789abcdef0123456789abcdef01234567
+           credentialRef:
+             name: github-git
+             key: authorization
+     substrate:
+       workerPoolRef:
+         name: kagent-default
+       snapshotPolicy:
+         location: s3://ate-snapshots/kagent/
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#sandboxtemplate" >}}).
+
+   | Field | Required | Description |
+   | ----- | -------- | ----------- |
+   | `spec.workspace` | No | The initial workspace for Sandboxes that use the template. To start with an empty `/data/workspace` directory, omit this field or leave `repositories` empty. |
+   | `spec.workspace.repositories` | No | The Git repository list to prepare before the template reports `Ready`. The list accepts at most one entry. |
+   | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
+   | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
+   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+
+   {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
+
+2. Before callers create Sandboxes from the template, wait for the template to report `Ready`. If the preparation fails, the `Ready` reason is `ActorTemplateRetrying` while kagent retries. Common causes are a tools image without `git`, a wrong credential, and an unreachable repository. A corrected credential takes effect at the next retry, with no change to the template.
+
+   ```bash
+   kubectl get sandboxtemplate repo-python -n kagent \
+     -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status} {.reason} {.message}{end}'
+   ```
+
+   The output starts with `True` when the preparation is complete.
+
+Each Sandbox gets an independent writable copy of the prepared checkout. When a Sandbox is suspended and resumed, kagent restores the saved files without fetching the repository again. A change to `spec.workspace` applies only to Sandboxes that are created after the template reports `Ready` again.
+
+{{% /version %}}
+
 ## Grant network access
 
 A Sandbox cannot open any outbound connection until its template selects an EgressPolicy. Inside the Sandbox, a destination that no policy allows does not resolve, so a client reports a name-resolution error. For example, Python reports `Name or service not known`.
