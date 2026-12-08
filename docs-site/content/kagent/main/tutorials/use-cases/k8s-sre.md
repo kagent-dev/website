@@ -3,6 +3,10 @@ title: Build a K8s SRE
 description: Build a Kubernetes SRE agent that investigates the cluster on its own and asks for approval before it changes anything.
 weight: 20
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 # Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
 tutorial:
   agent: "k8s-sre"
@@ -28,19 +32,17 @@ kagent installs an MCP server, `kagent-tool-server`, with tools for Kubernetes. 
 
 {{% steps %}}
 
-## Build the SRE agent
+## Create the agent
 
-Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
-
-<div class="choice-tabs">
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Create the agent**
+Then create the agent.
 
 {{< reuse-image src="img/kagent-ui-k8s-sre.gif" alt="The kagent UI creating an agent named k8s-sre with read-only Kubernetes tools and a second set of tools that require approval" caption="Figure: Creating the k8s-sre agent with two sets of tools, sped up" >}}
 
@@ -62,43 +64,10 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
    Explain what you found, then propose the smallest fix.
    Never guess. When the tools cannot answer, say so.
    ```
-
-**Give it read-only tools**
-
-1. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/kagent-tool-server` from the **MCP server** list.
-
-2. From the tool list beside it, choose the tools that only read. Type part of a name to find a tool.
-
-   | Tool | What it does |
-   | --- | --- |
-   | `k8s_get_resources` | Lists resources, such as pods and deployments. |
-   | `k8s_describe_resource` | Describes one resource. |
-   | `k8s_get_events` | Reads events. |
-   | `k8s_get_pod_logs` | Reads the logs of a pod. |
-
-   Leave **Require approval** cleared for this set.
-
-**Give it tools that need approval**
-
-1. Click **Add an MCP server** again, and choose `kagent/kagent-tool-server` a second time.
-
-2. From the tool list, choose `k8s_scale` and `k8s_rollout`.
-
-3. Select **Require approval**. The agent now pauses before each of these tools runs, and waits for you to approve or reject the call.
-
-4. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
-
-**Ask it about the cluster**
-
-1. Click the agent name, `k8s-sre`, to open its chat page.
-
-2. Ask a question that the read-only tools can answer, such as `Are any pods in the kagent namespace unhealthy?`
-
-3. Ask for a change, such as `Scale the kagent-ui deployment to 2 replicas.` The agent asks for your approval before it calls `k8s_scale`.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
 <details class="doc-details" open>
 <summary>The k8s-sre agent, with both sets of tools</summary>
@@ -145,18 +114,67 @@ EOF
 ```
 
 </details>
-
-**Talk to the agent**
-
-{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
-
-**Approve a change**
-
-The CLI cannot approve a tool call. When you ask the agent for a change, such as `Scale the kagent-ui deployment to 2 replicas.`, the turn pauses before `k8s_scale` runs. `kagent agent invoke` prints the agent's text and `Input required to continue this Session.`, and then exits. To see the agent ask first, and to approve or reject the call, ask for the change on the agent's chat page in the kagent UI, as in the last step of the kagent UI tab.
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Give it read-only tools
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/kagent-tool-server` from the **MCP server** list.
+
+2. From the tool list beside it, choose the tools that only read. Type part of a name to find a tool.
+
+   | Tool | What it does |
+   | --- | --- |
+   | `k8s_get_resources` | Lists resources, such as pods and deployments. |
+   | `k8s_describe_resource` | Describes one resource. |
+   | `k8s_get_events` | Reads events. |
+   | `k8s_get_pod_logs` | Reads the logs of a pod. |
+
+   Leave **Require approval** cleared for this set.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+The manifest from [Create the agent](#create-the-agent) already includes this set. It is the first `mcp` entry under `tools`, which lists the four read-only tools and has no `requireApproval` field.
+{{% /tab %}}
+{{< /tabs >}}
+
+## Give it tools that need approval
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. Click **Add an MCP server** again, and choose `kagent/kagent-tool-server` a second time.
+
+2. From the tool list, choose `k8s_scale` and `k8s_rollout`.
+
+3. Select **Require approval**. The agent now pauses before each of these tools runs, and waits for you to approve or reject the call.
+
+4. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+The manifest from [Create the agent](#create-the-agent) already includes this set. It is the second `mcp` entry under `tools`, with `requireApproval: true` and the tools `k8s_scale` and `k8s_rollout`.
+{{% /tab %}}
+{{< /tabs >}}
+
+## Ask it about the cluster
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. Click the agent name, `k8s-sre`, to open its chat page.
+
+2. Ask a question that the read-only tools can answer, such as `Are any pods in the kagent namespace unhealthy?`
+
+3. Ask for a change, such as `Scale the kagent-ui deployment to 2 replicas.` The agent asks for your approval before it calls `k8s_scale`.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
+
+The CLI cannot approve a tool call. When you ask the agent for a change, such as `Scale the kagent-ui deployment to 2 replicas.`, the turn pauses before `k8s_scale` runs. `kagent agent invoke` prints the agent's text and `Input required to continue this Session.`, and then exits. To see the agent ask first, and to approve or reject the call, ask for the change on the agent's chat page in the kagent UI, as in the kagent UI tab of this step.
+{{% /tab %}}
+{{< /tabs >}}
 
 ## Verify the agent
 

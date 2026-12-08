@@ -3,6 +3,10 @@ title: Add a model
 description: Add a model from a second provider, and run an agent on it beside your default model.
 weight: 20
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 aliases:
   - /kagent/main/get-started/add-a-model/
 ---
@@ -28,17 +32,15 @@ This tutorial stands on its own. You do not need any of the use cases to follow 
 
 ## Add the model
 
-Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
-
-<div class="choice-tabs">
+Follow each step in the kagent UI, or apply the same resources as YAML from the command line. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Add the model**
+Then add the model.
 
 {{< reuse-image src="img/kagent-ui-add-model.gif" alt="The kagent UI adding an Anthropic model configuration and listing it on the Models page" caption="Figure: Adding an Anthropic model configuration, sped up" >}}
 
@@ -53,32 +55,10 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 5. Under **Authentication**, leave **API key** selected, and enter your API key. kagent stores the key in a Kubernetes Secret that the controller creates.
 
 6. Click **Create model**. The **Models** page lists the new configuration with its provider, its model, and the Secret that holds the key.
-
-**Run an agent on the new model**
-
-Create an agent that uses the new configuration, so that you can try the model without changing the agents that you already have.
-
-1. In the sidebar, click **Agents**, and then click **New Agent**.
-
-2. In the **Name** field, enter `second-opinion`.
-
-3. In the **Template** section, select **Inline**, and fill in the template.
-
-   | Field | Value |
-   | --- | --- |
-   | **Model configuration** | The configuration that you created, such as `kagent/claude-sonnet-5-5`. |
-   | **Description** | `Answers on a second model` |
-   | **System prompt** | `You are a concise, helpful assistant.` |
-
-4. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
-
-To compare the two models, send the same message to this agent and to an agent that uses `default-model-config`.
-
-To move an existing agent to the new model instead, open the agent's edit form, choose the configuration from the **Model configuration** list, and click **Save agent**.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. In the UI, kagent creates the Secret for you. From the command line, you create it yourself.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. In the UI, kagent creates the Secret for you. From the command line, you create it yourself.
 
 <details class="doc-details" open>
 <summary>The Secret with the API key, and the model configuration</summary>
@@ -111,7 +91,35 @@ EOF
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Run an agent on the new model
+
+Create an agent that uses the new configuration, so that you can try the model without changing the agents that you already have.
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. In the sidebar, click **Agents**, and then click **New Agent**.
+
+2. In the **Name** field, enter `second-opinion`.
+
+3. In the **Template** section, select **Inline**, and fill in the template.
+
+   | Field | Value |
+   | --- | --- |
+   | **Model configuration** | The configuration that you created, such as `kagent/claude-sonnet-5-5`. |
+   | **Description** | `Answers on a second model` |
+   | **System prompt** | `You are a concise, helpful assistant.` |
+
+4. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
+
+To compare the two models, send the same message to this agent and to an agent that uses `default-model-config`.
+
+To move an existing agent to the new model instead, open the agent's edit form, choose the configuration from the **Model configuration** list, and click **Save agent**.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+From the command line, an agent picks its model in the `modelConfig` field of its AgentTemplate. Set the field to the name of the configuration that you created, such as `claude-sonnet-5-5`. For an AgentTemplate and an Agent to start from, see [Deploy an agent]({{< link path="deploy-an-agent" >}}).
+{{% /tab %}}
+{{< /tabs >}}
 
 ## Verify the model
 

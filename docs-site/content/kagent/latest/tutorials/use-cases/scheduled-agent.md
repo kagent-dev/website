@@ -3,6 +3,10 @@ title: Build a scheduled agent
 description: Build an agent that writes a cluster health report every day, without being asked.
 weight: 40
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 # Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
 tutorial:
   agent: "cluster-reporter"
@@ -33,19 +37,17 @@ The agent gets only tools that read, because nobody watches it while it runs. A 
 
 {{% steps %}}
 
-## Build the reporting agent
+## Create the agent
 
-Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
-
-<div class="choice-tabs">
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Create the agent**
+Then create the agent.
 
 {{< reuse-image src="img/kagent-ui-scheduled-agent.gif" alt="The kagent UI creating an agent named cluster-reporter and a daily schedule that runs it" caption="Figure: Creating the cluster-reporter agent and its daily schedule, sped up" >}}
 
@@ -70,28 +72,10 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
 5. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/kagent-tool-server`. From the tool list beside it, choose `k8s_get_resources` and `k8s_get_events`. An agent that runs unattended gets only tools that read.
 
 6. Click **Create agent**, and then click **Refresh** until the agent is **Ready**.
-
-**Schedule it**
-
-1. In the sidebar, click **Schedules**, and then click **New Schedule**.
-
-2. From the **Agent** list, choose `kagent/cluster-reporter`.
-
-3. In the **Name** field, enter `nightly-health-report`.
-
-4. Leave **Repeat** set to **Daily**, and set **At time** and **Time zone** to when you want the report.
-
-5. In the **Prompt** field, enter `Write the health report for all namespaces.`
-
-6. Leave **Enable Schedule** on, and click **Create schedule**.
-
-**Read the reports**
-
-The page of the schedule shows the next execution and an **Execution history** table. To get the first report without waiting, click **Run**. Each row of the table links to the conversation of that run, which holds the report.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
 <details class="doc-details" open>
 <summary>The cluster-reporter agent</summary>
@@ -128,17 +112,45 @@ EOF
 
 </details>
 
-**Talk to the agent**
+Then talk to the agent with the kagent CLI.
 
 {{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
+{{% /tab %}}
+{{< /tabs >}}
 
-**Schedule it**
+## Schedule it
 
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. In the sidebar, click **Schedules**, and then click **New Schedule**.
+
+2. From the **Agent** list, choose `kagent/cluster-reporter`.
+
+3. In the **Name** field, enter `nightly-health-report`.
+
+4. Leave **Repeat** set to **Daily**, and set **At time** and **Time zone** to when you want the report.
+
+5. In the **Prompt** field, enter `Write the health report for all namespaces.`
+
+6. Leave **Enable Schedule** on, and click **Create schedule**.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
 {{< reuse "kagent-docs/snippets/grpcurl-schedule.md" >}}
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Read the reports
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+The page of the schedule shows the next execution and an **Execution history** table. To get the first report without waiting, click **Run**. Each row of the table links to the conversation of that run, which holds the report.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+Each run starts a new Session with the agent, which holds the report. To read the reports, open the schedule on the **Schedules** page of the kagent UI. Each row of its **Execution history** table links to the conversation of that run.
+{{% /tab %}}
+{{< /tabs >}}
 
 ## Verify the agent
 

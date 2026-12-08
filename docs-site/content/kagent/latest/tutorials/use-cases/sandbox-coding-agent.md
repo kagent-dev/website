@@ -3,6 +3,10 @@ title: Build a sandbox coding agent
 description: Build an agent that writes Python code, runs it in an isolated Sandbox, and reports the result.
 weight: 30
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 # Values for the shared tutorial snippets (talk-to-agent.md, grpcurl-schedule.md).
 tutorial:
   agent: "code-runner"
@@ -88,19 +92,17 @@ A SandboxTemplate names the image that every Sandbox starts from. The image hold
 
    If the output reports `False PreparationFailed`, the guest image from [Set the sandbox guest image](#set-the-sandbox-guest-image) is not set.
 
-## Build the coding agent
+## Create the agent
 
-Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI.
-
-<div class="choice-tabs">
+Build the agent step by step in the kagent UI, or apply the same resources as YAML and talk to the agent with the kagent CLI. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Create the agent**
+Then create the agent.
 
 {{< reuse-image src="img/kagent-ui-code-runner.gif" alt="The kagent UI creating an agent named code-runner and choosing the sandbox tools of the kagent-api server" caption="Figure: Creating the code-runner agent with the sandbox tools, sped up" >}}
 
@@ -137,18 +139,10 @@ Build the agent step by step in the kagent UI, or apply the same resources as YA
 6. From the tool list beside it, choose these tools: `list_sandbox_templates`, `create_sandbox`, `get_sandbox`, `write_sandbox_file`, `start_sandbox_process`, `get_sandbox_process`, `read_sandbox_outputs`, `read_sandbox_file`, and `delete_sandbox`.
 
 7. Click **Create agent**, and then click **Refresh** until the agent is **Ready**. This agent can take a couple of minutes to prepare.
-
-**Run code through the agent**
-
-1. Click the agent name, `code-runner`, to open its chat page.
-
-2. Send a request, such as `Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON.`
-
-The conversation shows each tool call that the agent makes: creating the Sandbox, writing the file, starting the process, reading the output, and deleting the Sandbox.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. The sandbox template is already YAML, in [Set up a sandbox template](#set-up-a-sandbox-template).
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. The sandbox template is already YAML, in [Set up a sandbox template](#set-up-a-sandbox-template).
 
 <details class="doc-details" open>
 <summary>The code-runner agent, with the sandbox tools</summary>
@@ -199,14 +193,24 @@ EOF
 ```
 
 </details>
-
-**Talk to the agent**
-
-{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Run code through the agent
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. Click the agent name, `code-runner`, to open its chat page.
+
+2. Send a request, such as `Compute the sum of the numbers [2, 3, 5] in Python and print it as JSON.`
+
+The conversation shows each tool call that the agent makes: creating the Sandbox, writing the file, starting the process, reading the output, and deleting the Sandbox.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+{{< reuse "kagent-docs/snippets/talk-to-agent.md" >}}
+{{% /tab %}}
+{{< /tabs >}}
 
 ## Verify the agent
 

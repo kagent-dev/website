@@ -3,6 +3,10 @@ title: Add an MCP server
 description: Register a Model Context Protocol server and give its tools to your agent.
 weight: 10
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 aliases:
   - /kagent/main/get-started/add-an-mcp-server/
 ---
@@ -26,19 +30,17 @@ To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="tutor
 
 {{% steps %}}
 
-## Register the server and use it
+## Register the MCP server
 
-Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
-
-<div class="choice-tabs">
+Follow each step in the kagent UI, or apply the same resources as YAML from the command line. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Register the MCP server**
+Then register the MCP server.
 
 {{< reuse-image src="img/kagent-ui-add-mcp-server.gif" alt="The kagent UI registering an MCP server named weather, expanding it to show the get_weather tool, then adding the server to the personal-assistant agent" caption="Figure: Registering the weather server and adding it to the agent, sped up" >}}
 
@@ -58,24 +60,10 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
 3. Click **Create server**. kagent connects to the server and reads its list of tools.
 
 4. On the **MCP servers** page, click **Refresh** until the `weather` server shows `1` in the **Tools** column. Expand the row to see the tool, `get_weather`, which returns the current weather for a pair of GPS coordinates.
-
-**Give the tool to your agent**
-
-An agent does not need an egress policy to reach a model or a registered MCP server.
-
-1. In the sidebar, click **Agents**. In the row of the `personal-assistant` agent, click the edit icon.
-
-2. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/weather` from the **MCP server** list.
-
-   Leave the tool list on **All tools** to expose every tool from the server. To expose only some tools, choose them from that list. To make the agent pause for your approval before it runs a tool, select **Require approval**.
-
-3. Click **Save agent**. The agent shows the **Updating** status while kagent prepares a new revision, and then returns to **Ready**.
-
-4. Click the agent name to open its chat page, and ask about the weather, such as `What is the weather in Toronto right now?`.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository.
 
 <details class="doc-details" open>
 <summary>The weather MCP server</summary>
@@ -98,7 +86,27 @@ EOF
 ```
 
 </details>
+{{% /tab %}}
+{{< /tabs >}}
 
+## Give the tool to your agent
+
+An agent does not need an egress policy to reach a model or a registered MCP server.
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. In the sidebar, click **Agents**. In the row of the `personal-assistant` agent, click the edit icon.
+
+2. Under **Tools from MCP servers**, click **Add an MCP server**, and choose `kagent/weather` from the **MCP server** list.
+
+   Leave the tool list on **All tools** to expose every tool from the server. To expose only some tools, choose them from that list. To make the agent pause for your approval before it runs a tool, select **Require approval**.
+
+3. Click **Save agent**. The agent shows the **Updating** status while kagent prepares a new revision, and then returns to **Ready**.
+
+4. Click the agent name to open its chat page, and ask about the weather, such as `What is the weather in Toronto right now?`.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
 <details class="doc-details" open>
 <summary>The personal-assistant agent, with the weather tools</summary>
 
@@ -130,8 +138,6 @@ EOF
 </details>
 {{% /tab %}}
 {{< /tabs >}}
-
-</div>
 
 ## Verify the tool
 

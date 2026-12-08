@@ -3,6 +3,10 @@ title: Human in the loop
 description: Make an agent stop and ask for your approval before it runs a tool, in the kagent UI.
 weight: 50
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 aliases:
   - /kagent/main/get-started/human-in-the-loop/
 ---
@@ -25,17 +29,15 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 
 ## Require approval for a tool
 
-Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
-
-<div class="choice-tabs">
+Follow each step in the kagent UI, or apply the same resources as YAML from the command line. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Require approval for a tool**
+Then turn on approval for the weather tools.
 
 {{< reuse-image src="img/kagent-ui-require-approval.gif" alt="The kagent UI editing the personal-assistant agent and selecting Require approval on its weather tools" caption="Figure: Turning on approval for the agent's weather tools, sped up" >}}
 
@@ -46,26 +48,10 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
    Approval belongs to the row, not to one tool. It covers every tool that the row lists, or every tool on the server when the list is left on **All tools**.
 
 3. Click **Save agent**, and wait until the agent returns to **Ready**.
-
-**Approve a tool call**
-
-1. Click the agent name to open its chat page, and start a **New chat**.
-
-2. Ask something that needs the tool, such as `What is the weather in Toronto right now?`
-
-3. The agent stops, and the chat shows that the agent is asking permission to run a tool, with the name of the tool. Click **Approve** to let the call run. The agent then finishes its answer.
-
-   To refuse instead, click **Reject**. You can type a reason, and then click **Send rejection**. The agent receives the reason and carries on without the tool.
-
-**Mix free tools and approved tools**
-
-One server can supply both kinds. Add the server twice: once with the tools that the agent can use freely, and once with the tools that need approval, with **Require approval** selected on the second row. [Build a K8s SRE]({{< link path="tutorials/use-cases/k8s-sre" >}}) does this with the Kubernetes tools.
-
-Agents on the `codex` and `claude` harnesses accept each server only once, so approval there covers the whole server.
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. Approval is the `requireApproval` field of a tool binding.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. Approval is the `requireApproval` field of a tool binding.
 
 <details class="doc-details" open>
 <summary>The personal-assistant agent, with approval on its weather tools</summary>
@@ -100,7 +86,39 @@ EOF
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Approve a tool call
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+1. Click the agent name to open its chat page, and start a **New chat**.
+
+2. Ask something that needs the tool, such as `What is the weather in Toronto right now?`
+
+3. The agent stops, and the chat shows that the agent is asking permission to run a tool, with the name of the tool. Click **Approve** to let the call run. The agent then finishes its answer.
+
+   To refuse instead, click **Reject**. You can type a reason, and then click **Send rejection**. The agent receives the reason and carries on without the tool.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+You approve or reject a call in the chat of the kagent UI. Follow the steps in the kagent UI tab. To answer a pause from a client of your own instead, see [Implement a client that supports human approval]({{< link path="features/agents/human-in-the-loop#implement-a-client-that-supports-human-approval" >}}).
+{{% /tab %}}
+{{< /tabs >}}
+
+## Mix free tools and approved tools
+
+One server can supply both kinds.
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+Add the server twice: once with the tools that the agent can use freely, and once with the tools that need approval, with **Require approval** selected on the second row. [Build a K8s SRE]({{< link path="tutorials/use-cases/k8s-sre" >}}) does this with the Kubernetes tools.
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+List the server twice in `tools`: once with the tools that the agent can use freely, and once with the tools that need approval, with `requireApproval: true` on the second binding. [Build a K8s SRE]({{< link path="tutorials/use-cases/k8s-sre" >}}) does this with the Kubernetes tools.
+{{% /tab %}}
+{{< /tabs >}}
+
+Agents on the `codex` and `claude` harnesses accept each server only once, so approval there covers the whole server.
 
 ## Verify that the agent asks first
 

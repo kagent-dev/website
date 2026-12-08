@@ -3,6 +3,10 @@ title: Create a prompt library
 description: Create a library of reusable prompt fragments in the kagent UI.
 weight: 30
 author: kagent.dev
+# Each step has a kagent UI tab and a YAML tab. Picking a tab in one step
+# picks it in every step.
+tabs:
+  sync: true
 aliases:
   - /kagent/main/get-started/prompt-library/
 ---
@@ -21,19 +25,17 @@ A prompt library is a named set of prompt fragments, such as a tone of voice or 
 
 {{% steps %}}
 
-## Create and use a prompt library
+## Create the library
 
-Follow the steps in the kagent UI, or apply the same resources as YAML from the command line.
-
-<div class="choice-tabs">
+Follow each step in the kagent UI, or apply the same resources as YAML from the command line. The tab that you pick applies to every step on the page.
 
 {{< tabs >}}
 {{% tab name="kagent UI" %}}
-**Open the kagent UI**
+Open the kagent UI.
 
 {{< reuse "kagent-docs/snippets/open-ui.md" >}}
 
-**Create the library**
+Then create the library.
 
 {{< reuse-image src="img/kagent-ui-prompt-library.gif" alt="The kagent UI creating a prompt library named assistant-prompts with two fragments" caption="Figure: Creating a prompt library with two fragments, sped up" >}}
 
@@ -56,17 +58,10 @@ Follow the steps in the kagent UI, or apply the same resources as YAML from the 
    Beside each fragment, the form shows the tag that pulls the fragment into a prompt, such as `{{ include "assistant-prompts/tone" }}`.
 
 5. Click **Create library**. The **Prompts** page lists the library with its keys.
-
-**Use a fragment in an agent**
-
-kagent stores a library as a ConfigMap of the same name, in the namespace that you chose. An agent can use it in two ways.
-
-* **As the whole system prompt:** In the template form, set **System prompt** to **Read from a ConfigMap**, so that the prompt comes from one key of the library.
-* **As part of a prompt:** List the library as a data source of the template, and place the `include` tag where the fragment belongs. For the YAML, see [Template the prompt]({{< link path="features/agents/system-prompts#template-the-prompt" >}}).
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-Every step in the kagent UI tab creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. A prompt library is a ConfigMap with the `kagent.dev/prompt-library` label, and each fragment is one key.
+Every step in the kagent UI creates Kubernetes resources. Apply the same resources from the command line instead, for example to keep them in a Git repository. A prompt library is a ConfigMap with the `kagent.dev/prompt-library` label, and each fragment is one key.
 
 <details class="doc-details" open>
 <summary>The assistant-prompts library</summary>
@@ -90,7 +85,21 @@ EOF
 {{% /tab %}}
 {{< /tabs >}}
 
-</div>
+## Use a fragment in an agent
+
+kagent stores a library as a ConfigMap of the same name, in the namespace that you chose. An agent can use it in two ways.
+
+{{< tabs >}}
+{{% tab name="kagent UI" %}}
+* **As the whole system prompt:** In the template form, set **System prompt** to **Read from a ConfigMap**, so that the prompt comes from one key of the library.
+* **As part of a prompt:** List the library as a data source of the template, and place the `include` tag where the fragment belongs. For the YAML, see [Template the prompt]({{< link path="features/agents/system-prompts#template-the-prompt" >}}).
+{{% /tab %}}
+
+{{% tab name="YAML" %}}
+* **As the whole system prompt:** Set `systemPromptFrom` in the template to the library and one of its keys. For the YAML, see [Store the prompt in a ConfigMap]({{< link path="features/agents/system-prompts#store-the-prompt-in-a-configmap" >}}).
+* **As part of a prompt:** List the library in `dataSources`, and place the `include` tag where the fragment belongs. For the YAML, see [Template the prompt]({{< link path="features/agents/system-prompts#template-the-prompt" >}}).
+{{% /tab %}}
+{{< /tabs >}}
 
 ## Verify the library
 
