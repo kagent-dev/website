@@ -44,7 +44,7 @@ An agent pauses either to get permission before it acts or to ask a question. A 
 | `url_elicitation_request` | A Model Context Protocol (MCP) server asks the person to open a URL outside the conversation. | `url_elicitation_response` |{{% /version %}}
 
 {{% version exclude-if="1.0.x" %}}
-URL elicitation is available on the `kagent` harness for remote MCP servers. The `codex` and `claude` harnesses do not raise this pause. When a URL elicitation shares a pause with other tool calls, the task moves to `INPUT_REQUIRED`, and the client receives a `tool_approval_request` instead of a `url_elicitation_request`. The paused tool in that request includes a `url_elicitation` object. Approval of that tool means that the person completed the interaction at the URL.
+URL elicitation is available on the `kagent` harness for remote MCP servers. The `codex` and `claude` harnesses do not raise this pause. When a URL elicitation shares a pause with other tool calls, the task moves to `INPUT_REQUIRED`, and the client receives a `tool_approval_request` instead of a `url_elicitation_request`. The paused tool in that request includes a `url_elicitation` object. When the client approves that tool, kagent treats the interaction at the URL as complete.
 
 A client that does not request the HITL extension never receives a URL elicitation. The MCP tool call fails before the agent pauses, and the agent receives the error `MCP server "<server>" needs the person to open a link, and this conversation's client cannot show one`.
 {{% /version %}}
@@ -119,14 +119,11 @@ spec:
 
 | Field | Description |
 | ----- | ----------- |
-| `mcp.tools` | The names of the tools to bind. To bind every tool that the server offers, omit the list or leave it empty. |
-| `mcp.requireApproval` | Pauses before each invocation of a tool that this binding exposes. The pause covers the tools in `mcp.tools`, or every tool on the server when `mcp.tools` is omitted or empty. To run the bound tools without approval, omit the field. |
+| `mcp.tools` | The names of the tools to bind. To bind every tool that the server offers, omit the list or leave it empty. |{{% version include-if="1.0.x" %}}
+| `mcp.requireApproval` | Pauses before each invocation of a tool that this binding exposes. The pause covers the tools in `mcp.tools`, or every tool on the server when `mcp.tools` is omitted or empty. To run the bound tools without approval, omit the field. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `mcp.requireApproval` | Pauses before each invocation of a tool that this binding exposes. The pause covers the tools in `mcp.tools`, or every tool on the server when `mcp.tools` is omitted or empty. To run the bound tools without approval, omit the field. A tool call that resumes from an approval cannot pause again, so a URL elicitation from the server fails with `tool "<name>" already resumed after approval and cannot pause for the URL requested by <server>`. For an MCP server that asks for URL elicitations, omit this field. |{{% /version %}}
 
 Approval belongs to the binding rather than to the tool name, so one server can supply tools that require approval alongside tools that do not. Bind the tools that require approval in a binding that sets `requireApproval`, and bind the tools that do not in a second binding that omits it. The `codex` and `claude` harnesses reject a second binding to the same server. An agent on those harnesses applies one approval setting to every tool that the server offers.
-
-{{% version exclude-if="1.0.x" %}}
-Do not set `mcp.requireApproval` on a binding to an MCP server that asks for URL elicitations. The approval is the first pause of the tool call, and a tool call that resumes from an approval cannot pause again. The URL elicitation then fails with `tool "<name>" already resumed after approval and cannot pause for the URL requested by <server>`.
-{{% /version %}}
 
 > [!NOTE]
 > kagent 0.x named the tools that needed approval in a `requireApproval` list on the Agent resource, which matched tool names across every server.
@@ -229,7 +226,7 @@ A `url_elicitation_request` asks the person to open a link that an MCP server re
 }
 ```
 
-The URL must use HTTPS, or HTTP on a loopback host. The URL must not contain user information. If a URL does not meet these rules, the client does not receive it. To resume the task, send a `url_elicitation_response` with the same `id` and one of these actions.
+The client receives a URL only when the URL uses HTTPS, or HTTP on a loopback host, and does not contain user information. To resume the task, send a `url_elicitation_response` with the same `id` and one of the following actions.
 
 | Action | Meaning |
 | ------ | ------- |
@@ -247,7 +244,7 @@ The URL must use HTTPS, or HTTP on a loopback host. The URL must not contain use
 
 If the client sends ordinary text without a `url_elicitation_response`, kagent declines the URL elicitation and passes the text to the agent as the reason.
 
-When an MCP server asks for more than one URL during one tool call, the client receives the first URL that passes validation. The other URL requests stay unanswered. After the client accepts the first URL, the server can ask again for the remaining URLs.
+When an MCP server asks for more than one URL during one tool call, the client receives only the first valid URL. After the client accepts that URL, the server can ask again for the others.
 {{% /version %}}
 
 ## Resume a paused task
@@ -256,11 +253,11 @@ A paused task waits for the client to send a message that contains the response 
 
 The response message must list the extension URI in its `extensions` array as well as in its `metadata`. The `kagent` harness ignores a `metadata` payload that the array does not declare, and delivers the message as ordinary text. The task resumes and the agent replies, so the mistake is silent. The `codex` and `claude` harnesses reject the message with `tool approval response must declare https://kagent.dev/extensions/hitl/v1`.
 
-The following message answers the `ask_user_request` in [Answer a question](#answer-a-question). The `taskId` and `contextId` values come from the paused task, and the `id` in the payload comes from the request.
-
 {{% version exclude-if="1.0.x" %}}
-A `url_elicitation_response` uses the same message shape, with the URL response payload in `metadata`.
+A `url_elicitation_response` uses the same message shape.
 {{% /version %}}
+
+The following message answers the `ask_user_request` in [Answer a question](#answer-a-question). The `taskId` and `contextId` values come from the paused task, and the `id` in the payload comes from the request.
 
 ```bash
 grpcurl -plaintext \
