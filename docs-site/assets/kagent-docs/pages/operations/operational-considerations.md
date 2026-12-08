@@ -58,7 +58,7 @@ kubectl logs -n kagent deployment/kagent-controller
 {{% version exclude-if="1.0.x" %}}
 ### Service IP families {#service-ip-families}
 
-When cluster networking requires IPv6 or dual-stack addresses, set the IP-family Helm values for the UI Service, the controller API Service, and the controller metrics Service. Each Service has its own values, so the metrics Service can move to IPv6 separately from the controller API Service. The following example makes all three Services dual-stack.
+When cluster networking requires IPv6 or dual-stack addresses, set the IP-family Helm values for the UI Service, the controller API Service, and the controller metrics Service. Each Service has its own values. The following example makes all three Services dual-stack.
 
 ```yaml
 ipv6:
@@ -87,7 +87,7 @@ controller:
 | `ui.service.ipFamilies`, `controller.service.ipFamilies`, and `controller.metrics.service.ipFamilies` | The ordered Service IP families. For a single-stack Service, use `[IPv4]` or `[IPv6]`. For a dual-stack Service, use `[IPv4, IPv6]` or `[IPv6, IPv4]`. The first family is the primary family. If you omit this field, Kubernetes chooses the families. |
 | `controller.metrics.enabled` | The chart creates the metrics Service only when this field is `true` and the port in `config.metrics.bindAddress` is not `0`. Otherwise, the `controller.metrics.service` settings have no effect. The default is `false`. |
 
-These values change only the address families of the Services, and the cluster must support the requested families. The controller metrics listener still binds the address in `config.metrics.bindAddress`. Kubernetes does not allow a change to the primary family of an existing Service. To add a secondary family to an existing Service, keep the current primary family first in `ipFamilies`. To move an IPv4-primary Service to IPv6-only, you must re-create the Service.
+These values change only the Service address families. The cluster must support the requested families. The controller metrics listener still binds the address in `config.metrics.bindAddress`. Kubernetes does not allow a change to the primary family of an existing Service. To add a secondary family to an existing Service, keep the current primary family first in `ipFamilies`. To move an IPv4-primary Service to IPv6-only, you must re-create the Service.
 {{% /version %}}
 
 ### Agent Substrate actor ingress {#agent-substrate-actor-ingress}
