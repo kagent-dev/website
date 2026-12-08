@@ -9,4 +9,5 @@ export const ADOPTERS: { name: string; logo: string; website: string; original?:
   { name: "CloudRaft", logo: "/images/adopters/cloudraft.svg", website: "https://www.cloudraft.io/" },
   { name: "Sopra Steria", logo: "/images/adopters/sopra-steria-dark.png", website: "https://www.soprasteria.no/" },
   { name: "ushift", logo: "/images/adopters/ushift-dark.svg", website: "https://ushift.cloud/" },
+  { name: "RebelDot", logo: "/images/adopters/rebeldot-dark.svg", website: "https://www.rebeldot.com/", original: true, size: "h-10" },
 ];

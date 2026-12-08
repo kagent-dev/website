@@ -44,3 +44,7 @@ adopters:
     logo_dark: "/images/adopters/ushift-dark.svg"
     logo_light: "/images/adopters/ushift-light.png"
     website: "https://ushift.cloud/"
+  - name: "RebelDot"
+    logo_dark: "/images/adopters/rebeldot-dark.svg"
+    logo_light: "/images/adopters/rebeldot-light.svg"
+    website: "https://www.rebeldot.com/"
