@@ -13,13 +13,18 @@
        Two gates keep non-production traffic out of GA:
        - Build time: hugo.IsProduction excludes `hugo server`.
        - Run time: the loader runs only when the page is served from
-         params.gtmHostname. Preview and production run the same `make build`,
-         so Cloudflare preview URLs get this script, and `make preview` builds
-         with a localhost baseURL. The host is a fixed param, not the baseURL host,
-         so neither one sends hits. */ -}}
-{{- with and hugo.IsProduction site.Params.gtmContainerID site.Params.gtmHostname }}
+         params.gtmHostname. Cloudflare preview URLs and `make preview`
+         (localhost) both get this script from the same `make build`,
+         and both fail the host check, so neither sends hits. A leading
+         `www.` is ignored because www.kagent.dev serves the same pages.
+       The gtm.allowlist push limits the container to Google-built tag and
+       variable types, so it can't run custom HTML or custom JavaScript on
+       these pages. It must come before the container loads. */ -}}
+{{- if and hugo.IsProduction site.Params.gtmContainerID site.Params.gtmHostname }}
 <script>
-if (location.hostname === '{{ site.Params.gtmHostname }}') {
+if (location.hostname.replace(/^www\./, '') === '{{ site.Params.gtmHostname }}') {
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({'gtm.allowlist': ['google']});
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=

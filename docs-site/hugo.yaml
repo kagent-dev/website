@@ -82,7 +82,7 @@ ignoreLogs:
 
 params:
   # Google Tag Manager for the Hugo docs pages only (the Next.js marketing pages
-  # load their own container in src/app/layout.tsx). 
+  # load their own container in src/app/layout.tsx).
   gtmContainerID: GTM-52V76X4K
   gtmHostname: kagent.dev
 
