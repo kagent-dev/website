@@ -103,7 +103,7 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
 {{% version exclude-if="1.0.x" %}}
 ## Start sandboxes from a repository {#start-sandboxes-from-a-repository}
 
-When every Sandbox that is created from a template must start from the same Git repository, set `spec.workspace.repositories` on the template. kagent checks out the repository into `/data/workspace` before the template reports `Ready`, and Agent Substrate saves the checkout in the template's snapshot. When you configure a repository, the tools image must include `git`.
+To start every Sandbox of a template from a Git repository, set `spec.workspace.repositories` on the template. kagent checks out the repository into `/data/workspace` before the template reports `Ready`, and Agent Substrate saves the checkout in the template's snapshot. When you configure a repository, the tools image must include `git`.
 
 1. Create a Secret for the repository credential, and a SandboxTemplate that selects the repository. For a public repository, omit the Secret and `credentialRef`.
 
@@ -144,15 +144,15 @@ When every Sandbox that is created from a template must start from the same Git 
 
    | Field | Required | Description |
    | ----- | -------- | ----------- |
-   | `spec.workspace` | No | The initial workspace for Sandboxes that use the template. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. |
-   | `spec.workspace.repositories` | No | The Git repository list to prepare before the template reports `Ready`. The list currently accepts at most one entry. |
+   | `spec.workspace` | No | The initial workspace for Sandboxes that use the template. To start with an empty `/data/workspace` directory, omit this field or leave `repositories` empty. |
+   | `spec.workspace.repositories` | No | The Git repository list to prepare before the template reports `Ready`. The list accepts at most one entry. |
    | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
    | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
    | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
 
    {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 
-2. Before callers create Sandboxes from the template, wait for the template to report `Ready`. If the preparation fails, the `Ready` condition reports the reason `ActorTemplateRetrying` while kagent retries. Common causes are a tools image without `git`, a wrong credential, and an unreachable repository. After you correct the credential, the next retry succeeds without a change to the template.
+2. Before callers create Sandboxes from the template, wait for the template to report `Ready`. If the preparation fails, the `Ready` reason is `ActorTemplateRetrying` while kagent retries. Common causes are a tools image without `git`, a wrong credential, and an unreachable repository. A corrected credential takes effect at the next retry, with no change to the template.
 
    ```bash
    kubectl get sandboxtemplate repo-python -n kagent \
