@@ -1,5 +1,5 @@
 ---
-title: Intro to Kagent
+title: About kagent
 linkTitle: About
 description: Learn the core concepts and architecture behind kagent 1.0.
 weight: 7
