@@ -103,56 +103,65 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
 {{% version exclude-if="1.0.x" %}}
 ## Start sandboxes from a repository {#start-sandboxes-from-a-repository}
 
-Use `spec.workspace.repositories` when every Sandbox that is created from a template must start from the same Git repository. The preparation step checks out the repository into `/data/workspace` before a caller starts the first command. The tools image must include `git` when you configure a repository.
+When every Sandbox that is created from a template must start from the same Git repository, set `spec.workspace.repositories` on the template. kagent checks out the repository into `/data/workspace` before the template reports `Ready`, and Agent Substrate saves the checkout in the template's snapshot. When you configure a repository, the tools image must include `git`.
 
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: v1
-kind: Secret
-metadata:
-  name: github-git
-  namespace: kagent
-stringData:
-  authorization: "Basic <base64 of user:token>"
----
-apiVersion: api.kagent.dev/v1alpha3
-kind: SandboxTemplate
-metadata:
-  name: repo-python
-  namespace: kagent
-spec:
-  workload:
-    image: ghcr.io/<org>/python-git@sha256:<digest>
-  workspace:
-    repositories:
-      - url: https://github.com/<org>/<repo>.git
-        ref: 0123456789abcdef0123456789abcdef01234567
-        credentialRef:
-          name: github-git
-          key: authorization
-  substrate:
-    workerPoolRef:
-      name: kagent-default
-    snapshotPolicy:
-      location: s3://ate-snapshots/kagent/
-EOF
-```
+1. Create a Secret for the repository credential, and a SandboxTemplate that selects the repository. For a public repository, omit the Secret and `credentialRef`.
 
-{{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#sandboxtemplate" >}}).
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: github-git
+     namespace: kagent
+   stringData:
+     authorization: "Basic <base64 of user:token>"
+   ---
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: SandboxTemplate
+   metadata:
+     name: repo-python
+     namespace: kagent
+   spec:
+     workload:
+       image: ghcr.io/<org>/python-git@sha256:<digest>
+     workspace:
+       repositories:
+         - url: https://github.com/<org>/<repo>.git
+           ref: 0123456789abcdef0123456789abcdef01234567
+           credentialRef:
+             name: github-git
+             key: authorization
+     substrate:
+       workerPoolRef:
+         name: kagent-default
+       snapshotPolicy:
+         location: s3://ate-snapshots/kagent/
+   EOF
+   ```
 
-| Field | Required | Description |
-| ----- | -------- | ----------- |
-| `workspace` | No | The initial workspace for Sandboxes that use the template. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. |
-| `workspace.repositories` | No | The Git repository list to prepare before the Sandbox is ready. The list currently accepts at most one entry. |
-| `workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
-| `workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
-| `workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#sandboxtemplate" >}}).
 
-{{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
+   | Field | Required | Description |
+   | ----- | -------- | ----------- |
+   | `spec.workspace` | No | The initial workspace for Sandboxes that use the template. Omit this field, use an empty object, or set `repositories: []` to start with an empty `/data/workspace` directory. |
+   | `spec.workspace.repositories` | No | The Git repository list to prepare before the template reports `Ready`. The list currently accepts at most one entry. |
+   | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
+   | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
+   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
 
-Wait for the template to report `Ready` before callers create Sandboxes from it, as described in [Create a SandboxTemplate](#create-a-sandboxtemplate). A tools image without `git`, a wrong credential, or an unreachable repository fails the preparation, and the `Ready` condition then reports the reason `ActorTemplateRetrying` while kagent retries. When you correct the credential, the next retry succeeds without a change to the template.
+   {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 
-Each Sandbox gets an independent writable copy of the prepared checkout. When a Sandbox is suspended and resumed, kagent restores the saved files without fetching the repository again. A change to `workspace` applies only to Sandboxes that are created after the template is `Ready` again.
+2. Before callers create Sandboxes from the template, wait for the template to report `Ready`. If the preparation fails, the `Ready` condition reports the reason `ActorTemplateRetrying` while kagent retries. Common causes are a tools image without `git`, a wrong credential, and an unreachable repository. After you correct the credential, the next retry succeeds without a change to the template.
+
+   ```bash
+   kubectl get sandboxtemplate repo-python -n kagent \
+     -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status} {.reason} {.message}{end}'
+   ```
+
+   The output starts with `True` when the preparation is complete.
+
+Each Sandbox gets an independent writable copy of the prepared checkout. When a Sandbox is suspended and resumed, kagent restores the saved files without fetching the repository again. A change to `spec.workspace` applies only to Sandboxes that are created after the template reports `Ready` again.
 
 {{% /version %}}
 

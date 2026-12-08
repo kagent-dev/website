@@ -263,9 +263,9 @@ EOF
 {{% version exclude-if="1.0.x" %}}
 ## Prepare a repository workspace {#prepare-a-repository-workspace}
 
-An Agent whose Harness is `kagent`, `codex`, or `claude` can start each new Session from a checkout of a Git repository. A `byo` Harness rejects workspace sources. Add `spec.workspace.repositories` to the Agent, not to the AgentTemplate, so that several Agents can share one AgentTemplate and still choose different repositories. Before the Agent reports `Ready`, kagent checks out the repository into `/data/workspace`, and Agent Substrate saves the checkout in the Agent's snapshot.
+An Agent whose Harness is `kagent`, `codex`, or `claude` can start each new Session from a checkout of a Git repository. A `byo` Harness rejects workspace sources. Add `spec.workspace.repositories` to the Agent, not to the AgentTemplate, so that several Agents can share one AgentTemplate and still choose different repositories. Before the Agent reports `Ready`, kagent checks out the repository into `/data/workspace`, and Agent Substrate saves the checkout in the Agent's snapshot. The example in this section reuses the `claude-harness` Harness and the `claude-template` AgentTemplate from [Claude harness](#claude-harness). Create those resources before you start.
 
-1. Create a Secret for the repository credential, and an Agent that selects the repository. The following example reuses the `claude-harness` Harness and the `claude-template` AgentTemplate from [Claude harness](#claude-harness), so create those resources first. For a public repository, omit the Secret and `credentialRef`.
+1. Create a Secret for the repository credential, and an Agent that selects the repository. For a public repository, omit the Secret and `credentialRef`.
 
    ```yaml
    kubectl apply -f - <<EOF
@@ -310,14 +310,16 @@ An Agent whose Harness is `kagent`, `codex`, or `claude` can start each new Sess
 
    {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 
-2. Wait for the Agent to report `Ready` before you create a Session that needs the repository. A wrong credential or an unreachable repository fails the preparation, and the `Ready` condition then reports the reason `ActorTemplateRetrying` while kagent retries. When you correct the credential, the next retry succeeds without a change to the Agent.
+2. Before you create a Session that needs the repository, wait for the Agent to report `Ready`. If the preparation fails, the `Ready` condition reports the reason `ActorTemplateRetrying` while kagent retries, and new Sessions keep using the previous ready revision. Common causes are a wrong credential and an unreachable repository. After you correct the credential, the next retry succeeds without a change to the Agent.
 
    ```bash
    kubectl get agent workspace-agent -n kagent \
      -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status} {.reason} {.message}{end}'
    ```
 
-Each new Session gets an independent writable copy of the prepared checkout. When a Session is suspended, resumed, or forked from a checkpoint, kagent restores the saved files without fetching the repository again. A change to `spec.workspace` creates a new revision, so only Sessions that start after the change use the new checkout. When a preparation fails, new Sessions keep using the previous ready revision.
+   The output starts with `True` when the preparation is complete.
+
+Each new Session gets an independent writable copy of the prepared checkout. When a Session is suspended, resumed, or forked from a checkpoint, kagent restores the saved files without fetching the repository again. A change to `spec.workspace` creates a new revision, in the same way as the other Agent edits described in [Configure a Harness](#configure-a-harness).
 
 {{% /version %}}
 
