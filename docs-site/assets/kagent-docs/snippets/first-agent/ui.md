@@ -21,5 +21,3 @@
 6. Click **Create agent**. The UI returns to the **Agents** list, where the agent shows the **Preparing** status while kagent builds a snapshot of its runtime.
 
 7. Click **Refresh** until the status changes to **Ready**. This step usually takes less than a minute.
-
-8. Click the agent name, `personal-assistant`, to open its chat page. Enter a message, such as `What can you help me with?`, and click **Send**. Each chat that you start is a Session with the agent.
