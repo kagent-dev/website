@@ -15,7 +15,7 @@ Kubernetes role-based access control (RBAC) governs who can create, read, edit, 
 
 Because neither a Harness nor an AgentTemplate names the other, the Agent resource carries the pairing, and RBAC on Agents governs it. Whoever can write Agents in a namespace controls which template runs on which Harness, even without edit access to the Harnesses and AgentTemplates that those Agents name. For more information about the pairing, see the [Agent core concept]({{< link path="about/core-concepts#agent" >}}).
 
-kagent's gRPC API reaches these same resources by a second path that Kubernetes RBAC does not evaluate. For more information, see [Resources that the API writes](#resources-that-the-api-writes). For what a namespace separates between teams, see [Namespace isolation]({{< link path="operations/multiple-namespaces#namespace-isolation" >}}).
+kagent's gRPC API reaches these same resources by a second path that Kubernetes RBAC does not evaluate. For more information, see [Resources that the API writes](#resources-that-the-api-writes). For what a namespace separates between teams, see [Namespace isolation]({{< link path="operations/run-and-maintain/multiple-namespaces#namespace-isolation" >}}).
 
 ## The kagent control plane
 
@@ -107,7 +107,7 @@ Every share is read-only. The holder can read the conversation, but cannot send 
 
 A client that creates a share can set `CreateSessionShareRequest.ttl` to a positive lifetime. The lifetime starts when the share is created. Once that lifetime ends, the token does not grant access, and a token lookup returns not found. The owner still sees the expired share in `ListSessionShares` and can revoke it.
 
-The returned `SessionShare.expiresAt` field records when the token stops granting access. When `ttl` is omitted, `expiresAt` stays unset, and the share stays valid until it is revoked or the Session is deleted. An operator caps share lifetimes with `config.sessions.shareMaxTtl`. For more information, see [Expire idle Sessions]({{< link path="operations/operational-considerations#expire-idle-sessions" >}}).
+The returned `SessionShare.expiresAt` field records when the token stops granting access. When `ttl` is omitted, `expiresAt` stays unset, and the share stays valid until it is revoked or the Session is deleted. An operator caps share lifetimes with `config.sessions.shareMaxTtl`. For more information, see [Expire idle Sessions]({{< link path="operations/run-and-maintain/operational-considerations#expire-idle-sessions" >}}).
 
 A share widens what the holder can reach to what the owner can see, and the underlying record is read as the owner rather than as the visitor. Revoking the share withdraws that access.
 
@@ -136,8 +136,8 @@ An Actor token identifies the calling {{< gloss "Actor" >}}Actor{{< /gloss >}} i
 Turn the token on for one destination in one of the following places:
 
 - A ModelConfig, in its `actorJwt` field. For more information, see [Authenticate as the Actor]({{< link path="setup/model-providers/about-model-providers#authenticate-as-the-actor" >}}).
-- A RemoteMCPServer, in its `actorJwt` field. For more information, see [Actor token authentication]({{< link path="skills-and-mcp/about-tools#actor-token-authentication" >}}).
-- An EgressPolicy destination, in its `authentication.actorJwt` field. For more information, see [Inject the Actor's token]({{< link path="agents/egress-policies#inject-the-actors-token" >}}).
+- A RemoteMCPServer, in its `actorJwt` field. For more information, see [Actor token authentication]({{< link path="features/skills-and-mcp/about-tools#actor-token-authentication" >}}).
+- An EgressPolicy destination, in its `authentication.actorJwt` field. For more information, see [Inject the Actor's token]({{< link path="features/policies#inject-the-actors-token" >}}).
 
 All three fields accept the same two settings, and only `audiences` is required.
 
@@ -208,11 +208,11 @@ A token without the `kagent-agent-info` audience fails with `Invalid Agent ident
 
 ## The Agent Substrate plane
 
-{{< gloss "Agent Substrate" >}}Agent Substrate{{< /gloss >}} authenticates its own components rather than authenticating end users. Its API server accepts Kubernetes ServiceAccount tokens issued for its audience, and the components that carry traffic to an Actor authenticate each other with mutual Transport Layer Security (mTLS). `kagent install` creates the certificate authority pools and the JWT authority pool that these identities are issued from. No Helm chart creates these pools. For an installation that you manage with Helm, see [Export the installation to Helm]({{< link path="operations/export-to-helm" >}}).
+{{< gloss "Agent Substrate" >}}Agent Substrate{{< /gloss >}} authenticates its own components rather than authenticating end users. Its API server accepts Kubernetes ServiceAccount tokens issued for its audience, and the components that carry traffic to an Actor authenticate each other with mutual Transport Layer Security (mTLS). `kagent install` creates the certificate authority pools and the JWT authority pool that these identities are issued from. No Helm chart creates these pools. For an installation that you manage with Helm, see [Export the installation to Helm]({{< link path="operations/run-and-maintain/export-to-helm" >}}).
 
-The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. When `config.substrate.routerUrl` uses `https`, the controller presents its rotating client certificate to the router and verifies the router against the Agent Substrate API certificate authority bundle. The router admits the controller only when `atenetRouter.ingressAllowedSPIFFEIDs` lists the controller's SPIFFE identity. For the Helm values, see [Agent Substrate actor ingress]({{< link path="operations/operational-considerations#agent-substrate-actor-ingress" >}}).
+The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. When `config.substrate.routerUrl` uses `https`, the controller presents its rotating client certificate to the router and verifies the router against the Agent Substrate API certificate authority bundle. The router admits the controller only when `atenetRouter.ingressAllowedSPIFFEIDs` lists the controller's SPIFFE identity. For the Helm values, see [Agent Substrate actor ingress]({{< link path="operations/run-and-maintain/operational-considerations#agent-substrate-actor-ingress" >}}).
 
-Each Actor also carries an identity of its own, addressed as its {{< gloss "Atespace" >}}atespace{{< /gloss >}} and name together. [Sandboxing]({{< link path="about/substrate-runtime/sandboxing" >}}) covers how the router uses that identity to reach the right Worker over mTLS.
+Each Actor also carries an identity of its own, addressed as its {{< gloss "Atespace" >}}atespace{{< /gloss >}} and name together. [Sandboxing]({{< link path="operations/runtime/sandboxing" >}}) covers how the router uses that identity to reach the right Worker over mTLS.
 
 > [!IMPORTANT]
 > Agent Substrate authenticates callers but does not authorize them. Any provider that you configure as an authenticated caller can reach every remote procedure call, including destructive ones, so configure only providers whose users require full access to Agent Substrate.

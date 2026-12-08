@@ -1,10 +1,10 @@
-{{< reuse "kagent-docs/snippets/name-product.md" >}} runs every agent on [Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}). An installation with `kagent install` creates one {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} named `kagent-default` with a single Worker on the `gvisor` sandbox class. The installation writes snapshots to the object store that the Agent Substrate chart bundles.
+{{< reuse "kagent-docs/snippets/name-product.md" >}} runs every agent on [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}). An installation with `kagent install` creates one {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} named `kagent-default` with a single Worker on the `gvisor` sandbox class. The installation writes snapshots to the object store that the Agent Substrate chart bundles.
 
 The single Worker reports capacity for 1000 Actors, so a default pool serves many concurrent {{< gloss "Session" >}}Sessions{{< /gloss >}} before it runs out of slots. Before the installation serves production traffic, tune the number of Workers, the snapshot storage location, and the Worker resource requests. You can also move a pool to the `microvm` sandbox class.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+1. [Install kagent]({{< link path="setup" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
 
 2. Confirm that you have administrative access to the cluster, because this guide scales WorkerPools and reads cluster-scoped resources.
 
@@ -104,7 +104,7 @@ Read the current state of the runtime before you change it. The rest of this gui
 
 The replica count is the only capacity setting on a pool. To set it, first determine what consumes Worker capacity.
 
-A {{< gloss "Worker" >}}Worker{{< /gloss >}} runs each Actor only while a turn is running. kagent suspends an Actor at every turn boundary and frees the Actor's share of the Worker, as described in [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}). An idle {{< gloss "Session" >}}Session{{< /gloss >}} therefore does not use Worker capacity.
+A {{< gloss "Worker" >}}Worker{{< /gloss >}} runs each Actor only while a turn is running. kagent suspends an Actor at every turn boundary and frees the Actor's share of the Worker, as described in [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume" >}}). An idle {{< gloss "Session" >}}Session{{< /gloss >}} therefore does not use Worker capacity.
 
 Each Worker reports an Actor capacity when it starts. The Worker build fixes this capacity, and no WorkerPool field changes it. The `gvisor` and `microvm` Worker builds both report a capacity of 1000 Actors.
 
@@ -354,7 +354,7 @@ A backup or lifecycle policy must cover both prefixes, because one scoped to `ac
 
 ## Keep pools on the sandbox class that they serve
 
-kagent sets the sandbox class on the pool that the chart creates. A default installation runs the `gvisor` class, and every {{< gloss "ActorTemplate" >}}ActorTemplate{{< /gloss >}} that kagent generates inherits the class of the pool that hosts it. Change this setting only if you move a pool to the `microvm` class or change a pool's Worker build. For what each class isolates, see [Sandboxing]({{< link path="about/substrate-runtime/sandboxing#sandbox-classes" >}}).
+kagent sets the sandbox class on the pool that the chart creates. A default installation runs the `gvisor` class, and every {{< gloss "ActorTemplate" >}}ActorTemplate{{< /gloss >}} that kagent generates inherits the class of the pool that hosts it. Change this setting only if you move a pool to the `microvm` class or change a pool's Worker build. For what each class isolates, see [Sandboxing]({{< link path="operations/runtime/sandboxing#sandbox-classes" >}}).
 
 A pool's class, its Worker image, and the cluster's SandboxConfig must all name the same sandbox class. If the three settings disagree, Agent Substrate rejects the Actor.
 
@@ -440,7 +440,7 @@ The following constraints apply to a pool that already serves traffic.
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="about/substrate-runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Learn when an Actor releases its Worker and how it resumes from a snapshot." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/sandboxing" >}}` title="Sandboxing" subtitle="Compare what the gvisor and microvm sandbox classes isolate." >}}
-  {{< card link=`{{< link path="operations/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare a WorkerPool and a credential policy in each namespace that runs agents." >}}
+  {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Learn when an Actor releases its Worker and how it resumes from a snapshot." >}}
+  {{< card link=`{{< link path="operations/runtime/sandboxing" >}}` title="Sandboxing" subtitle="Compare what the gvisor and microvm sandbox classes isolate." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare a WorkerPool and a credential policy in each namespace that runs agents." >}}
 {{< /cards >}}

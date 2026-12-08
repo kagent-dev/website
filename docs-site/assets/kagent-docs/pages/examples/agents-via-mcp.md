@@ -1,6 +1,6 @@
 The kagent controller runs a {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server that exposes your agents and their {{< gloss "Session" >}}Sessions{{< /gloss >}} as tools. Any MCP client can then discover the agents in your cluster and delegate work to them. This mechanism allows one agent to orchestrate another as a subagent.
 
-This example runs in the opposite direction to [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}). There, kagent is the MCP client and an external server provides the tools. Here, kagent is the MCP server and your agents are the tools.
+This example runs in the opposite direction to [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}). There, kagent is the MCP client and an external server provides the tools. Here, kagent is the MCP server and your agents are the tools.
 
 An MCP client such as Claude Code or Cursor builds each call. To see each call, or to drive the endpoint without a client, send raw `curl` requests.
 
@@ -14,9 +14,9 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+1. [Install kagent]({{< link path="setup" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that the cluster has an {{< gloss "Agent" >}}Agent{{< /gloss >}} to invoke.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that the cluster has an {{< gloss "Agent" >}}Agent{{< /gloss >}} to invoke.
 
 3. Install [grpcurl](https://github.com/fullstorydev/grpcurl) to delete the checkpoint in [Clean up](#clean-up).
 
@@ -111,11 +111,11 @@ Only a client that declares the tasks extension can answer an agent. A blocking 
 
 2. Answer the prompt. The agent resumes the turn where it left off. If you refuse instead, the agent is told that you declined, and it can adapt to the refusal.
 
-The pause is the same one that any other client sees, reached through MCP instead of Agent2Agent (A2A). For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+The pause is the same one that any other client sees, reached through MCP instead of Agent2Agent (A2A). For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ### Checkpoint a Session
 
-Before an agent tries something risky, you can checkpoint its Session. The {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} tools give the client the same checkpoint operations that are performed from the command line in the [Agent Substrate example]({{< link path="examples/agent-substrate" >}}).
+Before an agent tries something risky, you can checkpoint its Session. The {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} tools give the client the same checkpoint operations that are performed from the command line in the [Agent Substrate example]({{< link path="tutorials/run-agents-safely/agent-substrate" >}}).
 
 1. Ask the client to checkpoint the Session.
    ```console
@@ -407,7 +407,7 @@ When an agent pauses to ask something, the task's status becomes `input_required
    }
    ```
 
-For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ### Checkpoint a Session by using curl
 
@@ -494,7 +494,7 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
    }
    ```
 
-4. Start a second Session from the checkpoint. `request_id` is an idempotency key, as in the checkpoint request. For what a fork replays and where it diverges, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}).
+4. Start a second Session from the checkpoint. `request_id` is an idempotency key, as in the checkpoint request. For what a fork replays and where it diverges, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}).
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      -H 'Content-Type: application/json' \
@@ -551,8 +551,8 @@ You can now safely [clean up these resources](#clean-up).
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="mcp-server#agents-and-sessions" >}}` title="MCP server tools" subtitle="Look up every agent, Session, and checkpoint tool that the server exposes." >}}
-  {{< card link=`{{< link path="examples/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor beneath an agent suspend between turns and resume on demand." >}}
-  {{< card link=`{{< link path="agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Understand the pauses that an agent can raise and how a client answers them." >}}
-  {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Point kagent at an MCP server so that your agent gains tools of its own." >}}
+  {{< card link=`{{< link path="features/mcp-server#agents-and-sessions" >}}` title="MCP server tools" subtitle="Look up every agent, Session, and checkpoint tool that the server exposes." >}}
+  {{< card link=`{{< link path="tutorials/run-agents-safely/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor beneath an agent suspend between turns and resume on demand." >}}
+  {{< card link=`{{< link path="features/agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Understand the pauses that an agent can raise and how a client answers them." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Point kagent at an MCP server so that your agent gains tools of its own." >}}
 {{< /cards >}}

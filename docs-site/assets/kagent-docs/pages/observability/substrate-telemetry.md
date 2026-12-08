@@ -9,8 +9,8 @@ Agent Substrate reports telemetry from its own components, separately from the t
 | Actor logs | The stdout of the Worker pod that runs the Actor | The Actor's own output, and records for each suspend and resume. See [Read an Actor's logs](#read-an-actors-logs). |
 | Actor events | Over OTLP when an OTLP endpoint is set. Otherwise, the stdout of the component that records them. | An event for every Actor state change, and samples of each Actor's CPU and memory use. See [Actor state changes](#actor-state-changes) and [Actor usage samples](#actor-usage-samples). |
 | Component logs | The stdout of each component | Logs from the Agent Substrate components, including an access log entry for every request that the router receives. The router also exports its access log over OTLP when an OTLP endpoint is set. |
-| Traces | Over OTLP, when an OTLP endpoint is set | Scheduling, resume, and suspend work, in traces that are separate from the agent request trace. The router's `agentgateway` spans are the exception, and join the agent request trace. See [Agent Substrate traces]({{< link path="observability/tracing#agent-substrate-traces" >}}). |
-| Metrics | Over OTLP, when an OTLP endpoint is set | Worker capacity, scheduling, and snapshot timing. See [Agent Substrate metrics]({{< link path="observability/metrics#agent-substrate-metrics" >}}). |
+| Traces | Over OTLP, when an OTLP endpoint is set | Scheduling, resume, and suspend work, in traces that are separate from the agent request trace. The router's `agentgateway` spans are the exception, and join the agent request trace. See [Agent Substrate traces]({{< link path="operations/observability/tracing#agent-substrate-traces" >}}). |
+| Metrics | Over OTLP, when an OTLP endpoint is set | Worker capacity, scheduling, and snapshot timing. See [Agent Substrate metrics]({{< link path="operations/observability/metrics#agent-substrate-metrics" >}}). |
 
 The Agent Substrate Helm chart sets one OTLP endpoint for traces, metrics, and logs through `otel.endpoint`, and samples traces at a ratio of `0.01` by default through `otel.traces.samplingRatio`. {{< reuse "kagent-docs/snippets/observability/substrate-otel-setup.md" >}}
 
@@ -35,8 +35,8 @@ Agent Substrate metrics carry template and WorkerPool labels rather than the Act
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}), including the `kubectl-ate` plugin that the installation guide describes.
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}) and send it at least one message. This setup gives the `my-first-agent` Agent an Actor with logs to read. The guide also installs the kagent CLI.
+1. [Install kagent]({{< link path="setup" >}}), including the `kubectl-ate` plugin that the installation guide describes.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}) and send it at least one message. This setup gives the `my-first-agent` Agent an Actor with logs to read. The guide also installs the kagent CLI.
 3. Install [`jq`](https://jqlang.org/download/), to read the Session ID and filter the JSON log records.
 
 ## Read an Actor's logs
@@ -180,6 +180,6 @@ The Agent Substrate project documents its telemetry in full, including the compl
 You can also check out the following resources in this documentation set.
 
 {{< cards >}}
-  {{< card link=`{{< link path="observability/tracing" >}}` title="Tracing" subtitle="Read the spans of an agent request, and the separate Agent Substrate traces." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand what happens to an Actor between turns." >}}
+  {{< card link=`{{< link path="operations/observability/tracing" >}}` title="Tracing" subtitle="Read the spans of an agent request, and the separate Agent Substrate traces." >}}
+  {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand what happens to an Actor between turns." >}}
 {{< /cards >}}

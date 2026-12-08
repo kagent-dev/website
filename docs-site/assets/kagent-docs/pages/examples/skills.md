@@ -2,20 +2,20 @@
 
 A {{< gloss "Skill" >}}skill{{< /gloss >}} packages know-how that an agent picks up at run time. A skill consists of a `SKILL.md` file of instructions, together with the scripts and reference files that those instructions depend on. This example builds a skill that turns raw commit subjects into release notes, publishes it as an Open Container Initiative (OCI) image, and attaches it to an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}.
 
-For the fields that attach a skill, how a skill loads at run time, and the tools that it adds, see [Skills]({{< link path="skills-and-mcp/skills" >}}). For the format of a plugin, see [Plugins]({{< link path="skills-and-mcp/plugins" >}}).
+For the fields that attach a skill, how a skill loads at run time, and the tools that it adds, see [Skills]({{< link path="features/skills-and-mcp/skills" >}}). For the format of a plugin, see [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-For how a skill fits into an agent, see [Core concepts]({{< link path="about/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="get-started/add-a-skill" >}}).
+For how a skill fits into an agent, see [Core concepts]({{< link path="about/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
 
 **Time:** about 30 minutes.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
+1. [Install kagent]({{< link path="setup" >}}).
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have a Harness and an AgentTemplate to attach a skill to.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have a Harness and an AgentTemplate to attach a skill to.
 
 3. Install [Docker](https://docs.docker.com/get-started/get-docker/) to build the skill image.
 
@@ -248,7 +248,7 @@ A source is immutable. To change a skill, publish new content under a new digest
 
 ## Bundle the skill in a plugin
 
-While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< /gloss >}} contains multiple skills. An AgentTemplate attaches the plugin once and lists the skills that it wants. To ship a set of skills together, or to have the same artifact contribute [Model Context Protocol (MCP) servers]({{< link path="skills-and-mcp/plugins#mcp-servers" >}}) as well, use a plugin.
+While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< /gloss >}} contains multiple skills. An AgentTemplate attaches the plugin once and lists the skills that it wants. To ship a set of skills together, or to have the same artifact contribute [Model Context Protocol (MCP) servers]({{< link path="features/skills-and-mcp/plugins#mcp-servers" >}}) as well, use a plugin.
 
 1. Restructure the directory so that each skill sits under `skills/`, and add the manifest that makes it a plugin.
    ```bash
@@ -297,7 +297,7 @@ While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< 
    ```
 
    > [!IMPORTANT]
-   > A plugin enables only the skills that you list. If you omit `plugins[].skills`, or leave it empty, the agent does not get any of the skills, and kagent accepts the empty list without an error. For why an explicit list is the safer default, see [Plugins]({{< link path="skills-and-mcp/plugins#skill-allowlist" >}}).
+   > A plugin enables only the skills that you list. If you omit `plugins[].skills`, or leave it empty, the agent does not get any of the skills, and kagent accepts the empty list without an error. For why an explicit list is the safer default, see [Plugins]({{< link path="features/skills-and-mcp/plugins#skill-allowlist" >}}).
 
 4. Create a Session on the new revision, and confirm that the agent still has the skill. The `$SESSION_ID` Session is pinned to the revision that included the standalone skill.
    ```bash
@@ -347,7 +347,7 @@ A skill that kagent cannot fetch stops the agent from starting at all, rather th
    | ------- | ----- |
    | `pull <image>: ... 401 Unauthorized` | The registry needs credentials that the cluster does not have. |
    | `pull <image>: ... x509` or a Transport Layer Security (TLS) error | The registry does not serve HTTPS with a certificate that the runtime trusts. |
-   | `materialize skill "<name>": exit status 128`, after `Could not resolve host` | The source is `git`, which the Actor that builds the golden snapshot cannot download. Use an `oci` source, as described in [Every source is immutable]({{< link path="skills-and-mcp/skills#every-source-is-immutable" >}}). |
+   | `materialize skill "<name>": exit status 128`, after `Could not resolve host` | The source is `git`, which the Actor that builds the golden snapshot cannot download. Use an `oci` source, as described in [Every source is immutable]({{< link path="features/skills-and-mcp/skills#every-source-is-immutable" >}}). |
    | `SKILL.md is required` | The artifact was fetched, but the root that `source.path` selects does not contain a `SKILL.md` file. |
    | `symlink "..." escapes artifact root` | A symlink in the artifact points outside it. |
    | `artifact contains more than 10000 filesystem entries`, or `artifact exceeds 104857600 bytes` | The artifact exceeds one of the plugin limits. |
@@ -361,10 +361,10 @@ A skill, published as a digest-pinned image, that an agent loads at run time, an
 
 | Feature | What you did | Read more |
 | --- | --- | --- |
-| Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="skills-and-mcp/skills" >}}) |
+| Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="features/skills-and-mcp/skills" >}}) |
 | Revisions and Sessions | Confirmed that the Agent compiled, and started a Session on the new revision | [Core concepts]({{< link path="about/core-concepts" >}}) |
-| Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
-| Plugins | Bundled the skill in a plugin and enabled it by name | [Plugins]({{< link path="skills-and-mcp/plugins" >}}) |
+| Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="features/skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
+| Plugins | Bundled the skill in a plugin and enabled it by name | [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}) |
 
 ## Clean up
 
@@ -391,7 +391,7 @@ A skill, published as a digest-pinned image, that an agent loads at run time, an
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="skills-and-mcp/plugins" >}}` title="Plugins" subtitle="Bundle skills and MCP servers into one plugin that an AgentTemplate attaches at once." >}}
-  {{< card link=`{{< link path="skills-and-mcp/skills" >}}` title="Skills" subtitle="Read the full set of skill fields, source kinds, and naming rules." >}}
-  {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Give the same agent a tool from an MCP server alongside its skills." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/plugins" >}}` title="Plugins" subtitle="Bundle skills and MCP servers into one plugin that an AgentTemplate attaches at once." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Read the full set of skill fields, source kinds, and naming rules." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Give the same agent a tool from an MCP server alongside its skills." >}}
 {{< /cards >}}

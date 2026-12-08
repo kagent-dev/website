@@ -14,7 +14,7 @@ A prompt only returns instructions to the client. It does not call any tool by i
 
 ## Before you begin
 
-1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
+1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="features/sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
 
 2. {{< reuse "kagent-docs/snippets/sandbox-api-port-forward.md" >}}
 
@@ -242,6 +242,6 @@ The MCP tools move data through the model's context, so their limits are tighter
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="examples/agents-via-mcp" >}}` title="Use agents from an MCP client" subtitle="Invoke your kagent agents from the same MCP connection." >}}
-  {{< card link=`{{< link path="sandboxes/grpc" >}}` title="Use sandboxes with the gRPC API" subtitle="Stream larger files and process output from your own application." >}}
+  {{< card link=`{{< link path="features/mcp-server/agents" >}}` title="Use agents from an MCP client" subtitle="Invoke your kagent agents from the same MCP connection." >}}
+  {{< card link=`{{< link path="features/sandboxes/grpc" >}}` title="Use sandboxes with the gRPC API" subtitle="Stream larger files and process output from your own application." >}}
 {{< /cards >}}

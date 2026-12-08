@@ -3,9 +3,6 @@ title: Deploy an agent
 description: Deploy your first agent on the installation that you just set up, from the kagent UI or as Kubernetes resources.
 weight: 8
 author: kagent.dev
-# Listed in the left nav under Get started (see the `sidebar` list on this
-# version's landing page), so it stays out of the tree itself.
-sidebarHidden: true
 # The steps live in snippets that other tutorials reuse:
 # snippets/open-ui.md, snippets/first-agent/ui.md (also in
 # get-started/build-an-agent.md), and snippets/first-agent/yaml-*.md (also in
@@ -22,7 +19,7 @@ With kagent installed, deploy your first agent. Both paths create a working agen
 {{% tab name="kagent UI" %}}
 **Before you begin**
 
-1. [Install kagent]({{< link path="install" >}}).
+1. [Install kagent]({{< link path="setup" >}}).
 
 **Open the kagent UI**
 
@@ -58,9 +55,9 @@ With kagent installed, deploy your first agent. Both paths create a working agen
 ## Next steps
 
 {{< cards cols="3" >}}
-  {{< card title="Make the behavior reusable" subtitle="Move the agent's settings into a shared template that other agents use." path="/get-started/build-an-agent/#build-the-agent" icon="/icons/tutorial-agent.svg" >}}
-  {{< card title="Add an MCP server" subtitle="Give your agent tools from a server." path="/get-started/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
-  {{< card title="Your first MCP tool" subtitle="Bind a Model Context Protocol tool to an AgentTemplate in YAML." path="/get-started/your-first-mcp-tool/" icon="chip" >}}
+  {{< card title="Make the behavior reusable" subtitle="Move the agent's settings into a shared template that other agents use." path="/tutorials/build-and-configure/build-an-agent/#build-the-agent" icon="/icons/tutorial-agent.svg" >}}
+  {{< card title="Add an MCP server" subtitle="Give your agent tools from a server." path="/tutorials/add-tools-and-skills/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
+  {{< card title="Your first MCP tool" subtitle="Bind a Model Context Protocol tool to an AgentTemplate in YAML." path="/tutorials/add-tools-and-skills/your-first-mcp-tool/" icon="chip" >}}
 {{< /cards >}}
 
-For more use cases and tutorials, see [Tutorials]({{< link path="get-started" >}}).
+For more use cases and tutorials, see [Tutorials]({{< link path="tutorials" >}}).

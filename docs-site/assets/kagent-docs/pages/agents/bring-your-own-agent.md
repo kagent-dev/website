@@ -13,8 +13,8 @@ Your image owns one side of the A2A contract by:
 kagent runs a BYO agent exactly as it runs one on a managed harness, and owns the other side of the A2A contract by:
 
 - Building an immutable revision from the {{< gloss "Harness" >}}Harness{{< /gloss >}} and the AgentTemplate, and creating a {{< gloss "Session" >}}Session{{< /gloss >}} from it.
-- Running the {{< gloss "Actor" >}}Actor{{< /gloss >}} that hosts your image inside a sandbox. The {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} that the Harness references sets the class: `gvisor`, which every installation provides, or `microvm`, which needs its own Agent Substrate provisioning. For more information, see [Sandbox classes]({{< link path="about/substrate-runtime/sandboxing#sandbox-classes" >}}).
-- [Suspending and resuming]({{< link path="about/substrate-runtime/suspend-and-resume#suspension-between-turns" >}}) the Actor between turns. A suspend keeps only the durable volume mounted at `/data`, so an image must write any state that it needs across turns to that directory.
+- Running the {{< gloss "Actor" >}}Actor{{< /gloss >}} that hosts your image inside a sandbox. The {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} that the Harness references sets the class: `gvisor`, which every installation provides, or `microvm`, which needs its own Agent Substrate provisioning. For more information, see [Sandbox classes]({{< link path="operations/runtime/sandboxing#sandbox-classes" >}}).
+- [Suspending and resuming]({{< link path="operations/runtime/suspend-and-resume#suspension-between-turns" >}}) the Actor between turns. A suspend keeps only the durable volume mounted at `/data`, so an image must write any state that it needs across turns to that directory.
 - Routing every conversation through the A2A gateway, so callers address the {{< gloss "Agent" >}}Agent{{< /gloss >}} rather than the Actor behind it.
 - Publishing the agent configuration and agent card in a bootstrap bundle for the revision. At startup, the kagent helpers fetch the bundle and write its contents to `/config/config.json` and `/config/agent-card.json`.
 
@@ -37,7 +37,7 @@ Both the Harness and the image must meet the following requirements, and kagent 
 
 ## Compare BYO and declarative agents
 
-kagent resolves the AgentTemplate in the same way for a BYO agent as for a [declarative agent]({{< link path="agents/declarative-agents" >}}), then publishes the result as a JSON document in the revision's bootstrap bundle. Both harnesses resolve a ModelConfig through the same code, so the same model providers work and the same ones are rejected. For the provider matrix, see [Model provider support]({{< link path="agents/agent-harness#model-provider-support" >}}).
+kagent resolves the AgentTemplate in the same way for a BYO agent as for a [declarative agent]({{< link path="features/agents/declarative-agents" >}}), then publishes the result as a JSON document in the revision's bootstrap bundle. Both harnesses resolve a ModelConfig through the same code, so the same model providers work and the same ones are rejected. For the provider matrix, see [Model provider support]({{< link path="features/agents/agent-harness#model-provider-support" >}}).
 
 The kagent harness reads that document and assembles the agent from it. A BYO image decides whether to read it:
 
@@ -58,7 +58,7 @@ The two files exist only after the helpers run. An image without the helpers rea
 | `/config/agent-card.json`, which the helpers write | The agent card that kagent advertises for this agent, rendered as JSON. |
 | `KAGENT_BOOTSTRAP_JSON` | The bootstrap descriptor, with the control-plane URL, the revision, the format version, and the SHA-256 digest of the bundle. |
 | Anything in `spec.env` | The literal values that the Harness sets. |
-| Certificate-authority variables and `SSL_CERT_DIR` | The egress gateway's trust bundle, which every Actor receives. For the list and the limit on how many variables an Actor takes, see [Environment variables on an Actor]({{< link path="agents/agent-harness#environment-variables-on-an-actor" >}}). |
+| Certificate-authority variables and `SSL_CERT_DIR` | The egress gateway's trust bundle, which every Actor receives. For the list and the limit on how many variables an Actor takes, see [Environment variables on an Actor]({{< link path="features/agents/agent-harness#environment-variables-on-an-actor" >}}). |
 
 The `runtime` object is the root of the configuration document, and subagents inherit it. The object includes the settings that a process needs before it serves a request.
 
@@ -109,7 +109,7 @@ spec:
 EOF
 ```
 
-{{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="agents/agent-harness#configure-a-harness" >}}).
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
 
 | Field | Required | Description |
 | ----- | -------- | ----------- |
@@ -145,15 +145,15 @@ spec:
 EOF
 ```
 
-To configure the agent from Kubernetes instead, add the fields that any AgentTemplate takes, and read `/config/config.json` in the image. For what those fields mean, see [Your first agent]({{< link path="get-started/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
+To configure the agent from Kubernetes instead, add the fields that any AgentTemplate takes, and read `/config/config.json` in the image. For what those fields mean, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
 
 ## Create a BYO Harness in the UI
 
 {{% version include-if="1.0.x" %}}
-The [kagent UI]({{< link path="ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
+The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-The [kagent UI]({{< link path="ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **Create** > **Harness**, and then select `byo` under **Runtime adapter**.
+The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **Create** > **Harness**, and then select `byo` under **Runtime adapter**.
 {{% /version %}}
 
 {{% version include-if="1.0.x" %}}
@@ -169,7 +169,7 @@ A BYO image decides its own model calls, so the model is optional on a `byo` age
 
 ## Build the image
 
-The A2A contract is a gRPC service and a readiness endpoint, so any language with a gRPC server can satisfy it. kagent ships helpers for Go and Python. To build and run a minimal image end to end before writing your own, see [Run your own agent image]({{< link path="examples/a2a-byo" >}}).
+The A2A contract is a gRPC service and a readiness endpoint, so any language with a gRPC server can satisfy it. kagent ships helpers for Go and Python. To build and run a minimal image end to end before writing your own, see [Run your own agent image]({{< link path="tutorials/connect-agents/a2a-byo" >}}).
 
 > [!TIP]
 > The Go helper produces smaller images, faster startup, and lower memory use than the Python one. Where both suit the agent that you are building, prefer Go.
@@ -330,14 +330,14 @@ The kagent helpers also save the bundle to `/data/kagent/bootstrap/bundle.pb`, a
 - **The A2A interface is fixed.** kagent advertises `http://127.0.0.1:80` over gRPC, and `spec.byo` does not take a field that changes the address, the port, or the protocol. An image that serves A2A over only HTTP JSON-RPC cannot run on this harness.{{% version include-if="1.0.x" %}}
 - **The LangGraph, CrewAI, and OpenAI adapters do not satisfy the contract.** The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each build a FastAPI application with A2A JSON-RPC routes, without a gRPC server. Running LangGraph, CrewAI, or the OpenAI Agents SDK under `byo` means serving A2A over gRPC yourself, as the **Any other language** tab in [Build the image](#build-the-image) describes.{{% /version %}}
 - **Skills load only when the image reads them.** kagent mounts each skill and plugin that an AgentTemplate attaches, and describes them in the agent configuration. The Go helper reads that description. The Python helper does not yet read it, so a Python image runs without its skills.
-- **Long-term memory is unavailable.** Memory is configured under `spec.kagent.memory`, and only the `kagent` harness wires it up. A `byo` Harness does not take an equivalent setting. For what a BYO image would need to replace, see [Agent memory]({{< link path="agents/agent-memory" >}}).
+- **Long-term memory is unavailable.** Memory is configured under `spec.kagent.memory`, and only the `kagent` harness wires it up. A `byo` Harness does not take an equivalent setting. For what a BYO image would need to replace, see [Agent memory]({{< link path="features/agents/agent-memory" >}}).
 - **A broken port mapping looks like a healthy agent.** For the failure and what avoids it, see [The A2A contract](#the-a2a-contract).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="examples/a2a-byo" >}}` title="Run your own agent image" subtitle="Build the minimal BYO agent, run it on a byo Harness, and invoke it." >}}
-  {{< card link=`{{< link path="agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the byo harness against the ones that kagent executes itself." >}}
-  {{< card link=`{{< link path="examples/a2a-agents" >}}` title="Call an agent over A2A" subtitle="Send messages to an Agent with the same protocol that a BYO image serves." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand what Agent Substrate snapshots while your image is idle." >}}
+  {{< card link=`{{< link path="tutorials/connect-agents/a2a-byo" >}}` title="Run your own agent image" subtitle="Build the minimal BYO agent, run it on a byo Harness, and invoke it." >}}
+  {{< card link=`{{< link path="features/agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the byo harness against the ones that kagent executes itself." >}}
+  {{< card link=`{{< link path="tutorials/connect-agents/a2a-agents" >}}` title="Call an agent over A2A" subtitle="Send messages to an Agent with the same protocol that a BYO image serves." >}}
+  {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand what Agent Substrate snapshots while your image is idle." >}}
 {{< /cards >}}

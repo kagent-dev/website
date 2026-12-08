@@ -1,7 +1,7 @@
 The `Anthropic` provider calls the Anthropic API directly.
 
 > [!NOTE]
-> This provider works on the `kagent`, `byo`, and `claude` runtimes, but not on `codex`. A `claude` Harness accepts no `anthropic` settings beyond `baseUrl`. For more information, see [Agent harness]({{< link path="agents/agent-harness#model-provider-support" >}}). Claude models served through Google Cloud Vertex AI do not run on kagent 1.0. For the reason and the alternatives, see [Google Vertex AI]({{< link path="setup/model-providers/google-vertexai" >}}).
+> This provider works on the `kagent`, `byo`, and `claude` runtimes, but not on `codex`. A `claude` Harness accepts no `anthropic` settings beyond `baseUrl`. For more information, see [Agent harness]({{< link path="features/agents/agent-harness#model-provider-support" >}}). Claude models served through Google Cloud Vertex AI do not run on kagent 1.0. For the reason and the alternatives, see [Google Vertex AI]({{< link path="setup/model-providers/google-vertexai" >}}).
 
 ## Create the ModelConfig
 
@@ -78,7 +78,7 @@ Two properties of Anthropic's pricing decide whether caching reduces cost. Neith
 For the models that support caching, the current minimum prefix sizes, and the pricing, see the [Anthropic prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
 
 > [!WARNING]
-> **The `claude` harness rejects `promptCaching: true`.** That harness accepts no `anthropic` settings beyond `baseUrl`, so kagent rejects a ModelConfig that enables caching for it, and the Agent reports `Claude does not support Anthropic provider options beyond baseUrl yet` rather than becoming ready. Claude Code caches its own prefix on a 5-minute window regardless, so the setting gains nothing there. Where a `claude` agent and a `kagent` agent must share one installation, give the `claude` agent a ModelConfig that leaves `promptCaching` unset rather than enabling the field chart-wide. For the settings that each harness takes, see [Agent harness]({{< link path="agents/agent-harness#model-provider-support" >}}).
+> **The `claude` harness rejects `promptCaching: true`.** That harness accepts no `anthropic` settings beyond `baseUrl`, so kagent rejects a ModelConfig that enables caching for it, and the Agent reports `Claude does not support Anthropic provider options beyond baseUrl yet` rather than becoming ready. Claude Code caches its own prefix on a 5-minute window regardless, so the setting gains nothing there. Where a `claude` agent and a `kagent` agent must share one installation, give the `claude` agent a ModelConfig that leaves `promptCaching` unset rather than enabling the field chart-wide. For the settings that each harness takes, see [Agent harness]({{< link path="features/agents/agent-harness#model-provider-support" >}}).
 
 ### Prompt caching at install time
 
@@ -107,6 +107,6 @@ spec:
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-agent" >}}` title="Your first agent" subtitle="Create an agent that uses this model, and hold a conversation with it." >}}
+  {{< card link=`{{< link path="tutorials/build-and-configure/your-first-agent" >}}` title="Your first agent" subtitle="Create an agent that uses this model, and hold a conversation with it." >}}
   {{< card link=`{{< link path="setup/model-providers/about-model-providers" >}}` title="About model providers" subtitle="Understand how a ModelConfig reaches a running agent." >}}
 {{< /cards >}}

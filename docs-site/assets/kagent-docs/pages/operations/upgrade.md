@@ -1,12 +1,12 @@
 An installation of {{< reuse "kagent-docs/snippets/name-product.md" >}} consists of separate Helm releases for the custom resource definitions (CRDs), Agent Substrate, and the kagent control plane. Upgrade the kagent CRDs first, then Agent Substrate, and then the kagent control plane.
 
-Upgrade from one minor release to the next, such as from 1.0 to 1.1, and do not skip a minor release. Before you move to the next minor release, upgrade to the latest patch version of your current minor release. Patch releases do not change the database schema, so you can upgrade directly to the latest patch release without the patch releases in between. To move a 0.10.x installation to 1.x, see [Upgrade from 0.x]({{< link path="operations/upgrade-from-0x" >}}) instead.
+Upgrade from one minor release to the next, such as from 1.0 to 1.1, and do not skip a minor release. Before you move to the next minor release, upgrade to the latest patch version of your current minor release. Patch releases do not change the database schema, so you can upgrade directly to the latest patch release without the patch releases in between. To move a 0.10.x installation to 1.x, see [Upgrade from 0.x]({{< link path="operations/run-and-maintain/upgrade-from-0x" >}}) instead.
 
 ## Prepare to upgrade
 
 Complete every step in this section before you change any release. The steps make sure that Helm manages the installation, back up the database, save the configuration of each release, and set the target versions that the upgrade commands use.
 
-1. If you installed with the kagent CLI, export the installation to Helm first. The `kagent install` command is for getting started, and the upgrade commands in this guide use Helm. For the steps, see [Export a CLI installation to Helm]({{< link path="operations/export-to-helm" >}}). An installation that you [installed with Helm]({{< link path="setup/installation#install-with-helm" >}}) needs no export.
+1. If you installed with the kagent CLI, export the installation to Helm first. The `kagent install` command is for getting started, and the upgrade commands in this guide use Helm. For the steps, see [Export a CLI installation to Helm]({{< link path="operations/run-and-maintain/export-to-helm" >}}). An installation that you [installed with Helm]({{< link path="setup/installation#install-with-helm" >}}) needs no export.
 
 2. Read the [kagent release notes](https://github.com/kagent-dev/kagent/releases) for every release between your current version and the target version. A release can rename or remove a Helm value, and the chart fails to render when a removed value is still set.
 
@@ -203,7 +203,7 @@ Confirm that every release runs the new version and that the agents are ready.
    kagent-ui-5fdb6fd85c-vzb2z                        1/1     Running   0          2m
    ```
 
-   If the controller restarts in a loop, see [The controller restarts after an upgrade]({{< link path="operations/debug#controller-restarts-after-upgrade" >}}).
+   If the controller restarts in a loop, see [The controller restarts after an upgrade]({{< link path="operations/run-and-maintain/debug#controller-restarts-after-upgrade" >}}).
 
 3. Confirm that the WorkerPool reports a ready replica.
    ```bash
@@ -228,6 +228,6 @@ Confirm that every release runs the new version and that the agents are ready.
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="operations/operational-considerations" >}}` title="Operational considerations" subtitle="Review the production values for replicas, resources, and storage." >}}
-  {{< card link=`{{< link path="operations/debug" >}}` title="Debug" subtitle="Diagnose a controller or Agent that does not become ready." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations" >}}` title="Operational considerations" subtitle="Review the production values for replicas, resources, and storage." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/debug" >}}` title="Debug" subtitle="Diagnose a controller or Agent that does not become ready." >}}
 {{< /cards >}}

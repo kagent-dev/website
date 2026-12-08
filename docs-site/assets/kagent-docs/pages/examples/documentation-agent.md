@@ -2,7 +2,7 @@
 
 An agent answers from its model unless you give it a source, such as in a vector database. This example crawls a documentation website into a vector database with [doc2vec](https://github.com/kagent-dev/doc2vec), serves that database over the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP), and binds it to an agent so that the agent searches your documentation before it answers.
 
-Only the last two steps are kagent's. doc2vec and its MCP server are a separate project, so this guide treats them as a supplied tool server and spends its detail on the kagent side. To bind your first MCP tool without the crawl, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}).
+Only the last two steps are kagent's. doc2vec and its MCP server are a separate project, so this guide treats them as a supplied tool server and spends its detail on the kagent side. To bind your first MCP tool without the crawl, see [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
@@ -24,7 +24,7 @@ The MCP server exposes three tools, and an AgentTemplate names the ones it wants
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}), and [create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a Harness and know which label it admits.
+1. [Install kagent]({{< link path="setup" >}}), and [create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}) so that you have a Harness and know which label it admits.
 
 2. Install [Node.js](https://nodejs.org) 20 or later, to run doc2vec.
 
@@ -303,9 +303,9 @@ An agent that searches your own documentation over MCP before it answers. Along 
 
 | Feature | What you did | Read more |
 | --- | --- | --- |
-| Remote MCP servers | Registered an MCP server that runs in your cluster, and read its tool catalog from the resource status | [About tools]({{< link path="skills-and-mcp/about-tools" >}}) |
-| AgentTemplate and Agent | Bound two of the server's tools in a template, and paired it with your Harness | [About agents]({{< link path="agents/about" >}}) |
-| System prompts | Told the agent to search first and to answer only from what it finds | [System prompts]({{< link path="agents/system-prompts" >}}) |
+| Remote MCP servers | Registered an MCP server that runs in your cluster, and read its tool catalog from the resource status | [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}) |
+| AgentTemplate and Agent | Bound two of the server's tools in a template, and paired it with your Harness | [About agents]({{< link path="features/agents/about" >}}) |
+| System prompts | Told the agent to search first and to answer only from what it finds | [System prompts]({{< link path="features/agents/system-prompts" >}}) |
 
 ## Clean up
 
@@ -333,7 +333,7 @@ An agent that searches your own documentation over MCP before it answers. Along 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Bind a tool from the MCP server that ships with kagent." >}}
-  {{< card link=`{{< link path="skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Read the binding fields and how kagent resolves a tool server." >}}
-  {{< card link=`{{< link path="examples/skills" >}}` title="Add a skill to an agent" subtitle="Give the same agent packaged instructions alongside its tools." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Bind a tool from the MCP server that ships with kagent." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Read the binding fields and how kagent resolves a tool server." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/skills" >}}` title="Add a skill to an agent" subtitle="Give the same agent packaged instructions alongside its tools." >}}
 {{< /cards >}}

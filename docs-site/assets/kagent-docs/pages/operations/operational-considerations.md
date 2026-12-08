@@ -57,7 +57,7 @@ kubectl logs -n kagent deployment/kagent-controller
 
 ### Agent Substrate actor ingress {#agent-substrate-actor-ingress}
 
-The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. `kagent install` sets the router values on both charts, and an [exported installation]({{< link path="operations/export-to-helm" >}}) carries them. When you write the Helm values yourself, set both charts as follows.
+The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. `kagent install` sets the router values on both charts, and an [exported installation]({{< link path="operations/run-and-maintain/export-to-helm" >}}) carries them. When you write the Helm values yourself, set both charts as follows.
 
 1. In the kagent chart values, mount the controller's client certificate. The chart's default `config.substrate.routerUrl` already uses the router's HTTPS endpoint, and the controller presents this certificate on that endpoint.
    ```yaml
@@ -77,7 +77,7 @@ The kagent controller sends A2A calls and Sandbox guest calls through the Agent 
 
 The only section of settings that the controller does not apply to itself is `config.runtimeDefaults`. The controller compiles those settings into each agent runtime that it starts. For a setting to apply to both the controller and the agents, such as the log level, the telemetry endpoints, or the content capture decision, configure that setting in both `config` and `config.runtimeDefaults`.
 
-Each `config.runtimeDefaults` setting is the installation's default. A Harness can replace most of these settings for the agents that run on it by naming the equivalent variable in its `spec.env` field. Some names are reserved, such as the certificate trust variables that let a runtime reach the egress gateway. For the reserved names and the per-harness differences, see [Environment variables on an Actor]({{< link path="agents/agent-harness#environment-variables-on-an-actor" >}}).
+Each `config.runtimeDefaults` setting is the installation's default. A Harness can replace most of these settings for the agents that run on it by naming the equivalent variable in its `spec.env` field. Some names are reserved, such as the certificate trust variables that let a runtime reach the egress gateway. For the reserved names and the per-harness differences, see [Environment variables on an Actor]({{< link path="features/agents/agent-harness#environment-variables-on-an-actor" >}}).
 
 ## Choose a database
 
@@ -112,7 +112,7 @@ Connections to this database do not use a password. `kagent install` sets `datab
 
 For production, run PostgreSQL outside the cluster's lifecycle so that a kagent uninstall cannot delete the data. kagent requires a new, empty database, and the roles and the schema must exist before the controller starts. kagent ships a `psql` script that creates them.
 
-Agent Substrate connects to the same database with its own owner and read/write logins. The Agent Substrate setup script creates these logins. The Agent Substrate chart reads the connection strings for those logins from the Secrets that its `postgres.ownerConnectionStringSecretRef` and `postgres.readWriteConnectionStringSecretRef` values reference. For a procedure that prepares the database for both, see [Install kagent 1.0]({{< link path="operations/upgrade-from-0x#install" >}}).
+Agent Substrate connects to the same database with its own owner and read/write logins. The Agent Substrate setup script creates these logins. The Agent Substrate chart reads the connection strings for those logins from the Secrets that its `postgres.ownerConnectionStringSecretRef` and `postgres.readWriteConnectionStringSecretRef` values reference. For a procedure that prepares the database for both, see [Install kagent 1.0]({{< link path="operations/run-and-maintain/upgrade-from-0x#install" >}}).
 
 1. Download the setup script for your kagent version.
 
@@ -217,7 +217,7 @@ Agent Substrate connects to the same database with its own owner and read/write 
    | `database.postgres.clientCertificate` | Set `enabled` to `true` only for a database that authenticates clients with Pod Certificates, such as the one that `kagent install` creates. Both connection strings must then point their `sslcert` and `sslkey` parameters at the files under `/run/postgres.podcert.ate.dev`. An external instance that authenticates with a password, such as the one in this procedure, leaves `enabled` at `false`. |
    | `config.database.owner.role` and `config.database.readWrite.role` | The roles that the two logins assume after they connect. Match the role names that you passed to the setup script. Give each installation that shares one database distinct roles. |
    | `config.database.schema` | The schema that holds kagent's tables. Match the `kagent_schema` value that you passed to the setup script. `config.database.vectorSchema` names the schema that holds the shared `pgvector` extension, and both kagent roles need `USAGE` on it. |
-   | `config.database.vectorEnabled` | Set to `true` only when the instance has the `pgvector` extension installed in `config.database.vectorSchema`. The setting enables the vector migration, and features that depend on it, such as [long-term memory]({{< link path="agents/agent-memory" >}}), fail without the extension. The development database does not include `pgvector`. |{{% version include-if="1.0.x" %}}
+   | `config.database.vectorEnabled` | Set to `true` only when the instance has the `pgvector` extension installed in `config.database.vectorSchema`. The setting enables the vector migration, and features that depend on it, such as [long-term memory]({{< link path="features/agents/agent-memory" >}}), fail without the extension. The development database does not include `pgvector`. |{{% version include-if="1.0.x" %}}
    | `config.database.pool` | Connection pool sizing, through `maxConns`, `minConns`, `maxConnIdleTime`, and `maxConnLifetime`. The two durations take protobuf seconds notation, as in `1800s`. If you omit `minConns` or set it to `0`, the pool keeps no minimum number of connections open. Each of `maxConns`, `maxConnIdleTime`, and `maxConnLifetime` that you omit keeps its pgx library default. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `config.database.pool` | Connection pool sizing and failed-login retry behavior, through `maxConns`, `minConns`, `maxConnIdleTime`, `maxConnLifetime`, and `connectRetryTimeout`. The three durations take protobuf seconds notation, as in `90s` or `1800s`. If you omit `minConns` or set it to `0`, the pool keeps no minimum number of connections open. Each of `maxConns`, `maxConnIdleTime`, and `maxConnLifetime` that you omit keeps its pgx library default. </br></br>`config.database.pool.connectRetryTimeout` sets the retry window for a failed PostgreSQL login, such as while a serverless database resumes from a pause or a database restarts. The default is `90s`. Set the value to `0s` to make each call try one login. The controller rejects negative values and values greater than `600s`. </br> </br> The retry starts only when the login fails before PostgreSQL runs any SQL statement. The retry does not repeat database work. PostgreSQL logins rejected because of credentials, a missing database, or missing connect permission are not retried. A query that fails after login is not retried. </br></br> The retry window controls when a new login attempt can start. A running login attempt can finish after the retry window. As a result, a call can take up to the retry window plus one login attempt. To shorten a login attempt that waits on an unreachable host, set the PostgreSQL `connect_timeout` connection-string parameter to a number of seconds. Clients with shorter request timeouts, such as the web UI, might still fail the first request. Those clients must retry the request. </br></br>When the retry window ends and the login still fails, the controller API returns the gRPC `Unavailable` code with the message `database unavailable`, and the controller logs the cause. |{{% /version %}}
    | `config.database.skipMigrations` | Set to `true` to stop the controller from running migrations at startup. The controller then verifies through the read/write login that the database is already migrated, and fails if it is not. Apply the migrations from a pipeline before you install or upgrade. The controller then does not need the owner Secret or role. |
@@ -521,7 +521,7 @@ A provider reclaims spot and preemptible nodes on its own schedule, and each rec
 
 ### WorkerPool scale-down
 
-When you scale a serving WorkerPool down, it removes pods without suspending the Actors on them. The scale-down strands Sessions in the same way that a reclaimed node does. For pool sizing and the rest of the Substrate runtime settings, see [Tune Agent Substrate]({{< link path="operations/tune-agent-substrate" >}}).
+When you scale a serving WorkerPool down, it removes pods without suspending the Actors on them. The scale-down strands Sessions in the same way that a reclaimed node does. For pool sizing and the rest of the Substrate runtime settings, see [Tune Agent Substrate]({{< link path="operations/run-and-maintain/tune-agent-substrate" >}}).
 
 ## Expire idle Sessions
 
@@ -658,11 +658,11 @@ The controller rewrites internally built Kubernetes URLs to the proxy and sets t
 
 ## Scrape controller metrics
 
-The controller serves a Prometheus `/metrics` endpoint, turned off by default. To enable the endpoint, grant Prometheus access to it, and review the metrics that the controller reports, see [Metrics]({{< link path="observability/metrics" >}}).
+The controller serves a Prometheus `/metrics` endpoint, turned off by default. To enable the endpoint, grant Prometheus access to it, and review the metrics that the controller reports, see [Metrics]({{< link path="operations/observability/metrics" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="operations/tune-agent-substrate" >}}` title="Tune Agent Substrate" subtitle="Size the WorkerPool and configure snapshot storage." >}}
-  {{< card link=`{{< link path="operations/debug" >}}` title="Debug" subtitle="Work back from a symptom to the resource that caused it." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/tune-agent-substrate" >}}` title="Tune Agent Substrate" subtitle="Size the WorkerPool and configure snapshot storage." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/debug" >}}` title="Debug" subtitle="Work back from a symptom to the resource that caused it." >}}
 {{< /cards >}}

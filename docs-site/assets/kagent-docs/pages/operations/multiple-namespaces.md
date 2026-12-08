@@ -28,7 +28,7 @@ The other defaults depend on how you installed kagent:
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
+1. [Install kagent]({{< link path="setup" >}}).
 2. Install [yq](https://github.com/mikefarah/yq) version 4 and [jq](https://jqlang.org/download/). The steps use yq to edit the Agent Substrate Helm values, and jq to read a Session ID.
 
 ## Prepare a namespace to run agents
@@ -37,7 +37,7 @@ An Agent needs a WorkerPool and an Agent Substrate credential policy in its own 
 
 The following steps prepare the `team-a` namespace.
 
-1. Create the namespace, a ServiceAccount, and a WorkerPool. The pool must set both placement labels to its own name and namespace. For more information about the labels, see [Keep placement scoped to the pool's namespace]({{< link path="operations/tune-agent-substrate#workerpool-placement-labels" >}}).
+1. Create the namespace, a ServiceAccount, and a WorkerPool. The pool must set both placement labels to its own name and namespace. For more information about the labels, see [Keep placement scoped to the pool's namespace]({{< link path="operations/run-and-maintain/tune-agent-substrate#workerpool-placement-labels" >}}).
    ```bash
    kubectl create namespace team-a
    kubectl create serviceaccount team-a-worker -n team-a
@@ -104,7 +104,7 @@ The following steps prepare the `team-a` namespace.
    team-a-pool   1         1          1       gvisor-default   True       6s
    ```
 
-4. Create a Harness in the namespace that selects the pool. The `spec.substrate.workerPoolRef` field references the pool. For the other Harness fields, see [Agent harness]({{< link path="agents/agent-harness" >}}).
+4. Create a Harness in the namespace that selects the pool. The `spec.substrate.workerPoolRef` field references the pool. For the other Harness fields, see [Agent harness]({{< link path="features/agents/agent-harness" >}}).
    ```bash
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
@@ -275,7 +275,7 @@ The chart also has a separate key for each scope. The `rbac.namespaces` key sets
 If the target resource admits the Agent's namespace, an Agent can use a ModelConfig or a RemoteMCPServer in another namespace. A platform team can then keep one model configuration and its credentials in a shared namespace. For the conditions and the steps, see the following sections:
 
 * [Share a ModelConfig across namespaces]({{< link path="setup/model-providers/about-model-providers#share-a-modelconfig-across-namespaces" >}})
-* [Share an MCP server across namespaces]({{< link path="skills-and-mcp/about-tools#share-an-mcp-server-across-namespaces" >}})
+* [Share an MCP server across namespaces]({{< link path="features/skills-and-mcp/about-tools#share-an-mcp-server-across-namespaces" >}})
 * [Reach kagent-tool-server from another namespace]({{< link path="reference/tools-ecosystem#reach-kagent-tool-server-from-another-namespace" >}})
 
 ## Namespace isolation
@@ -284,17 +284,17 @@ A namespace separates the agents of one team from another team's agents in the f
 
 * Kubernetes RBAC governs who can create Agents, Harnesses, AgentTemplates, and EgressPolicies in the namespace.
 * The Agent Substrate credential policy limits which namespaces' Secrets the namespace's agents can read.
-* An Agent or SandboxTemplate can select only the EgressPolicies in its own namespace. For more information, see [Access control]({{< link path="agents/egress-policies#access-control" >}}).
+* An Agent or SandboxTemplate can select only the EgressPolicies in its own namespace. For more information, see [Access control]({{< link path="features/policies#access-control" >}}).
 * A ModelConfig or RemoteMCPServer admits references only from the namespaces that its `allowedNamespaces` field selects.
 
 A namespace does not separate the callers of the kagent API. The open source authorizer permits every API check. A caller that reaches the controller can start Sessions with an Agent in any watched namespace. The caller can also write AgentTemplates and Harnesses through the API without Kubernetes RBAC.
 
-Creator scoping keeps one caller's Sessions out of another caller's list. However, creator scoping is not a security boundary. For how kagent identifies and authorizes callers, see [Identity]({{< link path="about/substrate-runtime/identity" >}}).
+Creator scoping keeps one caller's Sessions out of another caller's list. However, creator scoping is not a security boundary. For how kagent identifies and authorizes callers, see [Identity]({{< link path="operations/runtime/identity" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="about/substrate-runtime/identity" >}}` title="Identity" subtitle="Learn how kagent identifies each caller and scopes a Session to its creator." >}}
-  {{< card link=`{{< link path="agents/egress-policies" >}}` title="Egress policies" subtitle="Grant an agent access to more destinations, and inject credentials into its requests." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/sandboxing" >}}` title="Sandboxing" subtitle="Learn how Agent Substrate isolates each Actor in its own sandbox." >}}
+  {{< card link=`{{< link path="operations/runtime/identity" >}}` title="Identity" subtitle="Learn how kagent identifies each caller and scopes a Session to its creator." >}}
+  {{< card link=`{{< link path="features/policies" >}}` title="Egress policies" subtitle="Grant an agent access to more destinations, and inject credentials into its requests." >}}
+  {{< card link=`{{< link path="operations/runtime/sandboxing" >}}` title="Sandboxing" subtitle="Learn how Agent Substrate isolates each Actor in its own sandbox." >}}
 {{< /cards >}}

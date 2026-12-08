@@ -6,7 +6,7 @@ Deploy an open source observability stack based on OpenTelemetry (OTel) that col
 - **Collection**: Telemetry collection and routing with the [OpenTelemetry Collector](https://github.com/open-telemetry/opentelemetry-collector).
 - **Visualization**: Dashboards and queries across all three signals with [Grafana](https://github.com/grafana/grafana).
 
-For a smaller stack with Jaeger and Prometheus only, see [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack" >}}).
+For a smaller stack with Jaeger and Prometheus only, see [Lightweight OTel stack]({{< link path="operations/observability/lightweight-otel-stack" >}}).
 
 ## About the stack
 
@@ -41,19 +41,19 @@ flowchart LR
     class kagent,substrate,collector,tempo,loki,prom,grafana inner
 ```
 
-The following table lists what each source sends. For the meaning of each signal, see [Tracing]({{< link path="observability/tracing" >}}) and [Metrics]({{< link path="observability/metrics" >}}).
+The following table lists what each source sends. For the meaning of each signal, see [Tracing]({{< link path="operations/observability/tracing" >}}) and [Metrics]({{< link path="operations/observability/metrics" >}}).
 
 | Source | Traces | Logs | Metrics |
 | ------ | ------ | ---- | ------- |
-| kagent controller and agent runtimes | One trace per agent request, across the controller, the Agent Substrate proxy, and the agent runtime. | Log records from the agent runtimes. Prompts and replies are not among them on the `kagent` runtime, which puts them on spans instead. For how to capture them, see [Audit prompts]({{< link path="observability/audit-prompts" >}}). | Agent runtimes export runtime metrics over OTLP. Prometheus scrapes reconciliation, work queue, and gRPC API metrics from the controller's `/metrics` endpoint. |
+| kagent controller and agent runtimes | One trace per agent request, across the controller, the Agent Substrate proxy, and the agent runtime. | Log records from the agent runtimes. Prompts and replies are not among them on the `kagent` runtime, which puts them on spans instead. For how to capture them, see [Audit prompts]({{< link path="operations/observability/audit-prompts" >}}). | Agent runtimes export runtime metrics over OTLP. Prometheus scrapes reconciliation, work queue, and gRPC API metrics from the controller's `/metrics` endpoint. |
 | Agent Substrate | Separate traces for its own work, such as routing a request to a Worker and resuming an Actor. | A record of every Actor state change, and the router access log. | Actor lifecycle, scheduling, snapshot, image cache, and WorkerPool capacity metrics. |
 
 Agent Substrate traces do not join the trace of the agent request that caused them. To see why a request was slow to start, look up the Agent Substrate trace from the same time window.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
+1. [Install kagent]({{< link path="setup" >}}).
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
 3. Install [`jq`](https://jqlang.org/download/), to read the Session ID and revision out of the CLI's JSON output.
 4. Make sure that your cluster has about 1.5 GB of memory available in addition to kagent. On a kind cluster, the memory limit is the memory that you give Docker.
 
@@ -408,10 +408,10 @@ Turn on the kagent trace, log, and metrics exporters, and point them at the coll
 
    | Setting | Description |
    | ------- | ----------- |
-   | `config.telemetry` | The endpoint and protocol that the controller's own signals export to. An `http://` endpoint sends plaintext. For each field, see [Tracing]({{< link path="observability/tracing#enable-tracing" >}}). |
+   | `config.telemetry` | The endpoint and protocol that the controller's own signals export to. An `http://` endpoint sends plaintext. For each field, see [Tracing]({{< link path="operations/observability/tracing#enable-tracing" >}}). |
    | `config.runtimeDefaults.telemetry` | The same set for every agent runtime that the controller starts. The controller's own settings do not propagate to a runtime, so both blocks name the collector. |
    | `telemetry.traces` | Exports traces. A signal exports when you set its endpoint, and stays off when you omit the endpoint, so neither block takes an `enabled` field. |
-   | `telemetry.logs` | Exports log records. The `kagent` runtime never puts prompts or replies in a log record. For where that content goes, see [Audit prompts]({{< link path="observability/audit-prompts" >}}). |
+   | `telemetry.logs` | Exports log records. The `kagent` runtime never puts prompts or replies in a log record. For where that content goes, see [Audit prompts]({{< link path="operations/observability/audit-prompts" >}}). |
    | `telemetry.metrics` | Exports runtime metrics, such as `gen_ai.invoke_agent.duration`. |
    | `controller.metrics.enabled` | Serves the controller's Prometheus metrics on port `8443` over HTTPS. |
    | `controller.metrics.serviceMonitor` | Creates a ServiceMonitor for the metrics endpoint. The `prometheusServiceAccount` setting binds the metrics reader role to the Prometheus ServiceAccount, which authorizes the scrape. |
@@ -513,7 +513,7 @@ Log in to Grafana, and query each backend from the **Explore** view.
    {{% tab name="Traces" %}}
    Select the **Tempo** data source, then select the **Search** query type. From the **Service Name** list, select `my-first-agent`, the service that the Agent reports as, and run the query. Open a trace to see the controller, proxy, and agent runtime spans of one request.
 
-   To see Agent Substrate's own work, select one of its services from the **Service Name** list instead: `ateapi`, `atelet`, `atecontroller`, or `ateom-gvisor`. For what each service reports, see [Agent Substrate traces]({{< link path="observability/tracing#agent-substrate-traces" >}}).
+   To see Agent Substrate's own work, select one of its services from the **Service Name** list instead: `ateapi`, `atelet`, `atecontroller`, or `ateom-gvisor`. For what each service reports, see [Agent Substrate traces]({{< link path="operations/observability/tracing#agent-substrate-traces" >}}).
    {{% /tab %}}
    {{% tab name="Logs" %}}
    Select the **Loki** data source, and run the following query to show the state changes of your agent's Actor. Agent Substrate names the Actor `session-` followed by the Session ID, so replace `<session-id>` with the value of `$SESSION_ID` from the previous section.
@@ -521,11 +521,11 @@ Log in to Grafana, and query each backend from the **Explore** view.
    {service_name="ateapi"} | ate_actor_name="session-<session-id>"
    ```
 
-   Each record carries the new state of the Actor, such as `resuming`, `running`, or `suspended`. For the meaning of each record, see [Actor state changes]({{< link path="observability/substrate-telemetry#actor-state-changes" >}}).
+   Each record carries the new state of the Actor, such as `resuming`, `running`, or `suspended`. For the meaning of each record, see [Actor state changes]({{< link path="operations/observability/substrate-telemetry#actor-state-changes" >}}).
 
    To see the router access log, with an entry for every request that the router forwards, query `{service_name="agentgateway"}` instead.
 
-   Loki does not hold the prompts and replies of the `kagent` runtime, because that runtime puts them on spans rather than in log records. To audit them, see [Audit prompts]({{< link path="observability/audit-prompts" >}}).
+   Loki does not hold the prompts and replies of the `kagent` runtime, because that runtime puts them on spans rather than in log records. To audit them, see [Audit prompts]({{< link path="operations/observability/audit-prompts" >}}).
    {{% /tab %}}
    {{% tab name="Metrics" %}}
    Select the **Prometheus** data source, and run a query. For example, the following query returns the number of ready Workers in each WorkerPool.
@@ -538,7 +538,7 @@ Log in to Grafana, and query each backend from the **Explore** view.
    sum by (method) (rate(kagent_grpc_server_requests_total[5m]))
    ```
 
-   For more metrics, see [Metrics]({{< link path="observability/metrics" >}}).
+   For more metrics, see [Metrics]({{< link path="operations/observability/metrics" >}}).
    {{% /tab %}}
    {{< /tabs >}}
 
@@ -578,6 +578,6 @@ Log in to Grafana, and query each backend from the **Explore** view.
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
-  {{< card link=`{{< link path="observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
+  {{< card link=`{{< link path="operations/observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
+  {{< card link=`{{< link path="operations/observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
 {{< /cards >}}

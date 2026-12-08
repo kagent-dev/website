@@ -1,4 +1,4 @@
-A **{{< gloss "Plugin" >}}plugin{{< /gloss >}}** is a bundle that an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} attaches with `spec.plugins`. A plugin contains {{< gloss "Skill" >}}skills{{< /gloss >}} and can also declare {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers. Plugins follow the [Agent Plugins](https://agent-plugins.org) 1.0.0 specification. To attach a skill that is published on its own, see [Skills]({{< link path="skills-and-mcp/skills#attach-skills-to-an-agenttemplate" >}}).
+A **{{< gloss "Plugin" >}}plugin{{< /gloss >}}** is a bundle that an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} attaches with `spec.plugins`. A plugin contains {{< gloss "Skill" >}}skills{{< /gloss >}} and can also declare {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers. Plugins follow the [Agent Plugins](https://agent-plugins.org) 1.0.0 specification. To attach a skill that is published on its own, see [Skills]({{< link path="features/skills-and-mcp/skills#attach-skills-to-an-agenttemplate" >}}).
 
 ## Plugin contents
 
@@ -6,7 +6,7 @@ A plugin root contains a manifest, and optionally the skills and the MCP servers
 
 - `plugin.json` (required): The manifest that gives the plugin its name.
 - `skills/`: One subdirectory per skill, each with a `SKILL.md` file at its root.
-- `mcp.json`: Declares MCP servers that kagent adds to the agent's [tools]({{< link path="skills-and-mcp/about-tools" >}}).
+- `mcp.json`: Declares MCP servers that kagent adds to the agent's [tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
 
 kagent reads `name` from the manifest and ignores the rest. A manifest that sets `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, or `extensions` is accepted, but none of those fields change what the agent gets.
 

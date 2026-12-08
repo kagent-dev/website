@@ -9,7 +9,7 @@ A prompt that works tends to carry four things, in roughly this order.
 - **Instructions.** How the agent should behave in the cases that you care about: when to ask for clarification, what to do when a tool fails, and when to refuse.
 - **Response format.** What a good answer looks like. For example, ask for Markdown, or for a summary before detail.
 
-Two things are worth stating explicitly, because models otherwise guess: what the agent should do when it does not know an answer, and whether it should act or ask first when an action is consequential. For approval gates that the runtime enforces rather than the prompt, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+Two things are worth stating explicitly, because models otherwise guess: what the agent should do when it does not know an answer, and whether it should act or ask first when an action is consequential. For approval gates that the runtime enforces rather than the prompt, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ## Set the prompt inline
 
@@ -62,7 +62,7 @@ Use `systemPromptFrom` to keep the prompt outside the AgentTemplate. Several Age
    | `systemPromptFrom.key` | The key within that ConfigMap. |
 
 > [!NOTE]
-> A prompt can come only from a ConfigMap. Earlier versions of kagent also accepted a Secret, through a `systemMessageFrom.type` field that v1alpha3 does not have. A system prompt is not a credential, so keep secrets out of it and pass them to the runtime as [Harness environment variables]({{< link path="agents/agent-harness" >}}) instead.
+> A prompt can come only from a ConfigMap. Earlier versions of kagent also accepted a Secret, through a `systemMessageFrom.type` field that v1alpha3 does not have. A system prompt is not a credential, so keep secrets out of it and pass them to the runtime as [Harness environment variables]({{< link path="features/agents/agent-harness" >}}) instead.
 
 ## Template the prompt
 
@@ -155,6 +155,6 @@ In the output, a failure sets the reason to `ReferenceResolutionFailed` and the 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind the tools that a prompt can refer to." >}}
-  {{< card link=`{{< link path="agents/agent-memory" >}}` title="Agent memory" subtitle="Let an agent carry what it learned into later conversations." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind the tools that a prompt can refer to." >}}
+  {{< card link=`{{< link path="features/agents/agent-memory" >}}` title="Agent memory" subtitle="Let an agent carry what it learned into later conversations." >}}
 {{< /cards >}}

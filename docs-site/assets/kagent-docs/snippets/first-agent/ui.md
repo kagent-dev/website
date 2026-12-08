@@ -16,7 +16,7 @@
    | **Description** | `My personal assistant` |
    | **System prompt** | `You are my personal assistant. Be friendly and concise. Help me plan my day, draft messages, and answer questions.` |
 
-   Leave the other fields as they are. You add tools in [Add an MCP server]({{< link path="get-started/add-an-mcp-server" >}}).
+   Leave the other fields as they are. You add tools in [Add an MCP server]({{< link path="tutorials/add-tools-and-skills/add-an-mcp-server" >}}).
 
 6. Click **Create agent**. The UI returns to the **Agents** list, where the agent shows the **Preparing** status while kagent builds a snapshot of its runtime.
 

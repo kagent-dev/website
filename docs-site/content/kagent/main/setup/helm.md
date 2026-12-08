@@ -15,7 +15,7 @@ This page gets a working installation running with Helm, without the `kagent` CL
 > The database and the object store in this page are for evaluation only. The database runs in the cluster with fixed passwords, without TLS, and without durable storage, and the object store uses the fixed `rustfsadmin` credentials. For an installation that you keep, use your own PostgreSQL, as described in [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}).
 
 {{% panel title="Before you begin" id="before-you-begin" %}}
-1. Have a Kubernetes cluster at version **1.37 or later**. To create a local one, see [Before you begin]({{< link path="setup#before-you-begin" >}}) in the Quickstart.
+1. Have a Kubernetes cluster at version **1.37 or later**. To create a local one, see [Before you begin]({{< link path="quickstart#before-you-begin" >}}) in the Quickstart.
 
 2. Install [`helm`](https://helm.sh/docs/intro/install/) 3, [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl), [`jq`](https://jqlang.org/download/), and [`openssl`](https://www.openssl.org).
 
@@ -320,6 +320,6 @@ Now [deploy an agent]({{< link path="deploy-an-agent" >}}).
   {{< card title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." path="/deploy-an-agent/" >}}
   {{< card title="Advanced Install" subtitle="Your own PostgreSQL, TLS, and every choice explained." path="/setup/installation/#install-with-helm" >}}
   {{< card title="Helm reference" subtitle="Every value of the kagent chart." path="/reference/helm/" >}}
-  {{< card title="Operational considerations" subtitle="What to change before production." path="/operations/operational-considerations/" >}}
+  {{< card title="Operational considerations" subtitle="What to change before production." path="/operations/run-and-maintain/operational-considerations/" >}}
 {{< /cards >}}
 {{% /panel %}}

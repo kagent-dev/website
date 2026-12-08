@@ -1,8 +1,11 @@
 ---
 title: Intro to Kagent
+linkTitle: About
 description: Learn the core concepts and architecture behind kagent 1.0.
 weight: 7
 author: kagent.dev
+aliases:
+  - /kagent/latest/about/architecture/
 ---
 
 {{< tutorial-banner text="What kagent is, the handful of ideas that the rest of the docs build on, and how it runs your agents on Agent Substrate." cta="Start with What is kagent?" page="what-is-kagent" art="logo" >}}

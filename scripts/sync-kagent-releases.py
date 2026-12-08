@@ -11,7 +11,7 @@
 """
 Snapshot the kagent GitHub releases into docs-site/data/kagent_releases.yaml.
 
-The docs render the Changelog page (reference/release-notes/changelog) and the
+The docs render the Changelog page (release-notes/changelog) and the
 "Latest release" callout from that file with the `release-changelog` and
 `latest-release` shortcodes, so the Hugo build never calls the GitHub API.
 Rerun this script after a kagent release and commit the updated data file:

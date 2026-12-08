@@ -48,7 +48,7 @@ export default function SubstrateCalculatorPage() {
           Measured on Agent Substrate v1.0.0-rc2 with gVisor, on one node with 16 vCPUs, with a minimal Go agent that starts in almost no time, and object storage in the same region. The values are medians of the measured wake-ups. Your agent&apos;s own start time adds to a wake-up with a Volumes snapshot.
         </p>
         <div className="mt-8 flex flex-wrap gap-6 text-sm">
-          <a href={`${DOCS}/about/substrate-runtime/sandboxing`} className="group flex items-center gap-1.5 text-violet-300 hover:text-violet-200">
+          <a href={`${DOCS}/operations/runtime/sandboxing`} className="group flex items-center gap-1.5 text-violet-300 hover:text-violet-200">
             Read about the runtime <span className="transition group-hover:translate-x-0.5">→</span>
           </a>
           <a href={SUBSTRATE} className="group flex items-center gap-1.5 text-violet-300 hover:text-violet-200">

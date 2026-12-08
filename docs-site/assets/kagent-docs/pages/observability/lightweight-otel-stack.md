@@ -5,11 +5,11 @@ Deploy a small observability stack based on OpenTelemetry (OTel) that collects t
 - **Collection**: Telemetry collection and routing with the [OpenTelemetry Collector](https://github.com/open-telemetry/opentelemetry-collector).
 - **Logs**: No logging backend. The collector prints the logs that it receives to its own output.
 
-This stack follows the setup that Agent Substrate uses for its own local testing, and it needs less memory than the [OTel stack]({{< link path="observability/otel-stack" >}}) with Grafana.
+This stack follows the setup that Agent Substrate uses for its own local testing, and it needs less memory than the [OTel stack]({{< link path="operations/observability/otel-stack" >}}) with Grafana.
 
 ## About the stack
 
-The stack has no logging backend. The collector prints the logs that it receives to its own output, which is enough to confirm that logs arrive. To store and query logs, such as the Actor state changes that Agent Substrate records, use the [OTel stack]({{< link path="observability/otel-stack" >}}), which adds Loki.
+The stack has no logging backend. The collector prints the logs that it receives to its own output, which is enough to confirm that logs arrive. To store and query logs, such as the Actor state changes that Agent Substrate records, use the [OTel stack]({{< link path="operations/observability/otel-stack" >}}), which adds Loki.
 </br></br>
 
 ```mermaid
@@ -34,12 +34,12 @@ flowchart LR
     class kagent,substrate,collector,jaeger,prom inner
 ```
 
-For what kagent and Agent Substrate each send, see [About the stack]({{< link path="observability/otel-stack#about-the-stack" >}}) in the OTel stack guide.
+For what kagent and Agent Substrate each send, see [About the stack]({{< link path="operations/observability/otel-stack#about-the-stack" >}}) in the OTel stack guide.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}).
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
+1. [Install kagent]({{< link path="setup" >}}).
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
 3. Install [`jq`](https://jqlang.org/download/), to read the Session ID and revision out of the CLI's JSON output.
 
 ## Install Jaeger
@@ -347,7 +347,7 @@ Check each signal in turn: traces in Jaeger, metrics in Prometheus, and logs in 
       kubectl port-forward -n telemetry svc/jaeger 16686:16686
       ```
    2. In your browser, open Jaeger at [http://localhost:16686](http://localhost:16686).
-   3. From the **Service** list, select `my-first-agent`, and click **Find Traces**. To see Agent Substrate's own work, select one of its services instead: `ateapi`, `atelet`, `atecontroller`, or `ateom-gvisor`. For what each service reports, see [Agent Substrate traces]({{< link path="observability/tracing#agent-substrate-traces" >}}).
+   3. From the **Service** list, select `my-first-agent`, and click **Find Traces**. To see Agent Substrate's own work, select one of its services instead: `ateapi`, `atelet`, `atecontroller`, or `ateom-gvisor`. For what each service reports, see [Agent Substrate traces]({{< link path="operations/observability/tracing#agent-substrate-traces" >}}).
 
 2. Review the metrics in Prometheus.
    1. Forward the Prometheus port, and leave the command running.
@@ -355,7 +355,7 @@ Check each signal in turn: traces in Jaeger, metrics in Prometheus, and logs in 
       kubectl port-forward -n telemetry svc/prometheus-server 9090:80
       ```
    2. In your browser, open Prometheus at [http://localhost:9090/targets](http://localhost:9090/targets), and confirm that the `otel-collector` and `kagent-controller` targets are `UP`.
-   3. Open the **Query** page, and run a query such as `ate_workerpool_ready_workers`. For more metrics, see [Metrics]({{< link path="observability/metrics" >}}).
+   3. Open the **Query** page, and run a query such as `ate_workerpool_ready_workers`. For more metrics, see [Metrics]({{< link path="operations/observability/metrics" >}}).
 
 3. Check that the collector receives logs. Each line reports a batch of log records from one source.
    ```bash
@@ -397,7 +397,7 @@ Check each signal in turn: traces in Jaeger, metrics in Prometheus, and logs in 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
-  {{< card link=`{{< link path="observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
-  {{< card link=`{{< link path="observability/otel-stack" >}}` title="OTel stack" subtitle="Add Loki and Grafana to store logs and view every signal in one place." >}}
+  {{< card link=`{{< link path="operations/observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
+  {{< card link=`{{< link path="operations/observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
+  {{< card link=`{{< link path="operations/observability/otel-stack" >}}` title="OTel stack" subtitle="Add Loki and Grafana to store logs and view every signal in one place." >}}
 {{< /cards >}}

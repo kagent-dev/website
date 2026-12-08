@@ -1,6 +1,6 @@
 ## Getting started
 
-To start using kagent, follow the [Quickstart]({{< link path="setup" >}}). It installs kagent on a local kind cluster in a few commands. Then [deploy an agent]({{< link path="deploy-an-agent" >}}). For a deeper understanding of how the pieces fit together, see [kagent architecture]({{< link path="about/architecture/kagent" >}}).
+To start using kagent, follow the [Quickstart]({{< link path="quickstart" >}}). It installs kagent on a local kind cluster in a few commands. Then [deploy an agent]({{< link path="deploy-an-agent" >}}). For a deeper understanding of how the pieces fit together, see [kagent architecture]({{< link path="about/kagent-architecture" >}}).
 
 Ready to contribute? Visit the [GitHub repository](https://github.com/kagent-dev) to learn how you can help expand the ecosystem of cloud-native AI agents.
 

@@ -27,7 +27,7 @@ helm upgrade --install kagent \
 
 Both of the following proxy configurations work. Choose the one that matches your infrastructure. If you enable oauth2-proxy for SSO, the proxy must strip the prefix: with the prefix forwarded, oauth2-proxy cannot match its own sign-in and skip-authentication paths, and sign-in fails.
 
-Both examples set `client_max_body_size`. A default nginx allows `1m`, so a larger attachment is rejected with a `413` before it reaches the UI pod. Keep the limit above the 10 MB that one message can carry. For the attachment limits, see [Attach files to a message]({{< link path="ui/launch-ui#attach-files-to-a-message" >}}).
+Both examples set `client_max_body_size`. A default nginx allows `1m`, so a larger attachment is rejected with a `413` before it reaches the UI pod. Keep the limit above the 10 MB that one message can carry. For the attachment limits, see [Attach files to a message]({{< link path="features/ui/launch-ui#attach-files-to-a-message" >}}).
 
 ### Proxy strips the prefix
 
@@ -128,5 +128,5 @@ Error: execution error at (kagent/templates/ui-deployment.yaml:21:31): ui.basePa
 
 {{< cards >}}
   {{< card link=`{{< link path="setup/installation#install-with-helm" >}}` title="Advanced Install" subtitle="The full install steps this page's `ui.basePath` value plugs into." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/identity" >}}` title="Identity" subtitle="How kagent resolves a caller's identity and scopes a Session to its creator." >}}
+  {{< card link=`{{< link path="operations/runtime/identity" >}}` title="Identity" subtitle="How kagent resolves a caller's identity and scopes a Session to its creator." >}}
 {{< /cards >}}

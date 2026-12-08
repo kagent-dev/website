@@ -2,7 +2,7 @@
 
 Every {{< gloss "Agent" >}}Agent{{< /gloss >}} is reachable over the {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) protocol through the kagent controller. This example calls that service directly to read an Agent's card, send it a message, stream a reply, and answer the agent when it pauses for a person.
 
-In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="examples/agents-via-mcp" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="about/core-concepts" >}}).
+In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="features/mcp-server/agents" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the requests and replies directly. Real callers use an A2A client library rather than assembling requests by hand.
 
@@ -26,7 +26,7 @@ Both forms replace the `/api/a2a/<namespace>/<agent-name>/` URL paths that kagen
 
 A caller addresses the Agent rather than one Session. The message's `contextId` selects the Session. Omitting both a `contextId` and a task ID starts a new {{< gloss "Session" >}}Session{{< /gloss >}}, and repeating a `contextId` continues that Session.
 
-If the Agent, the Session, or the task does not exist, an A2A call fails with `TaskNotFound` (JSON-RPC code `-32001`, or gRPC `NOT_FOUND`). Over HTTP, a request for the card of an Agent that does not exist returns `404`. To learn when kagent deletes a Session, see [Expire idle Sessions]({{< link path="operations/operational-considerations#expire-idle-sessions" >}}).
+If the Agent, the Session, or the task does not exist, an A2A call fails with `TaskNotFound` (JSON-RPC code `-32001`, or gRPC `NOT_FOUND`). Over HTTP, a request for the card of an Agent that does not exist returns `404`. To learn when kagent deletes a Session, see [Expire idle Sessions]({{< link path="operations/run-and-maintain/operational-considerations#expire-idle-sessions" >}}).
 
 {{< reuse "kagent-docs/snippets/examples/a2a-port-warning.md" >}}
 
@@ -117,7 +117,7 @@ An A2A client typically starts by reading the agent card, which tells it what th
    * The `capabilities.extensions` list identifies the optional extensions that the agent supports. A client opts into the human-in-the-loop extension per call to answer pauses. Through the usage extension, the agent reports the tokens that a task uses. For the payload, see [Read token usage](#read-token-usage).
 
 > [!NOTE]
-> The card does not include `skills`. kagent 0.x let you declare agent card skills in an `a2aConfig` block. However, v1alpha3 does not have that field, so kagent generates the card only from the AgentTemplate's name and description. An AgentTemplate's `spec.skills` field is a different feature: those are [Agent Skills]({{< link path="skills-and-mcp/skills" >}}) that the agent can use, not advertisements to a caller.
+> The card does not include `skills`. kagent 0.x let you declare agent card skills in an `a2aConfig` block. However, v1alpha3 does not have that field, so kagent generates the card only from the AgentTemplate's name and description. An AgentTemplate's `spec.skills` field is a different feature: those are [Agent Skills]({{< link path="features/skills-and-mcp/skills" >}}) that the agent can use, not advertisements to a caller.
 
 ## Send a message
 
@@ -126,7 +126,7 @@ An A2A client typically starts by reading the agent card, which tells it what th
 A message part can also contain a file. Put the file's bytes in the part's `raw` field, which JSON encodes as base64, and set `filename` and `mediaType` on the same part. To send a link to a file, set the part's `url` field in place of `raw`. When the ModelConfig sets `apiFormat: responses`, or the provider is Gemini, the model fetches the file from the link. Every other model receives the link as text.
 
 > [!NOTE]
-> Unlike the UI, which checks each file as you stage it, this path accepts any media type. When the ModelConfig sets `apiFormat: responses`, a PDF, `.docx`, `.xlsx`, or `.pptx` file reaches the model as a file. Any other file whose media type is not text-like reaches the model as the note `[Uploaded file "report.pdf" (application/pdf) could not be read as text.]` instead of contents. The controller's gRPC server rejects any message over 16 MiB, framing included. For how files reach the model, and the file types and sizes that the UI accepts, see [Attach files to a message]({{< link path="ui/launch-ui#attach-files-to-a-message" >}}).
+> Unlike the UI, which checks each file as you stage it, this path accepts any media type. When the ModelConfig sets `apiFormat: responses`, a PDF, `.docx`, `.xlsx`, or `.pptx` file reaches the model as a file. Any other file whose media type is not text-like reaches the model as the note `[Uploaded file "report.pdf" (application/pdf) could not be read as text.]` instead of contents. The controller's gRPC server rejects any message over 16 MiB, framing included. For how files reach the model, and the file types and sizes that the UI accepts, see [Attach files to a message]({{< link path="features/ui/launch-ui#attach-files-to-a-message" >}}).
 
 1. Send a message to the Agent. Omitting a `contextId` starts a new Session.
    ```bash
@@ -498,7 +498,7 @@ Answering a pause needs the human-in-the-loop extension, which a caller requests
 > [!IMPORTANT]
 > A caller that does not request the extension is still interrupted. The task stops at `TASK_STATE_INPUT_REQUIRED`, and the question arrives as ordinary text on the status message. However, the metadata does not include a request `id`. Without that `id`, the caller cannot answer the pause, so the task waits until the task is canceled. Request the extension on any call to an agent that can pause.
 
-A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+A tool approval works in the same way, but the agent sends `tool_approval_request`, and the caller answers with `tool_approval_response`. For the pause kinds, the approval model, and what a nested agent's pause looks like, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ## Verify the tasks
 
@@ -560,9 +560,9 @@ A caller that talks to an Agent over A2A without the kagent CLI: it reads the ca
 
 | Feature | What you did | Read more |
 | --- | --- | --- |
-| A2A service | Called `lf.a2a.v1.A2AService` on the controller, over gRPC and HTTP/JSON-RPC | [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}) |
+| A2A service | Called `lf.a2a.v1.A2AService` on the controller, over gRPC and HTTP/JSON-RPC | [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}) |
 | Sessions and tasks | Started Sessions with `contextId`, and read and listed their tasks | [Core concepts]({{< link path="about/core-concepts" >}}) |
-| Human in the loop | Answered an agent that paused with `TASK_STATE_INPUT_REQUIRED` | [Human in the loop]({{< link path="agents/human-in-the-loop" >}}) |
+| Human in the loop | Answered an agent that paused with `TASK_STATE_INPUT_REQUIRED` | [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}) |
 
 ## Clean up
 
@@ -579,7 +579,7 @@ This example does not create Kubernetes resources. The tasks that your messages 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="examples/agents-via-mcp" >}}` title="Use agents from an MCP client" subtitle="Reach the same agents through MCP instead, from Claude Code or Cursor." >}}
-  {{< card link=`{{< link path="agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Handle an agent that pauses to ask a question or request approval." >}}
-  {{< card link=`{{< link path="observability/tracing" >}}` title="Tracing" subtitle="Follow one A2A call from the controller through to the Actor that served it." >}}
+  {{< card link=`{{< link path="features/mcp-server/agents" >}}` title="Use agents from an MCP client" subtitle="Reach the same agents through MCP instead, from Claude Code or Cursor." >}}
+  {{< card link=`{{< link path="features/agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Handle an agent that pauses to ask a question or request approval." >}}
+  {{< card link=`{{< link path="operations/observability/tracing" >}}` title="Tracing" subtitle="Follow one A2A call from the controller through to the Actor that served it." >}}
 {{< /cards >}}

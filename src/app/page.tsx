@@ -58,7 +58,7 @@ const HOW = [
     body: "The model, the prompt, the MCP tools, skills and plugins. What the agent does, owned by kagent.",
     Visual: TemplateVisual,
     link: "Agent templates",
-    href: `${DOCS}/agents/declarative-agents`,
+    href: `${DOCS}/features/agents/declarative-agents`,
   },
   {
     kind: "Harness",
@@ -67,7 +67,7 @@ const HOW = [
     body: "The runtime, the warm WorkerPool and where snapshots go. How and where the agent runs, handed to Agent Substrate.",
     Visual: HarnessVisual,
     link: "Harnesses",
-    href: `${DOCS}/agents/agent-harness`,
+    href: `${DOCS}/features/agents/agent-harness`,
   },
   {
     kind: "Agent",
@@ -87,7 +87,7 @@ const TRUST = [
     Icon: Fingerprint,
     body: "Each actor proves who it is with a certificate, and can present an Actor token to the services it calls, so policy follows the agent rather than the pod.",
     link: "Identity",
-    href: `${DOCS}/about/substrate-runtime/identity`,
+    href: `${DOCS}/operations/runtime/identity`,
   },
   {
     tag: "no credentials",
@@ -95,7 +95,7 @@ const TRUST = [
     Icon: KeyRound,
     body: "Sandboxes hold no API keys. The egress gateway injects credentials into the calls a policy allows, so the agent never sees the secret.",
     link: "Credential injection",
-    href: `${DOCS}/about/substrate-runtime/networking-and-egress#credential-injection`,
+    href: `${DOCS}/operations/runtime/networking-and-egress#credential-injection`,
   },
   {
     tag: "no open network",
@@ -103,7 +103,7 @@ const TRUST = [
     Icon: GlobeLock,
     body: "Every outbound connection goes through the egress gateway and is checked against the agent's EgressPolicy. Anything no rule allows is denied.",
     link: "Egress policies",
-    href: `${DOCS}/agents/egress-policies`,
+    href: `${DOCS}/features/policies`,
   },
   {
     tag: "no escape",
@@ -111,7 +111,7 @@ const TRUST = [
     Icon: Container,
     body: "Each conversation runs in its own gVisor sandbox or microVM, isolated from the host and from every other agent on the same worker.",
     link: "Sandboxing",
-    href: `${DOCS}/about/substrate-runtime/sandboxing`,
+    href: `${DOCS}/operations/runtime/sandboxing`,
   },
 ];
 
@@ -281,7 +281,7 @@ export default function Home() {
               Each conversation runs as its own sandboxed actor, while thousands of them share a small pool of workers.
             </p>
           </div>
-          <a href={`${DOCS}/about/substrate-runtime/sandboxing`} className="group flex items-center gap-1.5 text-sm text-violet-300 hover:text-violet-200">
+          <a href={`${DOCS}/operations/runtime/sandboxing`} className="group flex items-center gap-1.5 text-sm text-violet-300 hover:text-violet-200">
             Read about the runtime <span className="transition group-hover:translate-x-0.5">→</span>
           </a>
         </div>

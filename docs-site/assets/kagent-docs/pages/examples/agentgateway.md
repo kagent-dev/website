@@ -20,7 +20,7 @@ For how an agent reaches its model through a ModelConfig, see [Core concepts]({{
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="install" >}}), and [create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a {{< gloss "Harness" >}}Harness{{< /gloss >}} to pair with. This example uses a Harness named `my-first-harness` in the `kagent` namespace.
+1. [Install kagent]({{< link path="setup" >}}), and [create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}) so that you have a {{< gloss "Harness" >}}Harness{{< /gloss >}} to pair with. This example uses a Harness named `my-first-harness` in the `kagent` namespace.
 
 2. Set up [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}), which installs agentgateway with `--set agentgatewayModels.enabled=true` and creates a `Gateway` named `agentgateway-proxy` and an `AgentgatewayModel` named `gpt-4o-mini`.
 
@@ -387,6 +387,6 @@ A prompt guard at the gateway that keeps PII in an agent's prompts and tool resu
 
 {{< cards >}}
   {{< card link=`{{< link path="setup/model-providers/byo-agentgateway" >}}` title="agentgateway model routing" subtitle="Review the Gateway, AgentgatewayModel, and ModelConfig that carry an agent's model traffic." >}}
-  {{< card link=`{{< link path="observability/audit-prompts" >}}` title="Audit prompts" subtitle="Review where each runtime records the prompts and replies that your agents exchange with a model, and how to capture them for an audit." >}}
+  {{< card link=`{{< link path="operations/observability/audit-prompts" >}}` title="Audit prompts" subtitle="Review where each runtime records the prompts and replies that your agents exchange with a model, and how to capture them for an audit." >}}
   {{< card link="https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/guardrails/regex/#block-requests-with-pii" title="agentgateway regex guardrails" subtitle="Read the full set of regex guards, masking rules, and built-in patterns in the agentgateway documentation." >}}
 {{< /cards >}}

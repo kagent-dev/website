@@ -1,8 +1,8 @@
 ## About this tutorial
 
-[Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend and resume, pins its conversation with a checkpoint, and forks that checkpoint into a second Session. For how a Session maps to an Actor, see [Core concepts]({{< link path="about/core-concepts" >}}).
+[Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend and resume, pins its conversation with a checkpoint, and forks that checkpoint into a second Session. For how a Session maps to an Actor, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
-The Actor that these steps follow is also the isolation boundary. Every Actor runs in its own {{< gloss "gVisor" >}}gVisor{{< /gloss >}} sandbox rather than sharing one with its neighbors. This isolation allows a model to safely run tools and execute commands. For what the sandbox blocks, see [Sandboxing]({{< link path="about/substrate-runtime/sandboxing" >}}).
+The Actor that these steps follow is also the isolation boundary. Every Actor runs in its own {{< gloss "gVisor" >}}gVisor{{< /gloss >}} sandbox rather than sharing one with its neighbors. This isolation allows a model to safely run tools and execute commands. For what the sandbox blocks, see [Sandboxing]({{< link path="operations/runtime/sandboxing" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
@@ -89,7 +89,7 @@ Checkpoints have no kagent CLI commands yet, so this example calls `CheckpointSe
    +--------------------------------------+----------------+-------+----------------------+
    ```
 
-The Session stays `READY` throughout all steps. A suspended agent remains listed and readable because suspension is a property of the Actor underneath the conversation, not of the conversation itself. For the full cycle, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}).
+The Session stays `READY` throughout all steps. A suspended agent remains listed and readable because suspension is a property of the Actor underneath the conversation, not of the conversation itself. For the full cycle, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume" >}}).
 
 > [!NOTE]
 > Two objects report state on this page, and each interface names its states differently. `kubectl ate get actors` reports the Actor's state in full, such as `ACTOR_STATE_SUSPENDED`, because the command prints the Agent Substrate enum name. The kagent CLI trims the prefix from the Session's state and prints `READY`, and the same value reaches you as `RUNTIME_STATE_READY` in a `grpcurl` response. Checkpoints have no CLI command yet, so the next section calls the API directly and reads the checkpoint's state in full, as `CHECKPOINT_STATE_READY`.
@@ -211,10 +211,10 @@ One conversation, pinned at a turn and forked into a second one, on top of an Ac
 
 | Feature | What you did | Read more |
 | --- | --- | --- |
-| Suspend and resume | Watched the Actor give up its Worker between turns and resume for the next one | [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}) |
-| Checkpoints | Pinned a finished turn with `CreateCheckpoint` | [Checkpoints]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}) |
-| Forked Sessions | Started a second Session from the checkpoint with `ForkSession` | [Checkpoints]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}) |
-| Sandboxing | Every Actor in this example ran in its own gVisor sandbox | [Sandboxing]({{< link path="about/substrate-runtime/sandboxing" >}}) |
+| Suspend and resume | Watched the Actor give up its Worker between turns and resume for the next one | [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume" >}}) |
+| Checkpoints | Pinned a finished turn with `CreateCheckpoint` | [Checkpoints]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}) |
+| Forked Sessions | Started a second Session from the checkpoint with `ForkSession` | [Checkpoints]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}) |
+| Sandboxing | Every Actor in this example ran in its own gVisor sandbox | [Sandboxing]({{< link path="operations/runtime/sandboxing" >}}) |
 
 ## Clean up
 
@@ -233,7 +233,7 @@ One conversation, pinned at a turn and forked into a second one, on top of an Ac
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="about/substrate-runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand the snapshot cycle that checkpoints pin." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/sandboxing" >}}` title="Sandboxing" subtitle="See what the sandbox around each Actor isolates." >}}
-  {{< upstream >}}{{< card link=`{{< link path="about/substrate-runtime/identity" >}}` title="Identity" subtitle="See who owns a Session and the checkpoints taken on it." >}}{{< /upstream >}}
+  {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Understand the snapshot cycle that checkpoints pin." >}}
+  {{< card link=`{{< link path="operations/runtime/sandboxing" >}}` title="Sandboxing" subtitle="See what the sandbox around each Actor isolates." >}}
+  {{< upstream >}}{{< card link=`{{< link path="operations/runtime/identity" >}}` title="Identity" subtitle="See who owns a Session and the checkpoints taken on it." >}}{{< /upstream >}}
 {{< /cards >}}

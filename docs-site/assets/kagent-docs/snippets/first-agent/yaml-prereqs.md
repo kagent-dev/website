@@ -1,4 +1,4 @@
-1. [Install kagent]({{< link path="install" >}}).
+1. [Install kagent]({{< link path="setup" >}}).
 2. {{< reuse "kagent-docs/snippets/install-cli.md" >}}
 
 3. Install [`jq`](https://jqlang.org/download/), to read the Session ID out of the CLI's JSON output.

@@ -2,7 +2,7 @@
 
 The `byo` runtime runs a container image that you build, so long as the image implements kagent's {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) contract. This example takes the shortest path through that contract: build the minimal BYO agent that kagent tests itself against, run it on a {{< gloss "Harness" >}}Harness{{< /gloss >}}, and invoke it.
 
-The agent that you build here does not call a model or bind tools. It answers every message with a fixed string, which makes it a poor agent and a clear demonstration: everything that happens between `kagent agent invoke` and that reply is kagent's half of the contract. To review the contract and the configured agents that read their AgentTemplate instead of ignoring it, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}). For how a Harness, an AgentTemplate, and an Agent fit together, see [Core concepts]({{< link path="about/core-concepts" >}}).
+The agent that you build here does not call a model or bind tools. It answers every message with a fixed string, which makes it a poor agent and a clear demonstration: everything that happens between `kagent agent invoke` and that reply is kagent's half of the contract. To review the contract and the configured agents that read their AgentTemplate instead of ignoring it, see [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}). For how a Harness, an AgentTemplate, and an Agent fit together, see [Core concepts]({{< link path="about/core-concepts" >}}).
 
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
@@ -13,7 +13,7 @@ The agent that you build here does not call a model or bind tools. It answers ev
 
 1. [Install kagent]({{< link path="setup/installation#verify-the-installation" >}}), including the port-forward to the controller's gRPC API.
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a Harness, an AgentTemplate, and an Agent to model these on, and a snapshot location to reuse.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}) so that you have a Harness, an AgentTemplate, and an Agent to model these on, and a snapshot location to reuse.
 
 3. Install the following tools.
    * [Docker](https://docs.docker.com/get-started/get-docker/)
@@ -103,7 +103,7 @@ A `byo` Harness carries two fields that the other runtimes do not need: an empty
    ```
 
    > [!NOTE]
-   > This Harness does not set a port, because `byoa2a/main.go` reads `runtime.port` from the compiled configuration and falls back to `80`. An image that binds another port still reports `READY`. The mismatch surfaces only on the first invoke. For the requirements that a BYO image must meet, and the error that the invoke returns, see [Bring your own agent]({{< link path="agents/bring-your-own-agent#the-a2a-contract" >}}).
+   > This Harness does not set a port, because `byoa2a/main.go` reads `runtime.port` from the compiled configuration and falls back to `80`. An image that binds another port still reports `READY`. The mismatch surfaces only on the first invoke. For the requirements that a BYO image must meet, and the error that the invoke returns, see [Bring your own agent]({{< link path="features/agents/bring-your-own-agent#the-a2a-contract" >}}).
 
 2. Create the AgentTemplate and an Agent that pairs it with the Harness. `description` is the only field that this template needs.
    ```yaml
@@ -179,7 +179,7 @@ At this point, the BYO agent behaves in the same way as any other. The {{< gloss
 
    That string is hardcoded, so the reply itself proves nothing. Its path proves the contract: kagent compiled a revision, Agent Substrate started a sandboxed {{< gloss "Actor" >}}Actor{{< /gloss >}} from your image, the controller routed the message to it, and your executor answered.
 
-4. Send another message to the same Session. The reply does not change, but the message reaches the same Actor. Agent Substrate suspended that Actor after the first turn and resumed it for this message. For more information about the Actor lifecycle, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#suspension-between-turns" >}}).
+4. Send another message to the same Session. The reply does not change, but the message reaches the same Actor. Agent Substrate suspended that Actor after the first turn and resumed it for this message. For more information about the Actor lifecycle, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#suspension-between-turns" >}}).
    ```bash
    kagent agent invoke --session $SESSION_ID --task "hello again"
    ```
@@ -228,7 +228,7 @@ Before you write an agent of your own, read the parts of `go/core/test/byoa2a/ma
 
    `ControlPlaneURL` is required because the helper reports task state to the kagent API. The `cmp.Or` fallbacks cover a configuration document that omits the port or the name. All of this stays as it is in an agent of your own.
 
-This agent ignores the rest of the configuration. To honor the AgentTemplate instead, read the other fields of the document that `LoadAgentConfig` returns. To review what the document contains, see [Compare BYO and declarative agents]({{< link path="agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
+This agent ignores the rest of the configuration. To honor the AgentTemplate instead, read the other fields of the document that `LoadAgentConfig` returns. To review what the document contains, see [Compare BYO and declarative agents]({{< link path="features/agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
 
 ## Build and run your own agent
 
@@ -269,9 +269,9 @@ A BYO agent image that kagent runs on a Harness of its own, and that answers thr
 
 | Feature | What you did | Read more |
 | --- | --- | --- |
-| Bring your own agent | Ran your own image on a `byo` Harness | [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}) |
-| Harness | Set the image, the entrypoint, and the WorkerPool that the agent runs on | [Agent harness]({{< link path="agents/agent-harness" >}}) |
-| Sessions over A2A | Invoked the agent from the kagent CLI, and watched its Actor resume between turns | [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#suspension-between-turns" >}}) |
+| Bring your own agent | Ran your own image on a `byo` Harness | [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}) |
+| Harness | Set the image, the entrypoint, and the WorkerPool that the agent runs on | [Agent harness]({{< link path="features/agents/agent-harness" >}}) |
+| Sessions over A2A | Invoked the agent from the kagent CLI, and watched its Actor resume between turns | [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#suspension-between-turns" >}}) |
 
 ## Clean up
 
@@ -290,7 +290,7 @@ A BYO agent image that kagent runs on a Harness of its own, and that answers thr
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="agents/bring-your-own-agent" >}}` title="Bring your own agent" subtitle="Read the full A2A contract and the limits of the byo runtime." >}}
-  {{< card link=`{{< link path="examples/a2a-agents" >}}` title="Call an agent over A2A" subtitle="Talk to this Agent with grpcurl instead of the CLI." >}}
-  {{< card link=`{{< link path="examples/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor behind your image suspend and checkpoint." >}}
+  {{< card link=`{{< link path="features/agents/bring-your-own-agent" >}}` title="Bring your own agent" subtitle="Read the full A2A contract and the limits of the byo runtime." >}}
+  {{< card link=`{{< link path="tutorials/connect-agents/a2a-agents" >}}` title="Call an agent over A2A" subtitle="Talk to this Agent with grpcurl instead of the CLI." >}}
+  {{< card link=`{{< link path="tutorials/run-agents-safely/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor behind your image suspend and checkpoint." >}}
 {{< /cards >}}

@@ -127,7 +127,7 @@ spec:
 
 ## Memory embeddings
 
-A Foundry deployment can also serve the embedding model behind [long-term memory]({{< link path="agents/agent-memory" >}}). Point a second ModelConfig at your embedding deployment, reusing the Secret that [Create the ModelConfig](#create-the-modelconfig) creates, then name it from the Harness's `spec.kagent.memory.modelConfigRef`.
+A Foundry deployment can also serve the embedding model behind [long-term memory]({{< link path="features/agents/agent-memory" >}}). Point a second ModelConfig at your embedding deployment, reusing the Secret that [Create the ModelConfig](#create-the-modelconfig) creates, then name it from the Harness's `spec.kagent.memory.modelConfigRef`.
 
 ```yaml
 kubectl apply -f - <<EOF
@@ -158,6 +158,6 @@ EOF
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-agent" >}}` title="Your first agent" subtitle="Create an agent that uses this model, and hold a conversation with it." >}}
+  {{< card link=`{{< link path="tutorials/build-and-configure/your-first-agent" >}}` title="Your first agent" subtitle="Create an agent that uses this model, and hold a conversation with it." >}}
   {{< card link=`{{< link path="setup/model-providers/azure-openai" >}}` title="Azure OpenAI" subtitle="Reach OpenAI models hosted directly on Azure OpenAI." >}}
 {{< /cards >}}

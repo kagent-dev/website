@@ -11,9 +11,9 @@ The schema goes in one of two AgentTemplate fields, `spec.outputSchema` or `spec
 
 ## Before you begin
 
-1. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have the `my-first-harness` Harness and the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that the AgentTemplates in this guide use. That guide also has you install the kagent CLI and `jq`.
+1. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have the `my-first-harness` Harness and the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that the AgentTemplates in this guide use. That guide also has you install the kagent CLI and `jq`.
 
-   Structured output needs a Harness resource that selects the `kagent` harness with the `golang-adk` image, as `my-first-harness` does. For a Harness of your own, use the `kagent` block and the same `workload.image` as `my-first-harness`. On the `codex`, `claude`, or `byo` harness, an Agent whose template sets a schema is rejected with `Harness runtime "<name>" does not support structured output`. For the differences between harnesses, see [Choose a harness]({{< link path="agents/agent-harness#choose-a-harness" >}}).
+   Structured output needs a Harness resource that selects the `kagent` harness with the `golang-adk` image, as `my-first-harness` does. For a Harness of your own, use the `kagent` block and the same `workload.image` as `my-first-harness`. On the `codex`, `claude`, or `byo` harness, an Agent whose template sets a schema is rejected with `Harness runtime "<name>" does not support structured output`. For the differences between harnesses, see [Choose a harness]({{< link path="features/agents/agent-harness#choose-a-harness" >}}).
 
 2. Check your kagent CLI version. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI. A CLI from another release can fail with `unknown command`.
    ```bash
@@ -266,7 +266,7 @@ The runtime holds back the agent's partial output while the agent writes its ans
 
 ## Agents as tools
 
-The schema applies only to the root agent, which is the agent of the AgentTemplate that the Agent names. An AgentTemplate [bound to it as a subagent]({{< link path="skills-and-mcp/about-tools#subagents-as-tools" >}}) does not inherit the schema. If the bound AgentTemplate has a schema of its own, that schema applies only to Agents that name it directly.
+The schema applies only to the root agent, which is the agent of the AgentTemplate that the Agent names. An AgentTemplate [bound to it as a subagent]({{< link path="features/skills-and-mcp/about-tools#subagents-as-tools" >}}) does not inherit the schema. If the bound AgentTemplate has a schema of its own, that schema applies only to Agents that name it directly.
 
 If the subagent uses a `Shared` binding, the root agent can hand the conversation to the bound agent, which then answers in its place, in that turn and in the turns that follow. Those tasks fail with `output_validation_failed: root agent produced no result artifact`, because the answers do not come from the root agent. The bound agent's answers still reach the caller as text. Give a schema only to an AgentTemplate whose own agent writes the final answer.
 
@@ -369,6 +369,6 @@ A change to a ConfigMap does not change the AgentTemplate's `metadata.generation
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="agents/system-prompts" >}}` title="System prompts" subtitle="Tell the agent what to put in the fields that the schema requires." >}}
-  {{< card link=`{{< link path="agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the four harnesses and what each one supports." >}}
+  {{< card link=`{{< link path="features/agents/system-prompts" >}}` title="System prompts" subtitle="Tell the agent what to put in the fields that the schema requires." >}}
+  {{< card link=`{{< link path="features/agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the four harnesses and what each one supports." >}}
 {{< /cards >}}

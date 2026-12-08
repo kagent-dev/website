@@ -260,24 +260,20 @@ params:
       - label: Overview
         root: true
       - label: Setup
-        paths: [install, introduction/installation]
-        also: [setup, setup/helm, setup/installation, setup/model-providers]
+        paths: [setup, introduction/installation]
       - label: Tutorials
-        paths: [get-started, getting-started]
-        also: [examples]
+        paths: [tutorials, getting-started]
       - label: Features
         paths: [features]
-        also: [agents, skills-and-mcp, sandboxes, ui]
       - label: Operations
-        paths: [operate]
-        also: [observability, operations, about/substrate-runtime]
+        paths: [operations]
       - label: KMCP
         abs: /kmcp
         versions: ["0.x"]
       - label: Reference
         paths: [reference, resources]
       - label: Release notes
-        paths: [reference/release-notes, resources/release-notes]
+        paths: [release-notes, resources/release-notes]
 
   # "Download all docs (PDF)" in the Copy-as-Markdown menu on docs pages, added by
   # the module's copy-markdown.html. Setting `distribution` turns the item on and
