@@ -82,11 +82,7 @@ ignoreLogs:
 
 params:
   # Google Tag Manager for the Hugo docs pages only (the Next.js marketing pages
-  # load their own container in src/app/layout.tsx). GTM-52V76X4K is the Solo
-  # docs container; it sends to the "Solo Docs - GA4" property. The loader in
-  # layouts/partials/custom/head-end.html runs only in production builds and
-  # only when the page is served from gtmHostname, so Cloudflare preview URLs
-  # and `make preview` (baseURL http://localhost:3000/docs/) send nothing.
+  # load their own container in src/app/layout.tsx). 
   gtmContainerID: GTM-52V76X4K
   gtmHostname: kagent.dev
 
