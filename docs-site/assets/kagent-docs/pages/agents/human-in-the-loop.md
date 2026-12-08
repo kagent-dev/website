@@ -30,7 +30,7 @@ flowchart TB
 {{% version include-if="1.0.x" %}}
 The agent works until it either finishes the turn or needs a person. When it needs a person, the task moves to `INPUT_REQUIRED` and its status message contains either a `tool_approval_request` or an `ask_user_request`. The client answers by sending a response message on the same task, and the agent resumes the turn where it left off.
 {{% /version %}}{{% version exclude-if="1.0.x" %}}
-The agent works until it either finishes the turn or needs a person. When it needs a person, the task moves to `INPUT_REQUIRED` and its status message contains a HITL request payload. The client answers by sending a response message on the same task, and the agent resumes the turn where it left off.
+The agent works until it either finishes the turn or needs a person. When it needs a person, the task moves to `INPUT_REQUIRED` and its status message contains a HITL request payload. A pause on only a URL elicitation moves the task to `AUTH_REQUIRED`. The client answers by sending a response message on the same task, and the agent resumes the turn where it left off.
 {{% /version %}}
 
 ## Pause kinds
@@ -44,7 +44,9 @@ An agent pauses either to get permission before it acts or to ask a question. A 
 | `url_elicitation_request` | A Model Context Protocol (MCP) server asks the person to open a URL outside the conversation. | `url_elicitation_response` |{{% /version %}}
 
 {{% version exclude-if="1.0.x" %}}
-URL elicitation is available on the `kagent` harness for remote MCP servers. The `codex` and `claude` harnesses do not raise this pause.
+URL elicitation is available on the `kagent` harness for remote MCP servers. The `codex` and `claude` harnesses do not raise this pause. When a URL elicitation shares a pause with other tool calls, the task moves to `INPUT_REQUIRED`, and the client receives a `tool_approval_request` instead of a `url_elicitation_request`. The paused tool in that request includes a `url_elicitation` object. Approval of that tool means that the person completed the interaction at the URL.
+
+A client that does not request the HITL extension never receives a URL elicitation. The MCP tool call fails before the agent pauses, and the agent receives the error `MCP server "<server>" needs the person to open a link, and this conversation's client cannot show one`.
 {{% /version %}}
 
 Every pause also adds a plain text part to its status message that states why the agent stopped. A client that never activated the extension receives that text and nothing else. The client can show a person why the agent stopped. The client does not have an `id` to answer with, so the task stays at `INPUT_REQUIRED`. Treat the text as a diagnostic, and send the turn again from a client that requests the extension. The `hint` field of an activated payload contains the same string.
@@ -57,7 +59,7 @@ The `kagent` harness composes this text from the pending calls. The wording depe
 | A tool pause whose tools supplied hints | The hints, followed by the tool names in parentheses, such as `Deleting this file requires approval (delete_file, restart_pod)`. |
 | A tool pause with no hints | `Approval is required for tool(s): delete_file` |
 | A pause that does not include a tool call | `Human input is required before the agent can continue.` |{{% version exclude-if="1.0.x" %}}
-| A URL elicitation | For clients that request the extension, the text includes the configured server name and the URL. For other clients, the text omits the URL and server message because the text might reach a model. |{{% /version %}}
+| A URL elicitation | `<server> asks: <message> <url>`. When the MCP server sent no message, the text is `<server> asks you to open a link to continue. <url>`. |{{% /version %}}
 
 The `codex` and `claude` harnesses compose the text differently. Both pass through the hint that Codex or Claude Code supplied with the request, so the wording comes from the coding agent.
 
@@ -123,7 +125,7 @@ spec:
 Approval belongs to the binding rather than to the tool name, so one server can supply tools that require approval alongside tools that do not. Bind the tools that require approval in a binding that sets `requireApproval`, and bind the tools that do not in a second binding that omits it. The `codex` and `claude` harnesses reject a second binding to the same server. An agent on those harnesses applies one approval setting to every tool that the server offers.
 
 {{% version exclude-if="1.0.x" %}}
-Do not set `mcp.requireApproval` on a binding to an MCP server that asks for URL elicitations. Approval already resumed the tool call that the URL elicitation pauses. The second pause fails with `tool "<name>" already resumed after approval and cannot pause for the URL requested by <server>`.
+Do not set `mcp.requireApproval` on a binding to an MCP server that asks for URL elicitations. The approval is the first pause of the tool call, and a tool call that resumes from an approval cannot pause again. The URL elicitation then fails with `tool "<name>" already resumed after approval and cannot pause for the URL requested by <server>`.
 {{% /version %}}
 
 > [!NOTE]
@@ -168,7 +170,7 @@ A message that omits both a `contextId` and a task ID starts a new {{< gloss "Se
 
 ### Read the pause
 
-When the agent pauses, the task moves to `INPUT_REQUIRED`. The payload arrives in the status message's `metadata`, keyed by the extension URI. The message's `extensions` array lists the same URI. Each payload includes a `type` field that identifies its shape. kagent stores an attached payload with the task. A later read returns it whether or not that read requests the extension.
+When the agent pauses, the task moves to `INPUT_REQUIRED`. The payload arrives in the status message's `metadata`, keyed by the extension URI. The message's `extensions` array lists the same URI. Each payload includes a `type` field that identifies its shape. kagent stores an attached payload with the task. A later read returns it whether or not that read requests the extension.{{% version exclude-if="1.0.x" %}} A pause on only a URL elicitation moves the task to `AUTH_REQUIRED`.{{% /version %}}
 
 Each type travels in one direction. An agent raises a request, and a client answers with the matching response.
 
@@ -243,6 +245,8 @@ The URL must use HTTPS, or HTTP on a loopback host. The URL must not contain use
 }
 ```
 
+If the client sends ordinary text without a `url_elicitation_response`, kagent declines the URL elicitation and passes the text to the agent as the reason.
+
 When an MCP server asks for more than one URL during one tool call, the client receives the first URL that passes validation. The other URL requests stay unanswered. After the client accepts the first URL, the server can ask again for the remaining URLs.
 {{% /version %}}
 
@@ -298,8 +302,9 @@ The following A2A task states mean that the task has stopped and is waiting.
 
 | State | Meaning |
 | ----- | ------- |
-| `INPUT_REQUIRED` | The agent is waiting for a person. A tool approval or a question produces this state. |
-| `AUTH_REQUIRED` | The agent is waiting for credentials. kagent's own harnesses never set this state. kagent accepts a resume from `AUTH_REQUIRED`, so a `byo` image that sets this state works. |
+| `INPUT_REQUIRED` | The agent is waiting for a person. A tool approval or a question produces this state. |{{% version include-if="1.0.x" %}}
+| `AUTH_REQUIRED` | The agent is waiting for credentials. kagent's own harnesses never set this state. kagent accepts a resume from `AUTH_REQUIRED`, so a `byo` image that sets this state works. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `AUTH_REQUIRED` | The agent is waiting for the person to finish an interaction outside the conversation, such as a sign-in. The `kagent` harness sets this state for a pause on only a URL elicitation. kagent also accepts a resume from `AUTH_REQUIRED` that a `byo` image sets. |{{% /version %}}
 
 ## Agents bound as tools
 
