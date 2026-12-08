@@ -1,5 +1,6 @@
 ---
 title: Install with Helm
+linkTitle: Install
 description: Install kagent and Agent Substrate with Helm alone, on a development database, to get a working installation.
 weight: 6
 author: kagent.dev

@@ -27,7 +27,7 @@ sidebar:
       - title: Setup
         page: setup
         items:
-          - title: Install with Helm
+          - title: Install
             page: setup/helm
           - title: Advanced Install
             page: setup/installation
