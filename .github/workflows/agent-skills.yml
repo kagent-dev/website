@@ -47,11 +47,13 @@ jobs:
           project=$(mktemp -d)
           cd "$project"
           git init -q
-          for agent in claude-code codex; do
+          # The assistants that the docs page has a tab for, and the project
+          # folder that the installer writes each one's skills to.
+          for pair in claude-code:.claude codex:.agents github-copilot:.agents grok:.grok; do
+            agent=${pair%%:*} dir=${pair#*:}
             npx -y skills@latest add http://localhost:8766 $(printf -- '--skill %s ' $names) --agent "$agent" -y
-          done
-          for name in $names; do
-            test -f ".claude/skills/$name/SKILL.md" || { echo "::error::$name was not installed for Claude Code"; exit 1; }
-            test -f ".agents/skills/$name/SKILL.md" || { echo "::error::$name was not installed for Codex"; exit 1; }
+            for name in $names; do
+              test -f "$dir/skills/$name/SKILL.md" || { echo "::error::$name was not installed for $agent"; exit 1; }
+            done
           done
           echo "Installed: $names"

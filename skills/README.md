@@ -1,7 +1,7 @@
 # Agent skills
 
 These folders are the source of the skills that kagent.dev publishes for AI
-coding assistants, such as Claude Code and Codex. Readers install them with the
+coding assistants, such as Claude Code, Codex, GitHub Copilot, and Grok Build. Readers install them with the
 [skills installer](https://github.com/vercel-labs/skills):
 
 ```sh

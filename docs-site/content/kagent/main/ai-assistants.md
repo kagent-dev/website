@@ -1,6 +1,6 @@
 ---
 title: Skills for AI assistants
-description: Install skills that teach Claude Code, Codex, or another AI coding assistant to install, use, and troubleshoot kagent and Agent Substrate for you.
+description: Install skills that teach Claude Code, Codex, GitHub Copilot, Grok Build, or another AI coding assistant to install, use, and troubleshoot kagent and Agent Substrate for you.
 weight: 9
 author: kagent.dev
 # The install, load, and update steps each have a tab per assistant. Picking a
@@ -12,7 +12,7 @@ tabs:
 
 {{< tutorial-banner >}}
 
-A skill is a folder of instructions that an AI coding assistant loads when a task needs it. The kagent skills teach your assistant, such as Claude Code or Codex, how to install kagent, build and run agents, use sandboxes, and find out what is wrong when something fails. The assistant looks up each procedure in these docs as it works, so it follows the current release rather than what it remembers.
+A skill is a folder of instructions that an AI coding assistant loads when a task needs it. The kagent skills teach your assistant, such as Claude Code, Codex, GitHub Copilot, or Grok Build, how to install kagent, build and run agents, use sandboxes, and find out what is wrong when something fails. The assistant looks up each procedure in these docs as it works, so it follows the current release rather than what it remembers.
 
 > [!NOTE]
 > The skills are a preview. Review the changes that your assistant proposes before you approve them, and verify the result in your environment.
@@ -26,7 +26,7 @@ Installing a skill only adds instructions to your assistant. Nothing changes in 
 
 ## Before you begin
 
-1. Use Claude Code, Codex, or another assistant that loads skill folders, meaning a `SKILL.md` file with its `references/` folder.
+1. Use Claude Code, Codex, GitHub Copilot, Grok Build, or another assistant that loads skill folders, meaning a `SKILL.md` file with its `references/` folder.
 2. Install [Node.js](https://nodejs.org/) 22.20 or later for the skills installer. To install without Node.js, see [Install without Node.js](#install-without-nodejs).
 3. For tasks against a cluster, give the assistant a shell with `kubectl` and a kubeconfig for that cluster. The troubleshooting skill also uses the [`kubectl-ate`]({{< link path="setup" >}}) plugin, and the [GitHub CLI](https://cli.github.com/) to search for known issues when it is available.
 
@@ -48,11 +48,27 @@ The skills land in `.claude/skills/`.
 npx skills add https://kagent.dev --skill kagent --skill agent-substrate-troubleshoot --agent codex
 ```
 
-The skills land in `.agents/skills/`, which other assistants that follow the same layout also read.
+The skills land in `.agents/skills/`.
+{{% /tab %}}
+
+{{% tab name="GitHub Copilot" %}}
+```bash
+npx skills add https://kagent.dev --skill kagent --skill agent-substrate-troubleshoot --agent github-copilot
+```
+
+The skills land in `.agents/skills/`.
+{{% /tab %}}
+
+{{% tab name="Grok Build" %}}
+```bash
+npx skills add https://kagent.dev --skill kagent --skill agent-substrate-troubleshoot --agent grok
+```
+
+The skills land in `.grok/skills/`.
 {{% /tab %}}
 
 {{% tab name="Other assistants" %}}
-Pass your assistant's identifier to `--agent`. The [skills installer](https://github.com/vercel-labs/skills) lists the identifiers that it supports.
+Pass your assistant's identifier to `--agent`. The [skills installer](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) lists the identifiers that it supports, such as `cursor`, `gemini-cli`, and `goose`.
 
 ```bash
 npx skills add https://kagent.dev --skill kagent --skill agent-substrate-troubleshoot --agent <assistant>
@@ -85,6 +101,24 @@ done
 ```
 {{% /tab %}}
 
+{{% tab name="GitHub Copilot" %}}
+```bash
+for skill in kagent agent-substrate-troubleshoot; do
+  curl -fsSLo "$skill.zip" "https://kagent.dev/.well-known/agent-skills/$skill.zip"
+  mkdir -p ".agents/skills/$skill" && unzip -n "$skill.zip" -d ".agents/skills/$skill"
+done
+```
+{{% /tab %}}
+
+{{% tab name="Grok Build" %}}
+```bash
+for skill in kagent agent-substrate-troubleshoot; do
+  curl -fsSLo "$skill.zip" "https://kagent.dev/.well-known/agent-skills/$skill.zip"
+  mkdir -p ".grok/skills/$skill" && unzip -n "$skill.zip" -d ".grok/skills/$skill"
+done
+```
+{{% /tab %}}
+
 {{% tab name="Other assistants" %}}
 Download `https://kagent.dev/.well-known/agent-skills/<skill>.zip`, and extract it into a folder named after the skill, in the skill directory that your assistant documents. Keep the whole folder, including `references/`.
 {{% /tab %}}
@@ -106,6 +140,18 @@ Start a new session in your project, and ask the assistant to describe your inst
 {{% tab name="Codex" %}}
 ```text
 $kagent Check which kagent and Agent Substrate versions run in my current cluster, and list my agents. Do not change anything.
+```
+{{% /tab %}}
+
+{{% tab name="GitHub Copilot" %}}
+```text
+Use the kagent skill. Check which kagent and Agent Substrate versions run in my current cluster, and list my agents. Do not change anything.
+```
+{{% /tab %}}
+
+{{% tab name="Grok Build" %}}
+```text
+Use the kagent skill. Check which kagent and Agent Substrate versions run in my current cluster, and list my agents. Do not change anything.
 ```
 {{% /tab %}}
 
@@ -163,29 +209,15 @@ The skills teach your assistant to drive kagent through `kubectl` and the kagent
 
 ## Update or remove the skills
 
-{{< tabs >}}
-{{% tab name="Claude Code" %}}
+The same commands work for every assistant that you installed the skills for.
+
 ```bash
 npx skills list
 npx skills update kagent agent-substrate-troubleshoot --project
 npx skills remove kagent agent-substrate-troubleshoot
 ```
-{{% /tab %}}
 
-{{% tab name="Codex" %}}
-```bash
-npx skills list
-npx skills update kagent agent-substrate-troubleshoot --project
-npx skills remove kagent agent-substrate-troubleshoot
-```
-{{% /tab %}}
-
-{{% tab name="Other assistants" %}}
-Run the same `npx skills` commands, or delete the skill folders from your assistant's skill directory.
-{{% /tab %}}
-{{< /tabs >}}
-
-For a skill that you installed with `-g`, pass `--global` to `update` instead of `--project`. Removing a skill does not change your cluster: agents, Sessions, and sandboxes that the assistant created stay until you delete them.
+For a skill that you installed with `-g`, pass `--global` to `update` instead of `--project`. If you extracted a ZIP, delete the skill folders instead. Removing a skill does not change your cluster: agents, Sessions, and sandboxes that the assistant created stay until you delete them.
 
 The skills are maintained in the [kagent website repository](https://github.com/kagent-dev/website/tree/main/skills). To report a problem or suggest a change, [open an issue](https://github.com/kagent-dev/website/issues/new).
 
