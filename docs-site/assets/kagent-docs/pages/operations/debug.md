@@ -184,7 +184,12 @@ kubectl get agent <name> -n kagent \
   -o jsonpath='{"desired="}{.status.desiredRevision}{" latestSuccessful="}{.status.latestSuccessfulRevision}{"\n"}'
 ```
 
+{{% version include-if="1.0.x" %}}
 The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from for its whole life, so editing an AgentTemplate never changes a conversation that already exists. Create a new Session to pick up the edit.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you upgrade it, so editing an AgentTemplate never changes an existing Session on its own. To pick up the edit, [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or create a new Session.
+{{% /version %}}
 
 ## The controller restarts after an upgrade {#controller-restarts-after-upgrade}
 

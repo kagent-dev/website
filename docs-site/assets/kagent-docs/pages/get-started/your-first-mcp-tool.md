@@ -82,7 +82,13 @@ kagent records what it discovered on the server's status, so the tool names come
 
 ## Create a Session that has the tool
 
-A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from, and keeps running that revision for its whole life. The session from the agent guide still runs the revision without tools, so create a second session to pick up the binding.
+{{% version include-if="1.0.x" %}}
+A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from, and keeps running that revision for its whole life.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you [upgrade it]({{< link path="operations/operational-considerations#upgrade-a-session" >}}).
+{{% /version %}}
+The session from the agent guide still runs the revision without tools, so create a second session to pick up the binding.
 
 1. Create a second Session against the same Agent, and save its ID to an environment variable. The Agent has a newer revision now, so this session picks up the tools.
    ```bash
