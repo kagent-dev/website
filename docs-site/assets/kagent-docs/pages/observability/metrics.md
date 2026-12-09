@@ -25,7 +25,7 @@ config:
 These two sections divide the listener from its Kubernetes packaging. `config.metrics` sets the address that the controller binds and whether it serves over HTTPS. `controller.metrics` creates the Service, the ClusterRoles, and the optional ServiceMonitor. Setting `controller.metrics.enabled` to `false` overrides `config.metrics.bindAddress` with `0`, which disables the listener as well. Change the port through `config.metrics.bindAddress`, because the chart derives the Service `targetPort` and the pod `containerPort` from it at template time.
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-These two sections divide the listener from its Kubernetes packaging. `config.metrics` sets the address that the controller binds and whether it serves over HTTPS. `controller.metrics` creates the Service and the optional ServiceMonitor. When `config.metrics.secure` is set to `true`, it also creates the metrics ClusterRoles and ClusterRoleBinding. When `controller.metrics.enabled` is set to `false`, the chart overrides `config.metrics.bindAddress` with `0`. The `0` value also turns off the listener. The chart derives the Service `targetPort` and the pod `containerPort` from `config.metrics.bindAddress` at template time, so to change the port, set `config.metrics.bindAddress`.
+These two sections divide the listener from its Kubernetes packaging. `config.metrics` sets the address that the controller binds and whether it serves over HTTPS. `controller.metrics` creates the Service and the optional ServiceMonitor. When `config.metrics.secure` is set to `true`, it also creates the metrics ClusterRoles and ClusterRoleBinding. When `controller.metrics.enabled` is set to `false`, the chart overrides `config.metrics.bindAddress` with `0`. The `0` value also turns off the listener. The chart derives the Service `targetPort` and the pod `containerPort` from `config.metrics.bindAddress` at template time, so to change the port, set `config.metrics.bindAddress`. To give the metrics Service its own address families, see [Service IP families]({{< link path="operations/run-and-maintain/operational-considerations#service-ip-families" >}}).
 
 To serve metrics over plain HTTP without authentication or authorization, set `config.metrics.secure` to `false`. With this setting, the chart omits the metrics RBAC resources, including when `rbac.namespaces` or `global.watchNamespaces` restricts the installation to specific namespaces. The Service keeps port `8443`, and the name of the port changes from `https` to `http-metrics`.
 
@@ -56,8 +56,7 @@ Besides the standard Go runtime and process metrics, the controller reports the 
 
 | Metric | Type | Measures |
 | ------ | ---- | -------- |
-| `kagent_grpc_server_requests_total` | Counter | Requests to the controller's gRPC API, by `method`, `code`, and `rpc_type`. The `method` label names the full gRPC method, such as `/kagent.api.v1.SessionService/CreateSession`. |
-| `kagent_grpc_server_request_duration_seconds` | Histogram | Latency of requests to the controller's gRPC API, with the same labels. |
+| `rpc_server_call_duration_seconds` | Histogram | Time that each request to the controller's gRPC API takes, by `rpc_method` and `rpc_response_status_code`. The `rpc_method` label names the full gRPC method, such as `kagent.api.v1.SessionService/CreateSession`. The `_count` series counts the requests. Agent Substrate components report the same metric. To keep the two apart in a query, filter by the scrape job. |
 | `controller_runtime_reconcile_total`, `controller_runtime_reconcile_errors_total`, `controller_runtime_reconcile_time_seconds` | Counter, counter, histogram | Reconciliations of kagent resources, by controller, and how long each one takes. A rising error count means that the controller cannot bring a resource to its desired state. |
 | `workqueue_depth`, `workqueue_queue_duration_seconds`, `workqueue_retries_total` | Gauge, histogram, counter | Work waiting for a reconciler, how long it waits, and how often it is retried. |
 | `leader_election_master_status` | Gauge | `1` on the controller replica that holds the leader lease. With several replicas, exactly one reports `1`. |
@@ -73,6 +72,8 @@ The controller also reports the following counters.
 | ------ | ---- | -------- |
 | `kagent_session_quiescence_claimed_total` | Counter | Session quiescence claims that the controller acquired before runtime I/O. Repeated quiescence of the same Session counts again, and a claim counts even when later processing fails. |
 | `kagent_push_delivery_claimed_total` | Counter | Push delivery attempts that the controller acquired before delivery I/O. Push retries count as separate attempts, and a claim counts even when later delivery fails. |
+| `kagent_session_quiescence_failed_total` | Counter | Session suspension attempts that failed after the controller claimed the work. A rising value can indicate a Session that cannot suspend, and that Session refuses sends until recovery succeeds. |
+| `kagent_session_resume_abandoned_total` | Counter | Interrupted Actor resumes that a controller replica abandoned, by the `kagent_session_resume_drop_reason` label: `queue_full` or `retry_budget_exhausted`. |
 
 The session quiescence and push delivery counters carry the `kagent_worker_trigger` label. The label value is `signal`, `recovery`, `startup`, `retry`, or `backlog`. Use `recovery` to count timer-driven discoveries of work. Follow-on claims use `backlog`, including worker handoffs and push delivery capacity refills. Empty scans and failed claim requests do not increase either counter. When the recovery timer finds work, the controller also writes the `recovery scan found work` log message with the `operation`, `recovery_interval_seconds`, and first `session_id` or `registration_id` fields.
 {{% /version %}}
@@ -154,9 +155,9 @@ Run the following queries in Prometheus or Grafana.
   histogram_quantile(0.95, sum by (le, ate_snapshot_phase) (rate(ate_actor_restore_duration_seconds_bucket[5m])))
   ```
 
-- The rate of requests to the kagent gRPC API, by method.
+- The rate of requests to the kagent gRPC API, by method. The query uses the job name from the OTel stack. In the lightweight stack, the job is `kagent-controller`.
   ```text
-  sum by (method) (rate(kagent_grpc_server_requests_total[5m]))
+  sum by (rpc_method) (rate(rpc_server_call_duration_seconds_count{job="kagent-controller-metrics"}[5m]))
   ```
 
 - The rate of failed reconciliations in the kagent controller, by reconciler. The query uses the job name from the OTel stack. In the lightweight stack, the job is `kagent-controller`.

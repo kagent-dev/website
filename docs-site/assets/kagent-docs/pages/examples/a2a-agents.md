@@ -11,7 +11,12 @@ This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the
 
 The controller serves `lf.a2a.v1.A2AService` on port `8083`, alongside its REST API and its MCP endpoint. The kagent CLI reaches the same port and the same service.
 
+{{% version include-if="1.0.x,0.x" %}}
 Every A2A call must send the `A2A-Version: 1.0` header, as gRPC metadata or as an HTTP header. Without it, the controller rejects the call with `this version is not supported: requested "0.3", served "1.0"`. The A2A client libraries set the header automatically, but a hand-assembled request such as a `grpcurl` call must set it.
+{{% /version %}}
+{{% version exclude-if="1.0.x,0.x" %}}
+Every A2A call must send the `A2A-Version: 1.0` header, as gRPC metadata or as an HTTP header. If the header is omitted, empty, or set to a value other than `1.0`, the controller rejects the call. JSON-RPC returns error code `-32009`, and gRPC returns `FAILED_PRECONDITION` with reason `VERSION_NOT_SUPPORTED`. The A2A client libraries set the header automatically, but a hand-assembled request such as a `grpcurl` call must set it.
+{{% /version %}}
 
 A gRPC caller identifies the Agent in the standard A2A `tenant` field, as `<namespace>/<name>`, and the controller routes the call to that Agent. The same controller serves A2A over HTTP JSON-RPC, where the URL path selects the Agent instead:
 
@@ -293,7 +298,7 @@ The `kagent` harness reports the model tokens that a task uses through the optio
    | `reasoningTokens` | Reasoning tokens, when the provider reports them. |
    | `cachedInputTokens` | Input tokens served from the provider's cache. This value is a subset of `inputTokens`. |
    | `totalTokens` | The provider-reported total, or `inputTokens + outputTokens + reasoningTokens` when a call does not return a total. |
-   | `models` | The same counts per model, ordered by model name. The top-level totals also count calls that do not name a model, but `models` does not list those calls. |
+   | `models` | The same counts per model, ordered by model name. The top-level totals also count calls that do not name a model, but `models` does not list those calls. When no call names a model, the payload leaves out `models`. |
 
    When a task pauses and resumes, use the latest payload instead of adding it to an earlier one. For a canceled task, the payload includes the model calls that completed before the cancellation. The runtime does not count a call that the cancellation cuts off before the provider sends its final response.
 
@@ -399,6 +404,7 @@ kagent does not generate its own signing key, so you are responsible for creatin
 3. Set `controller.push.signing.secretName` to the Secret name, and set `config.push.issuer` to a URL that reaches the controller. Use the Helm release name and version that you installed kagent with.
    ```bash
    helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
      --namespace kagent --reuse-values \
      --set controller.push.signing.secretName=kagent-push-signing \
      --set config.push.issuer=https://kagent.example
@@ -408,7 +414,7 @@ kagent does not generate its own signing key, so you are responsible for creatin
    The issuer that a receiver trusts must match the host that it fetches the JSON Web Key Set (JWKS) from. When you omit `config.push.issuer`, Helm derives it from `ui.externalUrl` and then from the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
    {{% /version %}}
    {{% version exclude-if="1.0.x" %}}
-   The issuer that a receiver trusts must match the host that it fetches the JWKS from. When you omit `config.push.issuer`, Helm derives it from `ui.externalUrl` and then from the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
+   The issuer that a receiver trusts must match the host that it fetches the JWKS from. If you omit `config.push.issuer`, Helm derives the issuer from `ui.externalUrl` when the UI is enabled and `ui.externalUrl` is set. Otherwise, Helm uses `config.gateway.publicUrl`, which defaults to the in-cluster A2A gateway URL. Either fallback can point to a host that does not serve the JWKS.
 
    To rotate a key without interrupting signed deliveries, update the Secret, and set `config.push.signingKeyActivationDelay` to a value that covers the JWKS cache refresh of your receivers. The controller reloads the mounted key file every 15 seconds, publishes the replacement public key before it signs callbacks with the key, and adds a fixed 30-second buffer to the configured delay.
    {{% /version %}}

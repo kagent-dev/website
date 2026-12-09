@@ -12,7 +12,16 @@ A skill can be published on its own, or bundled with other skills in a {{< gloss
 
 Use `spec.skills` to attach a standalone skill. Each entry gives the skill a name and an immutable source to fetch it from.
 
+Save the hex part of the skill's OCI artifact digest in an environment variable, without the `sha256:` prefix. The example appends the value to `@sha256:`.
+
+```bash
+export SKILL_DIGEST=<digest>
+```
+
+Create the AgentTemplate. The registry in the following example, `registry.example.com`, is a placeholder. Replace the `oci` value with the location of your own skill.
+
 ```yaml
+kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
 metadata:
@@ -25,7 +34,8 @@ spec:
   skills:
     - name: incident-triage
       source:
-        oci: registry.example.com/skills/incident-triage@sha256:<digest>
+        oci: registry.example.com/skills/incident-triage@sha256:$SKILL_DIGEST
+EOF
 ```
 
 | Field | Description |
@@ -65,7 +75,7 @@ On a `kagent` Harness, every agent has kagent's built-in tools, even without a s
 | `grep_file` | Built-in | Searches a file, or a directory recursively, for a regular expression. |
 | `bash` | Built-in | Runs a command in a new shell. A command stops after 60 seconds by default. The agent can raise that limit to 600 seconds for one call. The tool combines standard output and standard error, and truncates the result at 64 KiB. When the call returns, the tool stops every process that the command started. |
 
-The built-in tools accept an absolute path or a path relative to the workspace, `/data/workspace`. The root agent and its subagents share the workspace. The workspace starts empty, and its files survive when the Actor is [suspended and resumed]({{< link path="operations/runtime/suspend-and-resume#what-a-snapshot-captures" >}}). A command that is still running does not survive.
+The built-in tools accept an absolute path or a path relative to the workspace, `/data/workspace`. The root agent and its subagents share the workspace. The workspace files survive when the Actor is [suspended and resumed]({{< link path="operations/runtime/suspend-and-resume#what-a-snapshot-captures" >}}). A command that is still running does not survive.{{% version include-if="1.0.x" %}} The workspace starts empty.{{% /version %}}{{% version exclude-if="1.0.x" %}} The workspace starts empty, or with a Git checkout when the Agent [prepares a repository workspace]({{< link path="features/agents/agent-harness#prepare-a-repository-workspace" >}}).{{% /version %}}
 
 A Harness does not have a per-agent setting for the built-in tools. The `config.runtimeDefaults.builtinTools` Helm values change the built-in tools for every agent in the installation.
 

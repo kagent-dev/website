@@ -229,7 +229,7 @@ Install a collector that receives OTLP on ports `4317` for gRPC and `4318` for H
      --repo https://open-telemetry.github.io/opentelemetry-helm-charts \
      --version {{< reuse "kagent-docs/versions/otel-collector.md" >}} \
      --namespace telemetry \
-     --values - <<EOF
+     --values - <<'EOF'
    fullnameOverride: otel-collector
    mode: deployment
    image:
@@ -469,7 +469,7 @@ Create a Session that picks up the new telemetry settings, and send it a few req
 
 1. Create a new Session. A Session keeps the runtime configuration that it was created with, so only a new Session exports telemetry.
    ```bash
-   kagent agent session create --agent my-first-agent
+   export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
    ```
 
 2. Confirm that the Session runs the Agent's current revision. The command waits until kagent finishes compiling the Agent, then compares that revision with the one that the Session started from. If the command prints `Outdated`, the Session was created from an earlier revision, and exports without the new settings. Create another Session, and run the command again.
@@ -535,7 +535,7 @@ Log in to Grafana, and query each backend from the **Explore** view.
 
    The following query returns the rate of gRPC requests that the kagent controller serves, by method.
    ```text
-   sum by (method) (rate(kagent_grpc_server_requests_total[5m]))
+   sum by (rpc_method) (rate(rpc_server_call_duration_seconds_count{job="kagent-controller-metrics"}[5m]))
    ```
 
    For more metrics, see [Metrics]({{< link path="operations/observability/metrics" >}}).

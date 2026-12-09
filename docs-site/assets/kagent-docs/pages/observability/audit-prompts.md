@@ -101,7 +101,7 @@ Turn on content capture in the kagent Helm release, then create a Session that p
 
 5. Create a new Session. A Session keeps the runtime configuration that it was created with, so only a new Session captures content.
    ```bash
-   kagent agent session create --agent my-first-agent
+   export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
    ```
 
 6. Confirm that the Session runs the Agent's current revision. If the command prints `Outdated`, the Session was created from an earlier revision, and does not capture content. Create another Session, and run the command again.

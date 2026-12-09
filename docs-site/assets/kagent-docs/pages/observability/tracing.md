@@ -162,7 +162,7 @@ Tracing is off by default. Turning it on is a Helm change, because the controlle
 
 6. Create a new Session, so that its Actor starts from a runtime that has the tracing configuration.
    ```bash
-   kagent agent session create --agent my-first-agent
+   export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
    ```
 
 7. Confirm that the Session runs the Agent's current revision. The command waits until kagent finishes compiling the Agent, then compares that revision with the one that the Session started from. If the command prints `Outdated`, the Session was created from an earlier revision, and exports without the new settings. Create another Session, and run the command again.
