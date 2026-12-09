@@ -48,10 +48,6 @@ The following table covers the methods that this example uses. The `TaskPushNoti
 | `ListTaskPushNotificationConfigs` | Lists the active callbacks for one task. |
 | `DeleteTaskPushNotificationConfig` | Removes a task callback. |
 
-{{% version exclude-if="1.0.x,0.x" %}}
-For direct gRPC clients, the `ListTaskPushNotificationConfigs` response includes `nextPageToken` when more callback configurations remain.
-{{% /version %}}
-
 ## Before you begin
 
 {{< reuse "kagent-docs/snippets/grpcurl-prerequisites.md" >}}
