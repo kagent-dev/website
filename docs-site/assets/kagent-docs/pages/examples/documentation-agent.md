@@ -21,7 +21,7 @@ The MCP server exposes three tools, and an AgentTemplate names the ones it wants
 
 1. [Install kagent]({{< link path="setup/installation" >}}), and [create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a Harness and know which label it admits.
 
-2. Install [Node.js](https://nodejs.org) 20 or later, to run doc2vec.
+2. Install [Node.js](https://nodejs.org) 22 or later, to run doc2vec.
 
 3. Export the API key that doc2vec uses for embeddings.
    > [!NOTE]
@@ -174,7 +174,7 @@ A `RemoteMCPServer` gives kagent the address of the running MCP server. kagent c
    spec:
      description: Semantic search over crawled documentation.
      protocol: STREAMABLE_HTTP
-     url: http://doc2vec-mcp.kagent:3001/mcp
+     url: http://doc2vec-mcp.kagent.svc.cluster.local:3001/mcp
      timeout: 30s
    EOF
    ```
@@ -186,8 +186,8 @@ A `RemoteMCPServer` gives kagent the address of the running MCP server. kagent c
 
    Example output:
    ```console
-   NAME      PROTOCOL          URL                                  ACCEPTED
-   doc2vec   STREAMABLE_HTTP   http://doc2vec-mcp.kagent:3001/mcp   True
+   NAME      PROTOCOL          URL                                                     ACCEPTED
+   doc2vec   STREAMABLE_HTTP   http://doc2vec-mcp.kagent.svc.cluster.local:3001/mcp   True
    ```
 
 3. Read the tool names from the cluster, rather than assuming them.

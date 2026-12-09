@@ -524,11 +524,34 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
    }
    ```
 
+5. Save the ID of the new Session. The new Session pins the checkpoint, so delete this Session before you delete the checkpoint in [Clean up](#clean-up).
+   ```bash
+   export FORK_SESSION_ID=<fork-session-id>
+   ```
+
 You can now safely [clean up these resources](#clean-up).
 
 ## Clean up
 
-1. Delete the checkpoint that you created with the `delete_session_checkpoint` tool. If you used Claude Code or Cursor, set `CHECKPOINT_ID` to the ID that the client reported, or ask the client to delete the checkpoint.
+1. If you started a Session from the checkpoint, delete that Session with the `delete_session` tool. A checkpoint cannot be deleted while a Session that was started from it exists. While that Session exists, `delete_session_checkpoint` returns `Checkpoint not found`.
+   ```bash
+   curl -s -X POST http://localhost:8083/mcp \
+     -H 'Content-Type: application/json' \
+     -H 'Accept: application/json, text/event-stream' \
+     -d '{
+       "jsonrpc": "2.0",
+       "id": 11,
+       "method": "tools/call",
+       "params": {
+         "name": "delete_session",
+         "arguments": { "session_id": "'"$FORK_SESSION_ID"'" }
+       }
+     }'
+   ```
+
+   The Session is removed in the background. If the next step returns `Checkpoint not found` while the checkpoint is still listed, wait a few seconds and try again.
+
+2. Delete the checkpoint that you created with the `delete_session_checkpoint` tool. If you used Claude Code or Cursor, set `CHECKPOINT_ID` to the ID that the client reported, or ask the client to delete the checkpoint.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      -H 'Content-Type: application/json' \
@@ -544,9 +567,9 @@ You can now safely [clean up these resources](#clean-up).
      }'
    ```
 
-2. Remove the server entry from your client. In Claude Code, run `claude mcp remove kagent`. In Cursor, delete the `kagent` entry from your MCP settings.
+3. Remove the server entry from your client. In Claude Code, run `claude mcp remove kagent`. In Cursor, delete the `kagent` entry from your MCP settings.
 
-3. Stop the port-forward with `Ctrl+C`.
+4. Stop the port-forward with `Ctrl+C`.
 
 ## MCP tool reference
 

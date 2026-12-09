@@ -49,12 +49,11 @@ Review the following table of kagent tools. Bind only the tools that the agent n
          kagent namespace, with a new request_id and ttl_seconds set to 900.
          If a call fails, retry it with the same request_id instead of creating
          another Sandbox.
-       - Write the code to main.py with write_sandbox_file. In the data_base64
-         argument, encode the exact file bytes as standard base64, with
-         padding and no line breaks.
-       - Run it with start_sandbox_process, using the command
-         ["python3", "main.py"]. Poll get_sandbox_process until the state is
-         PROCESS_STATE_EXITED, then read the output with read_sandbox_outputs.
+       - Run the program with start_sandbox_process, and pass the code as one
+         argument in the command ["python3", "-c", "<program>"]. Do not write
+         the code to a file first.
+       - Poll get_sandbox_process until the state is PROCESS_STATE_EXITED,
+         then read the output with read_sandbox_outputs.
        - Always delete the Sandbox with delete_sandbox before you answer,
          even when a step fails.
        - Reply with the program's output and its exit code.
@@ -67,7 +66,6 @@ Review the following table of kagent tools. Bind only the tools that the agent n
              - list_sandbox_templates
              - create_sandbox
              - get_sandbox
-             - write_sandbox_file
              - start_sandbox_process
              - get_sandbox_process
              - read_sandbox_outputs
@@ -91,6 +89,7 @@ Review the following table of kagent tools. Bind only the tools that the agent n
    | Setting | Why it matters |
    | ------- | -------------- |
    | `systemPrompt` | The prompt names the template, so that the agent does not have to discover one. It also tells the agent to keep its `request_id` for retries and to delete the Sandbox. Without these instructions, a model can create a new Sandbox for each attempt and leave them running until they expire. |
+   | `python3 -c` in the prompt | The agent passes the code to `start_sandbox_process` as an argument instead of writing a file. `write_sandbox_file` takes the file contents as base64, and a model that encodes base64 itself can change characters in the code. |
    | `ttl_seconds` in the prompt | A short lifetime bounds the cost of a Sandbox that the agent fails to delete. |
    | `tools` | The binding lists only the tools that this workflow uses. |
 
@@ -132,7 +131,7 @@ Review the following table of kagent tools. Bind only the tools that the agent n
 
    Open the `code-runner` agent's Session. The conversation view shows each tool call and its result. Check that the program exited successfully and that the agent deleted its Sandbox.
 
-   A model can supply an invalid tool argument and then recover. In the captured Session, `write_sandbox_file` rejected the model's invalid base64. The agent recovered by passing the Python code directly to `start_sandbox_process` with `["python3", "-c", "..."]`. It then read the output and deleted the Sandbox. This run did not create `main.py`. Tool calls and recovery steps can vary between runs.
+   A model can supply an invalid tool argument and then recover, so the tool calls and recovery steps can vary between runs.
 
    {{< reuse-image-light src="img/kagent-ui-sandbox-tools.png" alt="The code-runner Session in the kagent UI, showing sandbox tool calls and the Python result." >}}
    {{< reuse-image-dark srcDark="img/kagent-ui-sandbox-tools-dark.png" alt="The code-runner Session in the kagent UI in dark mode, showing sandbox tool calls and the Python result." >}}

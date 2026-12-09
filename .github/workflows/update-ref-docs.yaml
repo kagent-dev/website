@@ -734,24 +734,30 @@ jobs:
             # lookup keeps the previous value rather than writing a broken one.
             # The miss was already warned about upstream and is repeated in the
             # PR body.
-            echo "Runtime image conrefs:"
+            #
+            # Version-split like kagent.md: only this run's span is written.
+            # A runtime image must match the controller of the same release,
+            # because an older runtime can fail to read the agent config that a
+            # newer controller writes. The 1.1.x span is editorial until that
+            # line has a release, the same as kagent.md's.
+            echo "Runtime image conrefs (writing the $SPAN span):"
             if [ -n "${RUNTIME_IMAGE:-}" ]; then
-              write_conref "$VERSIONS_DIR/runtime-image.md" "$RUNTIME_IMAGE"
+              write_span_conref "$VERSIONS_DIR/runtime-image.md" "$SPAN" "$RUNTIME_IMAGE"
             else
               echo "  runtime-image.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/runtime-image.md")"
             fi
             if [ -n "${RUNTIME_IMAGE_CLAUDE:-}" ]; then
-              write_conref "$VERSIONS_DIR/runtime-image-claude.md" "$RUNTIME_IMAGE_CLAUDE"
+              write_span_conref "$VERSIONS_DIR/runtime-image-claude.md" "$SPAN" "$RUNTIME_IMAGE_CLAUDE"
             else
               echo "  runtime-image-claude.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/runtime-image-claude.md")"
             fi
             if [ -n "${RUNTIME_IMAGE_CODEX:-}" ]; then
-              write_conref "$VERSIONS_DIR/runtime-image-codex.md" "$RUNTIME_IMAGE_CODEX"
+              write_span_conref "$VERSIONS_DIR/runtime-image-codex.md" "$SPAN" "$RUNTIME_IMAGE_CODEX"
             else
               echo "  runtime-image-codex.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/runtime-image-codex.md")"
             fi
             if [ -n "${SANDBOX_GUEST_IMAGE:-}" ]; then
-              write_conref "$VERSIONS_DIR/sandbox-guest-image.md" "$SANDBOX_GUEST_IMAGE"
+              write_span_conref "$VERSIONS_DIR/sandbox-guest-image.md" "$SPAN" "$SANDBOX_GUEST_IMAGE"
             else
               echo "  sandbox-guest-image.md: SKIPPED, unresolved digest. Left at $(cat "$VERSIONS_DIR/sandbox-guest-image.md")"
             fi

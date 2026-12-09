@@ -288,7 +288,7 @@ The `kagent` harness reports the model tokens that a task uses through the optio
    | `reasoningTokens` | Reasoning tokens, when the provider reports them. |
    | `cachedInputTokens` | Input tokens served from the provider's cache. This value is a subset of `inputTokens`. |
    | `totalTokens` | The provider-reported total, or `inputTokens + outputTokens + reasoningTokens` when a call does not return a total. |
-   | `models` | The same counts per model, ordered by model name. The top-level totals also count calls that do not name a model, but `models` does not list those calls. |
+   | `models` | The same counts per model, ordered by model name. The top-level totals also count calls that do not name a model, but `models` does not list those calls. When no call names a model, the payload leaves out `models`. |
 
    When a task pauses and resumes, use the latest payload instead of adding it to an earlier one. For a canceled task, the payload includes the model calls that completed before the cancellation. The runtime does not count a call that the cancellation cuts off before the provider sends its final response.
 
@@ -391,6 +391,7 @@ kagent does not generate its own signing key, so you are responsible for creatin
 3. Set `controller.push.signing.secretName` to the Secret name, and set `config.push.issuer` to a URL that reaches the controller. Use the Helm release name and version that you installed kagent with.
    ```bash
    helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
      --namespace kagent --reuse-values \
      --set controller.push.signing.secretName=kagent-push-signing \
      --set config.push.issuer=https://kagent.example

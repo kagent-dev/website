@@ -1,0 +1,853 @@
+name: Doc tests
+
+# Runs the code examples in the kagent docs against a real cluster, to check
+# that the guides still work.
+#
+# The pages carry no test markup. The scenarios, and the markup that says which
+# code blocks to run and what to check, live in solo-io/docs-tests under
+# products/kagent/, and are attached to a copy of the pages at test time. To
+# add or change a test, edit it there, not here.
+#
+# The Hugo docs site is in docs-site/, so every docs-tests script runs with
+# --repo-root docs-site, and page paths in this workflow are relative to it
+# (content/kagent/<version>/...).
+#
+# Two kinds of scenario, on the latest and main version trees:
+#
+#   functional: runs the guide's commands in a kind cluster, one cluster per
+#               scenario. The guides call a real model provider, with the
+#               OPENAI_API_KEY repository secret.
+#   schema:     checks the kagent, Agent Substrate, agentgateway, Gateway API,
+#               and ServiceMonitor resources on a page against the CRDs of the
+#               releases that version tree documents. No cluster.
+#
+# A pull request runs only the scenarios its changed files reach (see "Select
+# tests for changed files"); the schedule and manual runs run all of them.
+#
+# On a pull request, red means the author has something to fix, and green means
+# they do not. A test job is red only when the PR broke a step on a page it
+# reaches and main's nightly run did not already fail there
+# (classify_pr_results.py in docs-tests decides, the same rules as the
+# kgateway.dev and agentgateway PRs). A failure that is not the PR's leaves it
+# green, and goes on the grey "Doc tests: test update required" check instead.
+#
+# The `doc-test-results` artifact from the latest scheduled run on main is what
+# a production build can read to show a "Verified" badge on a page whose tests
+# passed (docs-tests scripts/doc_test_fetch_artifacts.sh with
+# DOC_TESTS_SITE_REPO=kagent-dev/website, then doc_test_inject_status.py).
+
+on:
+  pull_request:
+    # Any markdown, not a list of the scenarios' pages: which pages a scenario
+    # reads changes whenever docs-tests adds one. "Select tests for changed
+    # files" decides what runs, and stops early when a PR reaches no scenario.
+    paths:
+      - 'docs-site/assets/**/*.md'
+      - 'docs-site/content/**/*.md'
+      - '.github/workflows/doc-tests.yaml'
+  schedule:
+    # Daily at 06:30 UTC, after docs-tests refreshes its annotations at 05:00.
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      docs_tests_ref:
+        description: 'docs-tests branch or commit SHA to test with (default: main)'
+        type: string
+        default: ''
+      slack_notification:
+        description: 'Post the results to Slack'
+        type: boolean
+        default: false
+      slack_channel:
+        description: 'Slack channel to post to'
+        type: string
+        default: '#doctopus-tests'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only: this workflow runs commands taken from the pages, including the
+# pages of a pull request.
+permissions:
+  contents: read
+
+jobs:
+  # On a pull request, run only the scenarios the changed files reach.
+  # reuse_consumers.py walks the reuse edges and the scenarios' needs: steps,
+  # so a change to a shared snippet selects every scenario that renders or
+  # runs it. A change to this workflow runs the full suite.
+  select:
+    name: Discover test cases
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+      schema: ${{ steps.select.outputs.schema }}
+      # JSON list of the pages the PR reaches (relative to docs-site), empty
+      # for the full suite.
+      pages: ${{ steps.select.outputs.pages }}
+      # Every selected functional scenario, {file, test, runner}, for the PR verdicts.
+      expected: ${{ steps.select.outputs.expected }}
+      matrix: ${{ steps.select.outputs.matrix }}
+      # The docs-tests commit that every job checks out.
+      docs_tests_sha: ${{ steps.docs-tests-ref.outputs.sha }}
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      # A PR that changes a tested block can be tested only against the updated
+      # tests. So when solo-io/docs-tests has a branch with the same name as
+      # this PR's branch, every job checks out that branch; otherwise main. A
+      # manual run can name a branch or a full SHA instead, which must exist.
+      # The ref is resolved once, to a SHA, so all jobs use the same commit
+      # even if the branch moves during the run. HEAD_REF comes from the PR
+      # author, so it goes through env and is only compared, never run.
+      - name: Pick docs-tests ref
+        id: docs-tests-ref
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REQUESTED_REF: ${{ inputs.docs_tests_ref }}
+        run: |
+          set -o pipefail
+          REPO=https://github.com/solo-io/docs-tests.git
+          resolve() { git ls-remote --heads "$REPO" | awk -v r="refs/heads/$1" '$2 == r { print $1 }'; }
+          SHA=""
+          if [ -n "$REQUESTED_REF" ]; then
+            if [[ "$REQUESTED_REF" =~ ^[0-9a-f]{40}$ ]]; then
+              SHA="$REQUESTED_REF"
+            else
+              SHA=$(resolve "$REQUESTED_REF")
+            fi
+            if [ -z "$SHA" ]; then
+              echo "::error::docs-tests ref '$REQUESTED_REF' not found. Pass a branch name or a full 40-character SHA."
+              exit 1
+            fi
+            echo "::notice::Using requested docs-tests ref '$REQUESTED_REF' ($SHA)."
+            echo "Doc tests ran against docs-tests ref \`$REQUESTED_REF\` (\`${SHA:0:8}\`), not main." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$HEAD_REF" ] && [ "$HEAD_REF" != "main" ]; then
+            SHA=$(resolve "$HEAD_REF")
+            if [ -n "$SHA" ]; then
+              echo "::notice::Using docs-tests branch '$HEAD_REF' ($SHA), which matches this PR's branch name."
+              echo "Doc tests ran against docs-tests branch \`$HEAD_REF\` (\`${SHA:0:8}\`), not main." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          [ -n "$SHA" ] || SHA=$(resolve main)
+          if [ -z "$SHA" ]; then
+            echo "::error::Could not resolve a docs-tests ref."
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout docs-tests
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: solo-io/docs-tests
+          ref: ${{ steps.docs-tests-ref.outputs.sha }}
+          path: docs-tests
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.x'
+
+      - name: Install Python dependencies
+        run: pip install pyyaml
+
+      - name: Select tests for changed files
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Functional scenarios need the model provider key. A pull request
+          # from a fork gets no secrets, so it runs the schema checks only.
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          file_args=()
+          pages=""
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # No `|| true`: an empty list from a failed call would look like
+            # "nothing to test" and pass having tested nothing.
+            gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+              --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+            cat "$RUNNER_TEMP/changed.txt"
+            if grep -qx '.github/workflows/doc-tests.yaml' "$RUNNER_TEMP/changed.txt"; then
+              echo "This workflow changed; running the full suite."
+            else
+              # Paths relative to docs-site, the repo root the scripts use.
+              sed -n 's#^docs-site/##p' "$RUNNER_TEMP/changed.txt" \
+                | python3 docs-tests/scripts/reuse_consumers.py --repo-root docs-site --stdin \
+                > "$RUNNER_TEMP/pages.txt"
+              # A page the PR deleted is selected as itself, and has nothing
+              # left to test.
+              : > "$RUNNER_TEMP/selected.txt"
+              while IFS= read -r page; do
+                [ -f "docs-site/$page" ] && echo "$page" >> "$RUNNER_TEMP/selected.txt"
+              done < "$RUNNER_TEMP/pages.txt"
+              if [ ! -s "$RUNNER_TEMP/selected.txt" ]; then
+                echo "::notice::The changed files reach no page with doc tests. No tests run."
+                { echo "run=false"; echo "schema=false"; echo 'matrix={"include":[]}'; echo "expected=[]"; } >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              file_args=(--file)
+              while IFS= read -r page; do file_args+=("$page"); done < "$RUNNER_TEMP/selected.txt"
+              pages=$(jq -Rsc 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/selected.txt")
+            fi
+          fi
+          echo "schema=true" >> "$GITHUB_OUTPUT"
+          echo "pages=$pages" >> "$GITHUB_OUTPUT"
+          TESTS=$(python3 docs-tests/scripts/doc_test_run.py --repo-root docs-site \
+            --docs-tests-root docs-tests --docs-glob 'content/kagent/**/*.md' \
+            --no-verbose --list-tests "${file_args[@]}")
+          if [ "$HAS_KEY" != true ]; then
+            echo "::notice::No OPENAI_API_KEY secret (a pull request from a fork gets none). Functional scenarios do not run; schema checks do."
+            TESTS='[]'
+          fi
+          echo "expected=$(jq -c 'map({file, test, runner})' <<<"$TESTS")" >> "$GITHUB_OUTPUT"
+          linux=$(jq '[.[] | select(.runner == "linux")] | length' <<<"$TESTS")
+          echo "Functional scenarios selected: $linux"
+          if [ "$linux" -eq 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+          # Shards by version tree and docs section. Each shard is named after
+          # its scenarios and their tree, as in "a2a-agents::functional
+          # (latest), ...", cut at 80 characters, the same as the agentgateway
+          # site's doc tests. Paths are
+          # content/kagent/<version>/<section>/<page>.md. A kagent scenario
+          # installs kagent and Agent Substrate in its own cluster (about 10
+          # minutes), so a shard holds at most 4.
+          matrix=$(jq -c --argjson size 4 '
+            def shardlabel: [.[] | "\(.test) (\(.file | split("/")[2]))"] | join(", ")
+              | if length > 80 then .[:77] + "..." else . end;
+            [.[] | select(.runner == "linux") | {file, test}]
+            | group_by(.file | split("/") | [.[2], (.[3] | sub("\\.md$"; ""))])
+            | [.[] | length as $n
+                | (($n + $size - 1) / $size | floor) as $k
+                | (($n + $k - 1) / $k | floor) as $per
+                | . as $group
+                | range($k) as $j
+                | {tests: $group[$j * $per:($j + 1) * $per]}
+                | select(.tests | length > 0)
+                | .name = (.tests | shardlabel)]
+            | length as $total
+            | {include: [to_entries[] | {shard: (.key + 1), of: $total, name: .value.name,
+                tests: (.value.tests | tojson)}]}' <<<"$TESTS")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Shards: $(jq '.include | length' <<<"$matrix")"
+
+  # The functional scenarios, spread over the shards "Discover test cases" chose.
+  # Each shard runs its scenarios one after another, one kind cluster each.
+  run-test:
+    name: ${{ matrix.name }}
+    needs: select
+    if: needs.select.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # actions: read, for the nightly run's results. Still nothing that writes.
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      # Every scenario calls the model provider; keep the burst small.
+      max-parallel: 10
+      matrix: ${{ fromJson(needs.select.outputs.matrix) }}
+    steps:
+      # persist-credentials: false on both checkouts, so the token is not left
+      # in .git/config for the commands this job runs from the pages.
+      - name: Checkout website
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Checkout docs-tests
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: solo-io/docs-tests
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
+          path: docs-tests
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.x'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: 'lts/*'
+
+      - name: Install Python dependencies
+        run: pip install pyyaml
+
+      - name: Write the selected pages
+        id: pages
+        if: needs.select.outputs.pages != ''
+        env:
+          PAGES: ${{ needs.select.outputs.pages }}
+        run: |
+          jq -r '.[]' <<<"$PAGES" > "$RUNNER_TEMP/selected.txt"
+          echo "files=$RUNNER_TEMP/selected.txt" >> "$GITHUB_OUTPUT"
+
+      - name: Install yamltest
+        run: npm install -g yamltest@1.6.0
+
+      # Agent Substrate needs Kubernetes 1.37 (PodCertificateRequest and
+      # ClusterTrustBundle at certificates.k8s.io/v1). kind v0.33.0 makes
+      # kindest/node:v1.37.0 its default node image, so the runner's plain
+      # `kind create cluster` gets 1.37. A release binary, checksum-verified;
+      # it goes first on PATH, ahead of the runner image's kind.
+      - name: Install kind
+        env:
+          KIND_VERSION: v0.33.0
+        run: |
+          set -euo pipefail
+          base="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}"
+          mkdir -p "$HOME/.local/bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 --retry-all-errors -o kind-linux-amd64 "$base/kind-linux-amd64"
+          curl -fsSL --retry 5 --retry-all-errors -o kind-linux-amd64.sha256sum "$base/kind-linux-amd64.sha256sum"
+          sha256sum -c kind-linux-amd64.sha256sum
+          install -m 0755 kind-linux-amd64 "$HOME/.local/bin/kind"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/kind" version
+
+      # The test runner starts cloud-provider-kind for every scenario, so that
+      # LoadBalancer Services get an address. A release binary, not `go
+      # install`, pinned and checksum-verified, the same as the agentgateway
+      # site's doc tests. Bump CPK_VERSION to upgrade.
+      - name: Install cloud-provider-kind
+        env:
+          CPK_VERSION: v0.12.0
+        run: |
+          set -euo pipefail
+          v="${CPK_VERSION#v}"
+          base="https://github.com/kubernetes-sigs/cloud-provider-kind/releases/download/${CPK_VERSION}"
+          tarball="cloud-provider-kind_${v}_linux_amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 --retry-all-errors -o "$tarball" "$base/$tarball"
+          curl -fsSL --retry 5 --retry-all-errors -o cpk-checksums.txt "$base/cloud-provider-kind_${v}_checksums.txt"
+          grep " ${tarball}\$" cpk-checksums.txt | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$tarball" -C "$HOME/.local/bin" cloud-provider-kind
+          test -x "$HOME/.local/bin/cloud-provider-kind"
+
+      - name: Attach test annotations
+        run: |
+          python3 docs-tests/scripts/annotations.py attach --repo docs-site \
+            --annotations docs-tests/products/kagent/annotations \
+            --report out/annotations/attach-report.json
+
+      # This shard's scenarios, one kind cluster each, each with its own
+      # report, merged at the end. The list is read on fd 3 and each scenario
+      # gets </dev/null as stdin, so a guide command that reads stdin cannot
+      # swallow the rest of the list. The pages' own `export OPENAI_API_KEY=...`
+      # blocks are not tagged, so the key below is the one the guides use.
+      - name: Run doc tests
+        id: run
+        env:
+          DOCS_TESTS_ROOT: ${{ github.workspace }}/docs-tests
+          PYTHONUNBUFFERED: '1'
+          SHARD_TESTS: ${{ matrix.tests }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # The main tree's install step downloads the nightly kagent CLI from
+          # a kagent-dev/kagent workflow artifact with gh, which needs a token.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=0
+          index=0
+          while IFS=$'\t' read -r -u 3 file test; do
+            python3 docs-tests/scripts/doc_test_run.py --repo-root docs-site \
+              --docs-tests-root docs-tests --docs-glob 'content/kagent/**/*.md' \
+              --annotation-report out/annotations/attach-report.json \
+              --file "$file" --test "$test" \
+              --report-file "$GITHUB_WORKSPACE/out/tests/generated/shard/${index}/test-results.yaml" \
+              < /dev/null || failed=1
+            index=$((index + 1))
+          done 3< <(jq -r '.[] | "\(.file)\t\(.test)"' <<<"$SHARD_TESTS")
+          python3 docs-tests/scripts/merge_test_results.py out/tests/generated/shard/ out/tests/generated/test-results.yaml
+          expected=$(jq 'length' <<<"$SHARD_TESTS")
+          if [ "$index" -ne "$expected" ]; then
+            echo "::error::This shard ran $index of its $expected scenario(s)."
+            exit 1
+          fi
+          [ "$failed" -eq 0 ] && exit 0
+          echo "failed=true" >> "$GITHUB_OUTPUT"
+          [ "${{ github.event_name }}" = pull_request ] || exit 1
+
+      # The runner exits 0 when it finds nothing to run, for example when the
+      # docs-tests ref has no products/kagent/ yet. That green run tested
+      # nothing, so it must fail here instead.
+      - name: Check that tests ran
+        if: ${{ !cancelled() }}
+        run: |
+          count=$(python3 -c "import yaml; d = yaml.safe_load(open('out/tests/generated/test-results.yaml')) or {}; print(len(d.get('tests') or {}) + len(d.get('skipped_needs_update') or {}))" 2>/dev/null || echo 0)
+          echo "Doc test scenarios run: $count"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No doc test scenarios ran. Check that docs-tests (commit '${{ needs.select.outputs.docs_tests_sha }}') has products/kagent/."
+            exit 1
+          fi
+
+      - name: Find the nightly results on main
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.run.outputs.failed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # `|| true`: an error here only means there is nothing to compare with.
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow doc-tests.yaml \
+            --branch main --event schedule --status completed --limit 10 \
+            --json databaseId,conclusion --jq '[.[] | select(.conclusion != "cancelled")][0].databaseId // empty' || true)
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --name doc-test-results --dir "$RUNNER_TEMP/nightly"; then
+            echo "Comparing with nightly run $RUN_ID."
+          else
+            echo "::notice::No nightly doc test results to compare with."
+          fi
+
+      # Red only when the PR broke a step on a page it reaches, and main's
+      # nightly run did not already fail there.
+      - name: Check whether this change caused the failure
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.run.outputs.failed == 'true' }}
+        env:
+          SHARD_TESTS: ${{ matrix.tests }}
+          SELECTED: ${{ steps.pages.outputs.files }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          if [ -n "$SELECTED" ]; then
+            ARGS+=(--affected-pages "$SELECTED")
+          fi
+          if [ -f "$RUNNER_TEMP/nightly/test-results.yaml" ]; then
+            ARGS+=(--known-results "$RUNNER_TEMP/nightly/test-results.yaml")
+          fi
+          printf '%s' "$SHARD_TESTS" > expected.json
+          python3 docs-tests/scripts/classify_pr_results.py \
+            --results out/tests/generated/test-results.yaml \
+            --expected expected.json "${ARGS[@]}" --output verdicts.json
+          jq -r '.[] | select(.conclusion == "failure") | "\n## Needs your fix: `\(.name)`\n\n\(.summary)\n"' verdicts.json \
+            >> "$GITHUB_STEP_SUMMARY"
+          if jq -e 'any(.[]; .conclusion == "failure")' verdicts.json > /dev/null; then
+            jq -r '.[] | select(.conclusion == "failure")
+              | "::error title=Your change broke a doc test::\(.name): \(.title). The run summary shows the step and its output."' verdicts.json
+            exit 1
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-result-linux-${{ matrix.shard }}
+          path: out/tests/generated/test-results.yaml
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Upload test context (on failure)
+        if: failure() || steps.run.outputs.failed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doc-test-context-${{ matrix.shard }}
+          path: docs-site/out/tests/generated/context/
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
+  # Schema checks: each version tree against the CRDs of the releases it
+  # documents. No cluster, so its own job.
+  run-schema:
+    name: Schema validation (no cluster)
+    needs: select
+    if: needs.select.outputs.schema != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Checkout docs-tests
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: solo-io/docs-tests
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
+          path: docs-tests
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.x'
+
+      - name: Install Python dependencies
+        run: pip install pyyaml jsonschema
+
+      - name: Write the selected pages
+        id: pages
+        if: needs.select.outputs.pages != ''
+        env:
+          PAGES: ${{ needs.select.outputs.pages }}
+        run: |
+          jq -r '.[]' <<<"$PAGES" > "$RUNNER_TEMP/selected.txt"
+          echo "files=$RUNNER_TEMP/selected.txt" >> "$GITHUB_OUTPUT"
+
+      - name: Attach test annotations
+        run: |
+          python3 docs-tests/scripts/annotations.py attach --repo docs-site \
+            --annotations docs-tests/products/kagent/annotations \
+            --report out/annotations/attach-report.json
+
+      # main/ documents kagent's default branch. latest/ documents the newest
+      # stable patch of the release that hugo.yaml labels `latest`
+      # (1.0.x -> v1.0.<n>).
+      - name: Resolve kagent release for latest
+        id: latest-tag
+        run: |
+          set -euo pipefail
+          MINOR=$(python3 -c 'import yaml; v = yaml.safe_load(open("docs-site/hugo.yaml"))["params"]["versions"]; print(next(e["version"] for e in v if e.get("linkVersion") == "latest").removesuffix(".x"))')
+          TAG=$(git ls-remote --tags --refs https://github.com/kagent-dev/kagent.git "refs/tags/v${MINOR}.*" \
+            | awk '{ sub("refs/tags/", "", $2); print $2 }' | grep -E "^v${MINOR//./\\.}\.[0-9]+$" | sort -V | tail -n 1 || true)
+          if [ -z "$TAG" ]; then
+            echo "::error::No stable kagent tag v${MINOR}.<patch> found for the latest docs (${MINOR}.x in docs-site/hugo.yaml)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "latest/ is checked against kagent $TAG CRDs; main/ against the default branch."
+
+      - name: Checkout kagent main (CRD schemas for main)
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: kagent-dev/kagent
+          path: kagent-main
+          sparse-checkout: helm/kagent-crds
+          persist-credentials: false
+
+      - name: Checkout kagent ${{ steps.latest-tag.outputs.tag }} (CRD schemas for latest)
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: kagent-dev/kagent
+          ref: ${{ steps.latest-tag.outputs.tag }}
+          path: kagent-latest
+          sparse-checkout: helm/kagent-crds
+          persist-credentials: false
+
+      # Per tree: the kagent CRDs; the Agent Substrate CRDs at the chart
+      # version the tree installs (versions/agent-substrate-chart.md). For
+      # both trees: the agentgateway CRDs of the newest stable agentgateway
+      # release (the pages link to agentgateway's latest docs), Gateway API
+      # standard CRDs, and the prometheus-operator ServiceMonitor CRD of the
+      # kube-prometheus-stack version the pages install. Core kinds go
+      # through kubeconform, at the newest Kubernetes version each tree
+      # supports (versions/max-kube.md).
+      - name: Prepare CRD schemas and kubeconform
+        env:
+          KUBECONFORM_VERSION: v0.8.0
+          GATEWAY_API_VERSION: v1.7.0
+        run: |
+          set -euo pipefail
+          # The value a version-gated snippet gives one release, such as
+          # {{< version include-if="1.0.x" >}}1.0.0{{< /version >}}.
+          gated() {
+            python3 - "$1" "$2" <<'EOF'
+          import re, sys, yaml
+          tree, snippet = sys.argv[1], sys.argv[2]
+          versions = yaml.safe_load(open("docs-site/hugo.yaml"))["params"]["versions"]
+          release = next(e["version"] for e in versions if e.get("linkVersion") == tree)
+          text = open(f"docs-site/assets/kagent-docs/versions/{snippet}").read()
+          if "{{" not in text:
+              print(text.strip()); sys.exit()
+          for gate, value in re.findall(r'include-if="([^"]*)"\s*>}}([^{]*){{', text):
+              if release in [g.strip() for g in gate.split(",")]:
+                  print(value.strip()); break
+          else:
+              sys.exit(f"{snippet} has no value for {release}")
+          EOF
+          }
+          AGW=$(git ls-remote --tags --refs https://github.com/agentgateway/agentgateway.git 'refs/tags/v*' \
+            | awk '{ sub("refs/tags/", "", $2); print $2 }' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          git clone --quiet --depth 1 --branch "$AGW" --filter=blob:none --sparse \
+            https://github.com/agentgateway/agentgateway.git "$RUNNER_TEMP/agw"
+          git -C "$RUNNER_TEMP/agw" sparse-checkout set controller/install/helm/agentgateway-crds/files/crds
+          PROM_STACK=$(gated latest kube-prometheus-stack.md)
+          PROM_OP=$(helm show chart kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts \
+            --version "$PROM_STACK" | awk '/^appVersion:/ { print $2 }')
+          for tree in latest main; do
+            dir="$RUNNER_TEMP/crds/$tree"
+            mkdir -p "$dir"
+            cp kagent-$tree/helm/kagent-crds/templates/*.yaml "$dir/"
+            SUBSTRATE=$(gated "$tree" agent-substrate-chart.md)
+            helm template substrate-crds oci://ghcr.io/kagent-dev/substrate/helm/substrate-crds \
+              --version "$SUBSTRATE" > "$dir/substrate-crds.yaml"
+            cp "$RUNNER_TEMP"/agw/controller/install/helm/agentgateway-crds/files/crds/*.yaml "$dir/"
+            curl -fsSL --retry 5 --retry-all-errors -o "$dir/gateway-api.yaml" \
+              "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
+            curl -fsSL --retry 5 --retry-all-errors -o "$dir/servicemonitors.yaml" \
+              "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/${PROM_OP}/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml"
+            echo "$tree/: Agent Substrate ${SUBSTRATE}, agentgateway ${AGW}, Gateway API ${GATEWAY_API_VERSION}, prometheus-operator ${PROM_OP}."
+          done
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" kubeconform
+          KUBE=$(gated latest max-kube.md)
+          echo "KUBERNETES_VERSION=${KUBE}.0" >> "$GITHUB_ENV"
+          echo "Kubernetes ${KUBE}.0 schemas via kubeconform ${KUBECONFORM_VERSION}."
+
+      - name: Run schema checks
+        id: schema
+        env:
+          SELECTED: ${{ steps.pages.outputs.files }}
+        run: |
+          file_args=()
+          if [ -n "$SELECTED" ]; then
+            file_args=(--file)
+            while IFS= read -r page; do file_args+=("$page"); done < "$SELECTED"
+          fi
+          python3 docs-tests/scripts/doc_test_schema_check.py --repo-root docs-site \
+            --docs-glob 'content/kagent/**/*.md' \
+            --crd-dir latest="$RUNNER_TEMP/crds/latest" \
+            --crd-dir main="$RUNNER_TEMP/crds/main" \
+            --kubeconform "$RUNNER_TEMP/kubeconform" \
+            --kubernetes-version "$KUBERNETES_VERSION" \
+            --docs-tests-root docs-tests \
+            --annotation-report out/annotations/attach-report.json \
+            --report-file out/tests/schema/test-results.yaml \
+            "${file_args[@]}" || status=$?
+          [ "${status:-0}" -eq 0 ] && exit 0
+          echo "failed=true" >> "$GITHUB_OUTPUT"
+          [ "${{ github.event_name }}" = pull_request ] || exit "$status"
+
+      - name: Find the nightly results on main
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.schema.outputs.failed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow doc-tests.yaml \
+            --branch main --event schedule --status completed --limit 10 \
+            --json databaseId,conclusion --jq '[.[] | select(.conclusion != "cancelled")][0].databaseId // empty' || true)
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --name doc-test-results --dir "$RUNNER_TEMP/nightly"; then
+            echo "Comparing with nightly run $RUN_ID."
+          else
+            echo "::notice::No nightly doc test results to compare with."
+          fi
+
+      # A schema scenario that fails is the PR's unless main's nightly run
+      # fails it too.
+      - name: Check whether this change caused the schema failure
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.schema.outputs.failed == 'true' }}
+        run: |
+          python3 - <<'EOF'
+          import os, sys, yaml
+
+          def failing(path):
+              if not os.path.isfile(path):
+                  return {}
+              tests = (yaml.safe_load(open(path)) or {}).get("tests") or {}
+              return {k: v for k, v in tests.items() if v.get("type") == "schema" and v.get("status") != "passed"}
+
+          ours = failing("out/tests/schema/test-results.yaml")
+          known = failing(os.path.join(os.environ["RUNNER_TEMP"], "nightly", "test-results.yaml"))
+          new = [k for k in ours if k not in known]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              for k in new:
+                  out.write(f"\n## Needs your fix: `{k}`\n\n```\n{ours[k].get('error', '')}\n```\n")
+              if len(ours) > len(new):
+                  out.write("\n## Schema checks that also fail on main\n\nNot caused by this change.\n\n")
+                  out.write("".join(f"- `{k}`\n" for k in ours if k in known))
+          for k in new:
+              print(f"::error title=Your change broke a schema check::{k}. The run summary shows the error.")
+          sys.exit(1 if new else 0)
+          EOF
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-result-schema
+          path: out/tests/schema/test-results.yaml
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  # Merges every test job's results into the one report that the job
+  # summary, Slack, and the next PR's comparison read. Runs nothing from the
+  # pages, so it can have checks: write for the grey check.
+  report:
+    name: Aggregate results and report
+    needs: [select, run-test, run-schema]
+    if: ${{ !cancelled() && needs.select.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+    steps:
+      - name: Checkout docs-tests
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: solo-io/docs-tests
+          ref: ${{ needs.select.outputs.docs_tests_sha }}
+          path: docs-tests
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.x'
+
+      - name: Install Python dependencies
+        run: pip install pyyaml
+
+      - name: Download test results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-result-*
+          path: collected/
+
+      - name: Merge test results
+        run: |
+          mkdir -p collected out/tests/generated
+          if [ -n "$(find collected -name test-results.yaml)" ]; then
+            python3 docs-tests/scripts/merge_test_results.py collected out/tests/generated/test-results.yaml
+          fi
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f out/tests/generated/test-results.yaml ]; then
+            {
+              echo "## Doc test results"
+              echo
+              echo '```yaml'
+              cat out/tests/generated/test-results.yaml
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Scheduled runs on the upstream repo only, so a fork that syncs main
+      # does not post a second copy. A manual run posts when asked to. Skips
+      # with a notice when the repo has no SLACK_BOT_TOKEN secret.
+      - name: Post results to Slack
+        if: >-
+          always() && github.repository == 'kagent-dev/website' &&
+          (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.slack_notification))
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.slack_channel || '#doctopus-tests' }}
+          PRODUCT: kagent OSS
+          JOB_STATUS: ${{ (contains(needs.*.result, 'failure') && 'failure') || (contains(needs.*.result, 'cancelled') && 'cancelled') || 'success' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_BOT_TOKEN}" ]; then
+            echo "::notice::SLACK_BOT_TOKEN is not set, skipping the Slack post."
+            exit 0
+          fi
+
+          RESULTS_FILE=out/tests/generated/test-results.yaml
+          if [ -f "$RESULTS_FILE" ]; then
+            PAYLOAD=$(python3 docs-tests/scripts/report_summary.py --slack --run-url "$RUN_URL" "$RESULTS_FILE")
+          else
+            PAYLOAD=$(jq -n --arg status "$JOB_STATUS" --arg url "$RUN_URL" '{main: {
+              text: "❌ Doc Test Results — no results (job \($status))",
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: "❌ Doc Test Results — no results (job \($status))"}},
+                {type: "section", text: {type: "mrkdwn", text: "The run ended before any test wrote results. <\($url)|View the run>"}}
+              ]}, thread: null}')
+          fi
+
+          MAIN=$(echo "$PAYLOAD" | jq --arg product "$PRODUCT" --arg channel "$SLACK_CHANNEL" '
+            .main
+            | .text |= sub("Doc Test Results"; "Doc Test Results (\($product))")
+            | .blocks[0].text.text |= (sub("Doc Test Results"; "Doc Test Results (\($product))") | .[:150])
+            | . + {channel: $channel}
+          ')
+          RESP=$(curl -sS -X POST https://slack.com/api/chat.postMessage \
+            -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d "$MAIN")
+          if ! echo "$RESP" | jq -e '.ok' > /dev/null; then
+            echo "::error::Slack post failed: $RESP"
+            exit 1
+          fi
+
+          if echo "$PAYLOAD" | jq -e '.thread' > /dev/null; then
+            THREAD=$(echo "$PAYLOAD" | jq --arg channel "$SLACK_CHANNEL" --arg ts "$(echo "$RESP" | jq -r '.ts')" \
+              '.thread + {channel: $channel, thread_ts: $ts}')
+            THREAD_RESP=$(curl -sS -X POST https://slack.com/api/chat.postMessage \
+              -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
+              -H "Content-Type: application/json; charset=utf-8" \
+              -d "$THREAD")
+            if ! echo "$THREAD_RESP" | jq -e '.ok' > /dev/null; then
+              echo "::error::Slack thread reply failed: $THREAD_RESP"
+              exit 1
+            fi
+          fi
+
+      # Keep the name: doc_test_fetch_artifacts.sh looks for an artifact
+      # called doc-test-results. A manual run with another docs_tests_ref
+      # tries unmerged tests, so its results go under a different name.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.docs_tests_ref && inputs.docs_tests_ref != 'main' && 'doc-test-results-trial' || 'doc-test-results' }}
+          path: out/tests/generated/test-results.yaml
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # The grey "Doc tests: test update required" check on a pull request
+      # from a branch in this repo: failures that are not the PR's.
+      - name: Find the nightly results on main
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.select.outputs.expected != '[]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow doc-tests.yaml \
+            --branch main --event schedule --status completed --limit 10 \
+            --json databaseId,conclusion --jq '[.[] | select(.conclusion != "cancelled")][0].databaseId // empty' || true)
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --name doc-test-results --dir "$RUNNER_TEMP/nightly"; then
+            echo "Comparing with nightly run $RUN_ID."
+          fi
+
+      - name: Post the test update required check
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && needs.select.outputs.expected != '[]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.select.outputs.expected }}
+          PAGES: ${{ needs.select.outputs.pages }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          if [ -n "$PAGES" ]; then
+            jq -r '.[]' <<<"$PAGES" > pages.txt
+            ARGS+=(--affected-pages pages.txt)
+          fi
+          if [ -f "$RUNNER_TEMP/nightly/test-results.yaml" ]; then
+            ARGS+=(--known-results "$RUNNER_TEMP/nightly/test-results.yaml")
+          fi
+          jq -c 'map({file, test})' <<<"$EXPECTED" > expected.json
+          python3 docs-tests/scripts/classify_pr_results.py \
+            --results out/tests/generated/test-results.yaml \
+            --expected expected.json "${ARGS[@]}" \
+            --output verdicts.json --groups groups.json --summary "$GITHUB_STEP_SUMMARY"
+          jq -c --arg sha "$HEAD_SHA" --arg url "$RUN_URL" '.[] | select(.name == "Doc tests: test update required")
+            | {name, head_sha: $sha, status: "completed", conclusion, details_url: $url,
+               output: {title, summary, text: "**Full report:** the [summary page of the doc tests run](\($url)) lists every scenario and its result."}}' groups.json \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '"\(.name): \(.conclusion)"'

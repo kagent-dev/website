@@ -171,7 +171,7 @@ To remove the resources, follow these steps.
 1. Delete every Session that was created against the Agent. Later guides create their own sessions against the same Agent, so delete them all rather than only the one that you saved. Deleting the Agent does not delete the Sessions that were created against it, so delete the sessions first.
    ```bash
    kagent agent session list -o json \
-     | jq -r '.sessions[] | select(.agent.name == "my-first-agent") | .id' \
+     | jq -r '.sessions[] | select(.agent.ref.name == "my-first-agent") | .id' \
      | xargs -n1 kagent agent session delete
    ```
 
