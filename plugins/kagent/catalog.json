@@ -1,0 +1,17 @@
+{
+  "skills": [
+    {
+      "name": "kagent",
+      "adaptedFrom": [
+        "https://github.com/kagent-dev/kagent/tree/a7a377f2366109dea24081c57d86bf7de2bcd0b6/.agents/skills/kagent"
+      ]
+    },
+    {
+      "name": "agent-substrate-troubleshoot",
+      "adaptedFrom": [
+        "https://github.com/agent-substrate/substrate/tree/dedfcd48dec839cbd09b42d300bfcb99ea7ea90d/.agents/skills/troubleshoot",
+        "https://github.com/agent-substrate/substrate/tree/dedfcd48dec839cbd09b42d300bfcb99ea7ea90d/.agents/skills/actor-lifecycle-triage"
+      ]
+    }
+  ]
+}
