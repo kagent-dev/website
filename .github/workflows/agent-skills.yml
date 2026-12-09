@@ -1,0 +1,57 @@
+# Checks the agent skills that kagent.dev publishes for AI coding assistants.
+#
+# skills/ is the source, and public/.well-known/agent-skills/ holds the archives
+# and the discovery index that scripts/package-agent-skills.py generates from it.
+# The `check` job fails when the two disagree, so a skill change cannot merge
+# without regenerating the published files. It then installs every published
+# skill with the real skills installer, from a local copy of the site, the same
+# way a reader's `npx skills add https://kagent.dev` does. See skills/README.md.
+
+name: Agent skills
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'public/.well-known/agent-skills/**'
+      - 'scripts/package-agent-skills.py'
+      - 'LICENSE'
+      - '.github/workflows/agent-skills.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the published files against skills/
+        run: python3 scripts/package-agent-skills.py --check
+
+      # The skills installer needs Node.js 22.20 or later.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install every published skill with the skills installer
+        env:
+          DO_NOT_TRACK: '1'
+        run: |
+          set -euo pipefail
+          (cd public && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          for _ in $(seq 1 20); do curl -sf http://localhost:8766/.well-known/agent-skills/index.json >/dev/null && break; sleep 0.5; done
+          names=$(python3 -c "import json; print(' '.join(s['name'] for s in json.load(open('public/.well-known/agent-skills/index.json'))['skills']))")
+          project=$(mktemp -d)
+          cd "$project"
+          git init -q
+          for agent in claude-code codex; do
+            npx -y skills@latest add http://localhost:8766 $(printf -- '--skill %s ' $names) --agent "$agent" -y
+          done
+          for name in $names; do
+            test -f ".claude/skills/$name/SKILL.md" || { echo "::error::$name was not installed for Claude Code"; exit 1; }
+            test -f ".agents/skills/$name/SKILL.md" || { echo "::error::$name was not installed for Codex"; exit 1; }
+          done
+          echo "Installed: $names"

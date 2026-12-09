@@ -19,6 +19,8 @@ sidebar:
         page: quickstart
       - title: Deploy an agent
         page: deploy-an-agent
+      - title: Skills for AI assistants
+        page: ai-assistants
   - group: Documentation
     items:
       - title: About
