@@ -42,7 +42,7 @@ The kagent UI builds the cron expression from a form, so the UI is the simplest 
      * **Monthly** asks for the day of the month and the time.
      * **Custom (advanced)** asks for a cron expression with five fields.
    - In **Prompt**, enter the message that the agent receives on each execution.
-   - Optional: In **Execution timeout**, change the limit, in seconds, for queueing and starting each execution. The default is 900 seconds.
+   - Optional: In **Execution timeout**, change the limit for each execution, in seconds. The default is 900 seconds.
    - To create the schedule in a paused state, turn off **Enabled**.
 3. Click **Create**. The UI opens the page for the new schedule.
 {{% /version %}}
