@@ -43,7 +43,7 @@ claude mcp add --transport http kagent http://localhost:8083/mcp \
 ```
 {{% /tab %}}
 {{% tab name="Codex" %}}
-Add the server to the [Codex CLI](https://developers.openai.com/codex/mcp/).
+Add the server to the [Codex CLI](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
 {{% upstream %}}
 ```bash
 codex mcp add kagent --url http://localhost:8083/mcp

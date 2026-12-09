@@ -9,7 +9,7 @@ The agent that you build here does not call a model or bind tools. It answers ev
 2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}) so that you have a Harness, an AgentTemplate, and an Agent to model these on, and a snapshot location to reuse.
 
 3. Install the following tools.
-   * [Docker](https://docs.docker.com/get-started/get-docker/)
+   * [Docker](https://docs.docker.com/get-docker/)
    * [git](https://git-scm.com/downloads)
 
 4. Export the container registry that your cluster can pull from. For example, a local kind cluster created with `make create-kind-cluster` runs one on `localhost:5001`.

@@ -5,7 +5,7 @@ The `Anthropic` provider calls the Anthropic API directly.
 
 ## Create the ModelConfig
 
-1. Save your [Anthropic API key](https://platform.claude.com/settings/keys) as an environment variable.
+1. Save your [Anthropic API key](https://platform.claude.com/keys/api-keys) as an environment variable.
    ```bash
    export ANTHROPIC_API_KEY=<your_api_key>
    ```
