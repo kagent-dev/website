@@ -324,18 +324,19 @@ config:
 Each setting reaches a different set of harnesses, and `maxCaptureBytes` bounds the size of what either capture setting records.
 
 | Setting | What it includes | Applies to |
-| ------- | ---------------- | ---------- |
-| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call. That runtime records a tool call's arguments and reply on the span for the tool call instead, regardless of this setting. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |
+| ------- | ---------------- | ---------- |{{% version include-if="1.0.x" %}}
+| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call. That runtime records a tool call's arguments and reply on the span for the tool call instead, regardless of this setting. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call, and a tool call's arguments and result appear on the span for the tool call. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}
 | `config.runtimeDefaults.telemetry.captureRawApiBodies` | The complete provider API request and response bodies. This setting returns more than `captureContent` does, and it takes effect only when you set the logs endpoint. | `claude` |
 | `config.runtimeDefaults.telemetry.maxCaptureBytes` | The budget for each captured prompt, reply, tool argument, or tool result, in bytes. Defaults to `16384`, with a maximum of `65536`. | `codex`, `claude` |
 
 These settings are the installation's default. To change the capture decision for one Harness, set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` in that Harness's `spec.env` field. The `kagent`, `codex`, and `claude` harnesses all read the variable and apply it in place of the installation default. Set `SPAN_ONLY` to put prompts and replies on spans, or `NO_CONTENT` to turn capture off.
 
-{{% version exclude-if="1.0.x" %}}
-For the built-in `kagent` harness, the Go Agent Development Kit (ADK) runtime's `telemetry.Init` supplies `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_44`. If the Harness does not set the variable, the runtime supplies that value. The value keeps ADK spans on the OpenTelemetry GenAI schema that records model messages and tool calls as structured values. To restore the legacy schema for a Harness, set `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36` in `spec.env`. An explicit value wins over the runtime default.
-{{% /version %}}
-
 A `byo` image receives the same variable whenever any signal is enabled, but whether the image acts on it depends on its own instrumentation. An image that exports to its own backend continues to do so. For more information, see [Tracing]({{< link path="observability/tracing#about-trace-coverage" >}}).
+
+{{% version exclude-if="1.0.x" %}}
+When a Harness omits `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN` from its `spec.env` field, the `kagent` runtime sets the variable to `otel_semconv_1_44`. With this schema, the runtime records model messages and tool calls as structured span attributes. To restore the legacy schema for one Harness, set the variable to `otel_semconv_1_36` in that Harness's `spec.env` field.
+{{% /version %}}
 
 ## Environment variables on an Actor
 
