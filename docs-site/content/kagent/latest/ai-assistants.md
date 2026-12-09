@@ -5,7 +5,7 @@ weight: 9
 author: kagent.dev
 # The install, load, and update steps each have a tab per assistant. Picking a
 # tab in one step picks it in every step. The skills themselves live in
-# skills/ at the root of the website repository; see skills/README.md.
+# plugins/kagent/ in the website repository; see plugins/kagent/README.md.
 tabs:
   sync: true
 ---
@@ -77,6 +77,30 @@ npx skills add https://kagent.dev --skill kagent --skill agent-substrate-trouble
 {{< /tabs >}}
 
 To install one skill only, pass its `--skill` alone.
+
+### Install as a plugin
+
+Claude Code and GitHub Copilot can also install both skills as one plugin, `kagent`, from the kagent marketplace in the [kagent website repository](https://github.com/kagent-dev/website). You then update and remove the skills with the assistant's own plugin commands. Install the skills one way or the other, not both: a skill that you installed into the project hides the plugin's skill of the same name.
+
+**Claude Code**
+
+In a Claude Code session, add the marketplace and install the plugin:
+
+```text
+/plugin marketplace add kagent-dev/website
+/plugin install kagent@kagent-dev
+```
+
+From a shell, run `claude plugin marketplace add kagent-dev/website` and `claude plugin install kagent@kagent-dev`. Plugin skills carry the plugin's name, so you invoke them as `/kagent:kagent` and `/kagent:agent-substrate-troubleshoot`.
+
+**GitHub Copilot CLI**
+
+```bash
+copilot plugin marketplace add kagent-dev/website
+copilot plugin install kagent@kagent-dev
+```
+
+In VS Code, run **Chat: Manage Plugin Marketplaces** from the Command Palette, select **Add Marketplace...**, enter `kagent-dev/website`, and then install `kagent` from the **Customize** view of the Chat panel.
 
 ### Install without Node.js
 
@@ -160,7 +184,7 @@ Select the `kagent` skill through your assistant's skill mechanism, and ask it t
 {{% /tab %}}
 {{< /tabs >}}
 
-If the assistant does not find the skill, check that the skill folder holds `SKILL.md` directly, and start a new session.
+If you installed the plugin in Claude Code, invoke the skill as `/kagent:kagent`. If the assistant does not find the skill, check that the skill folder holds `SKILL.md` directly, and start a new session.
 
 ## Try it
 
@@ -217,9 +241,18 @@ npx skills update kagent agent-substrate-troubleshoot --project
 npx skills remove kagent agent-substrate-troubleshoot
 ```
 
-For a skill that you installed with `-g`, pass `--global` to `update` instead of `--project`. If you extracted a ZIP, delete the skill folders instead. Removing a skill does not change your cluster: agents, Sessions, and sandboxes that the assistant created stay until you delete them.
+For a skill that you installed with `-g`, pass `--global` to `update` instead of `--project`. If you extracted a ZIP, delete the skill folders instead.
 
-The skills are maintained in the [kagent website repository](https://github.com/kagent-dev/website/tree/main/skills). To report a problem or suggest a change, [open an issue](https://github.com/kagent-dev/website/issues/new).
+If you installed the plugin, use the assistant's plugin commands instead:
+
+| Assistant | Update | Remove |
+| --- | --- | --- |
+| Claude Code | `claude plugin update kagent@kagent-dev` | `claude plugin uninstall kagent@kagent-dev` |
+| GitHub Copilot CLI | `copilot plugin update kagent` | `copilot plugin uninstall kagent` |
+
+Removing a skill does not change your cluster: agents, Sessions, and sandboxes that the assistant created stay until you delete them.
+
+The skills are maintained in the [kagent website repository](https://github.com/kagent-dev/website/tree/main/plugins/kagent). To report a problem or suggest a change, [open an issue](https://github.com/kagent-dev/website/issues/new).
 
 ## Next steps
 

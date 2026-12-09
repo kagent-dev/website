@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Package the agent skills in skills/ for `npx skills add https://kagent.dev`.
+"""Package the agent skills in plugins/kagent/skills/ for `npx skills add https://kagent.dev`.
 
 The skills installer (https://github.com/vercel-labs/skills) discovers a site's
 skills at /.well-known/agent-skills/index.json, in the agentskills.io discovery
 format, and downloads the archive that each entry names. This script builds that
-index and one ZIP per skill from the folders that skills/catalog.json lists, and
+index and one ZIP per skill from the folders that plugins/kagent/catalog.json lists, and
 writes them to public/.well-known/agent-skills/, which the Next.js site serves at
-the root of kagent.dev.
+the root of kagent.dev. The same folder is the kagent plugin that
+.claude-plugin/marketplace.json lists for Claude Code and GitHub Copilot.
 
 The archives are reproducible: the same source gives the same bytes, so the
 digests in the index only change when a skill's content changes. Each archive
@@ -27,7 +28,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS = ROOT / "skills"
+PLUGIN = ROOT / "plugins" / "kagent"
+SKILLS = PLUGIN / "skills"
 OUT = ROOT / "public" / ".well-known" / "agent-skills"
 LICENSE = ROOT / "LICENSE"
 SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
@@ -82,22 +84,22 @@ def build_archive(skill_dir: Path) -> bytes:
 
 
 def generate() -> dict:
-    catalog = json.loads((SKILLS / "catalog.json").read_text(encoding="utf-8"))
+    catalog = json.loads((PLUGIN / "catalog.json").read_text(encoding="utf-8"))
     outputs, entries = {}, []
     for item in catalog["skills"]:
         name = item["name"]
         skill_dir = SKILLS / name
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
-            sys.exit(f"skills/{name}: missing SKILL.md")
+            sys.exit(f"{skill_md.relative_to(ROOT)}: missing")
         fm = front_matter(skill_md)
         if fm.get("name") != name:
-            sys.exit(f"skills/{name}/SKILL.md: name is {fm.get('name')!r}, expected {name!r}")
+            sys.exit(f"{skill_md.relative_to(ROOT)}: name is {fm.get('name')!r}, expected {name!r}")
         if not NAME_RE.match(name) or len(name) > 64:
-            sys.exit(f"skills/{name}: name must be lowercase letters, digits, and hyphens")
+            sys.exit(f"{skill_dir.relative_to(ROOT)}: name must be lowercase letters, digits, and hyphens")
         description = fm.get("description", "")
         if not description or len(description) > MAX_DESCRIPTION:
-            sys.exit(f"skills/{name}/SKILL.md: description must be 1-{MAX_DESCRIPTION} characters")
+            sys.exit(f"{skill_md.relative_to(ROOT)}: description must be 1-{MAX_DESCRIPTION} characters")
         archive = build_archive(skill_dir)
         outputs[f"{name}.zip"] = archive
         entries.append({
@@ -125,7 +127,7 @@ def main() -> None:
             for n in stale:
                 print(f"out of date: public/.well-known/agent-skills/{n}")
             for n in extra:
-                print(f"not in skills/catalog.json: public/.well-known/agent-skills/{n}")
+                print(f"not in plugins/kagent/catalog.json: public/.well-known/agent-skills/{n}")
             sys.exit("Run `python3 scripts/package-agent-skills.py` and commit the result.")
         print(f"agent skills are up to date ({len(outputs) - 1} skills)")
         return

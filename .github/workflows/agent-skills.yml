@@ -1,18 +1,19 @@
 # Checks the agent skills that kagent.dev publishes for AI coding assistants.
 #
-# skills/ is the source, and public/.well-known/agent-skills/ holds the archives
+# plugins/kagent/ is the source, and public/.well-known/agent-skills/ holds the archives
 # and the discovery index that scripts/package-agent-skills.py generates from it.
 # The `check` job fails when the two disagree, so a skill change cannot merge
 # without regenerating the published files. It then installs every published
 # skill with the real skills installer, from a local copy of the site, the same
-# way a reader's `npx skills add https://kagent.dev` does. See skills/README.md.
+# way a reader's `npx skills add https://kagent.dev` does. See plugins/kagent/README.md.
 
 name: Agent skills
 
 on:
   pull_request:
     paths:
-      - 'skills/**'
+      - 'plugins/**'
+      - '.claude-plugin/**'
       - 'public/.well-known/agent-skills/**'
       - 'scripts/package-agent-skills.py'
       - 'LICENSE'
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check the published files against skills/
+      - name: Check the published files against plugins/kagent/skills/
         run: python3 scripts/package-agent-skills.py --check
 
       # The skills installer needs Node.js 22.20 or later.
@@ -57,3 +58,19 @@ jobs:
             done
           done
           echo "Installed: $names"
+
+      # The kagent plugin: plugins/kagent/, listed by .claude-plugin/marketplace.json.
+      # Neither command needs a login. The missing `version` warning is expected;
+      # see plugins/kagent/README.md.
+      - name: Validate the plugin and marketplace with Claude Code
+        run: |
+          npx -y @anthropic-ai/claude-code plugin validate ./.claude-plugin/marketplace.json
+          npx -y @anthropic-ai/claude-code plugin validate ./plugins/kagent
+
+      - name: Install the plugin with GitHub Copilot CLI
+        run: |
+          set -euo pipefail
+          export HOME=$(mktemp -d)
+          npx -y @github/copilot plugin marketplace add "$GITHUB_WORKSPACE"
+          npx -y @github/copilot plugin install kagent@kagent-dev | tee install.log
+          grep -q "installed successfully" install.log || { echo "::error::Copilot CLI did not install the kagent plugin"; exit 1; }
