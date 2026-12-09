@@ -317,7 +317,12 @@ The following steps set up each condition.
    All runtime references resolved
    ```
 
-8. Send the Agent a message to confirm the credential grant from step 6. The `ResolvedRefs` check passes without that grant, but every model call then fails with a `403 Forbidden` error. Before you run the `kagent` commands, run `kubectl port-forward -n kagent svc/kagent-controller 8083:8083` in a separate terminal. The CLI otherwise looks for the controller in the `team-a` namespace. That lookup fails with `services "kagent-controller" not found`.
+8. In a separate terminal, start a port-forward to the kagent controller, and keep it running for the next step. Without the port-forward, the `kagent` CLI looks for the controller in the `team-a` namespace. That lookup fails with `services "kagent-controller" not found`.
+   ```bash
+   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
+   ```
+
+9. Send the Agent a message to confirm the credential grant from step 6. The `ResolvedRefs` check passes without that grant, but every model call then fails with a `403 Forbidden` error.
    ```bash
    export SESSION_ID=$(kagent agent session create --agent my-agent -n team-a -o json | jq -r '.session.id')
    kagent agent invoke --session $SESSION_ID --task "Say hi"

@@ -24,6 +24,8 @@ Save the full commit ID of the plugin repository in an environment variable. kag
 export PLUGIN_COMMIT=<full-commit-id>
 ```
 
+Create the AgentTemplate. The repository in the following example, `https://github.com/example/agent-plugins`, is a placeholder. Replace the `url`, `path`, and `skills` values with the values of your own plugin.
+
 ```yaml
 kubectl apply -f - <<EOF
 apiVersion: api.kagent.dev/v1alpha3

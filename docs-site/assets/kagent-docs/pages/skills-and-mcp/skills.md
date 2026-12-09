@@ -12,11 +12,13 @@ A skill can be published on its own, or bundled with other skills in a {{< gloss
 
 Use `spec.skills` to attach a standalone skill. Each entry gives the skill a name and an immutable source to fetch it from.
 
-Save the `sha256` digest of the skill's OCI artifact in an environment variable.
+Save the hex part of the skill's OCI artifact digest in an environment variable, without the `sha256:` prefix. The example appends the value to `@sha256:`.
 
 ```bash
 export SKILL_DIGEST=<digest>
 ```
+
+Create the AgentTemplate. The registry in the following example, `registry.example.com`, is a placeholder. Replace the `oci` value with the location of your own skill.
 
 ```yaml
 kubectl apply -f - <<EOF

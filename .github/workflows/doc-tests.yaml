@@ -295,7 +295,7 @@ jobs:
           echo "files=$RUNNER_TEMP/selected.txt" >> "$GITHUB_OUTPUT"
 
       - name: Install yamltest
-        run: npm install -g yamltest@latest
+        run: npm install -g yamltest@1.6.0
 
       # Agent Substrate needs Kubernetes 1.37 (PodCertificateRequest and
       # ClusterTrustBundle at certificates.k8s.io/v1). kind v0.33.0 makes

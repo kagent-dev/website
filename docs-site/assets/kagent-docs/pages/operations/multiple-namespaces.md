@@ -124,7 +124,12 @@ The following steps prepare the `team-a` namespace.
 
 5. Create a ModelConfig and its API key Secret in the namespace. For the commands, see the page for your provider, such as [Create the ModelConfig]({{< link path="setup/model-providers/openai#create-the-modelconfig" >}}) for OpenAI, and replace `kagent` with `team-a`. To use a ModelConfig from another namespace instead, see [Share configuration across namespaces](#share-configuration-across-namespaces).
 
-6. Create an AgentTemplate and an Agent in the namespace, and confirm that a turn reaches the model. A reply confirms the WorkerPool, the credential policy, and the ModelConfig together. Without the credential policy, the Agent still becomes ready, but the turn fails with a `403 Forbidden` error. The example uses `openai-model-config`, the ModelConfig name from the OpenAI page. If your ModelConfig has a different name, change `modelConfig.name` to match. Before you run the `kagent` commands, run `kubectl port-forward -n kagent svc/kagent-controller 8083:8083` in a separate terminal. The CLI otherwise looks for the controller in the `team-a` namespace. That lookup fails with `services "kagent-controller" not found`.
+6. In a separate terminal, start a port-forward to the kagent controller, and keep it running for the next step. Without the port-forward, the `kagent` CLI looks for the controller in the `team-a` namespace. That lookup fails with `services "kagent-controller" not found`.
+   ```bash
+   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
+   ```
+
+7. Create an AgentTemplate and an Agent in the namespace, and confirm that a turn reaches the model. A reply confirms the WorkerPool, the credential policy, and the ModelConfig together. Without the credential policy, the Agent still becomes ready, but the turn fails with a `403 Forbidden` error. The example uses `openai-model-config`, the ModelConfig name from the OpenAI page. If your ModelConfig has a different name, change `modelConfig.name` to match.
    ```bash
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3

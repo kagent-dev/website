@@ -533,7 +533,7 @@ You can now safely [clean up these resources](#clean-up).
 
 ## Clean up
 
-1. If you started a Session from the checkpoint, delete that Session with the `delete_session` tool. A checkpoint cannot be deleted while a Session that was started from it exists. In that case, the `delete_session_checkpoint` tool returns `Checkpoint not found`.
+1. If you started a Session from the checkpoint, delete that Session with the `delete_session` tool. A checkpoint cannot be deleted while a Session that was started from it exists. While that Session exists, `delete_session_checkpoint` returns `Checkpoint not found`.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      -H 'Content-Type: application/json' \
