@@ -143,19 +143,29 @@ To create a local kind cluster first, use another model provider, or open the da
 
 ## Get started
 
-Build a working agent in the kagent UI. Start with Build an agent, or pick a use case that takes you from an empty installation to an agent that you can use.
+Build a working agent in the kagent UI. Start with Build an agent, and then give it a model, tools, a schedule, or an approval step.
 
 {{< cards cols="3" >}}
   {{< card title="Build an agent" subtitle="Start here. Create your first agent from one form." path="/tutorials/build-and-configure/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
-  {{< card title="Build a personal AI assistant" subtitle="A personality, a weather tool, and a morning routine." path="/tutorials/use-cases/personal-assistant/" icon="/icons/tutorial-prompts.svg" >}}
-  {{< card title="Build a K8s SRE" subtitle="Investigates your cluster and asks before it acts." path="/tutorials/use-cases/k8s-sre/" icon="/icons/tutorial-policy.svg" >}}
-  {{< card title="Build a sandbox coding agent" subtitle="Writes code and runs it in an isolated Sandbox." path="/tutorials/use-cases/sandbox-coding-agent/" icon="/icons/tutorial-sandbox.svg" >}}
-  {{< card title="Build a scheduled agent" subtitle="Reports on your cluster every day." path="/tutorials/use-cases/scheduled-agent/" icon="/icons/tutorial-schedule.svg" >}}
-  {{< card title="Build a CVE agent" subtitle="Reports the newest exploited vulnerabilities from CISA." path="/tutorials/use-cases/cve-agent/" icon="/icons/tutorial-model.svg" >}}
+  {{< card title="Add a model" subtitle="Run an agent on a second provider." path="/tutorials/build-and-configure/add-a-model/" icon="/icons/tutorial-model.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give any agent tools from a server." path="/tutorials/add-tools-and-skills/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
+  {{< card title="Schedule an agent" subtitle="Run an agent automatically." path="/tutorials/build-and-configure/schedule-an-agent/" icon="/icons/tutorial-schedule.svg" >}}
   {{< card title="Human in the loop" subtitle="Make an agent ask before it runs a tool." path="/tutorials/build-and-configure/human-in-the-loop/" icon="/icons/tutorial-approval.svg" >}}
   {{< card title="Tutorials" subtitle="Every use case and single-task tutorial." path="/tutorials/" icon="/icons/tutorial-plugin.svg" >}}
 {{< /cards >}}
+
+## Popular use cases
+
+Real agents, each built from start to finish. Each use case takes you from an empty installation to an agent that you can use. For more, see [Use cases]({{< link path="tutorials/use-cases" >}}).
+
+{{< tile-grid cols="3" >}}
+  {{< tile title="Build a sandbox coding agent" page="tutorials/use-cases/sandbox-coding-agent" image="img/kagent-tutorial-code-runner.png" text="An agent that writes Python, runs it in an isolated Sandbox, reports the output, and cleans up after itself." >}}
+  {{< tile title="Build a K8s SRE" page="tutorials/use-cases/k8s-sre" image="img/kagent-tutorial-k8s-sre.png" text="An agent that reads the cluster on its own to find out what is wrong, and asks for your approval before it changes anything." >}}
+  {{< tile title="Build a personal AI assistant" page="tutorials/use-cases/personal-assistant" image="img/kagent-tutorial-personal-assistant.png" text="An assistant with a personality of its own, a weather tool, and a morning routine that runs without you asking." >}}
+  {{< tile title="Build a scheduled agent" page="tutorials/use-cases/scheduled-agent" image="img/kagent-tutorial-scheduled-agent.png" text="An agent that writes a cluster health report every day and leaves it for you to read." >}}
+  {{< tile title="Build a CVE agent" page="tutorials/use-cases/cve-agent" image="img/kagent-tutorial-cve-agent.png" text="An agent that reads the CISA catalog of exploited vulnerabilities and reports the newest entries." >}}
+  {{< tile title="Build a documentation agent" page="tutorials/use-cases/documentation-agent" image="img/kagent-tutorial-documentation-agent.png" text="An agent that searches your own documentation, crawled into a vector database and served over MCP." >}}
+{{< /tile-grid >}}
 
 ## What's new in 1.0
 
