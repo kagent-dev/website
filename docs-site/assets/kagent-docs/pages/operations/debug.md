@@ -171,7 +171,7 @@ The agent connects to each MCP server at the start of every execution. When a se
 
 4. Run the agent again to confirm the fix.
    * If you fixed the server itself, such as by restarting it, send another message in the same Session. The next execution connects to the server again.
-   * If you changed a RemoteMCPServer or an AgentTemplate, create a new Session. An existing Session keeps the revision that it started from, as described in [An edit to an AgentTemplate has no effect](#an-edit-to-an-agenttemplate-has-no-effect).
+   * If you changed a RemoteMCPServer or an AgentTemplate,{{% version exclude-if="1.0.x" %}} upgrade the Session or{{% /version %}} create a new Session. An existing Session keeps the revision that it started from, as described in [An edit to an AgentTemplate has no effect](#an-edit-to-an-agenttemplate-has-no-effect).
 
 ## An edit to an AgentTemplate has no effect
 

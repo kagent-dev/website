@@ -188,7 +188,7 @@ spec:
   systemPrompt: You are a concise, helpful assistant.
 ```
 
-Editing a ModelConfig produces a new {{< gloss "Revision" >}}revision{{< /gloss >}} for every {{< gloss "Agent" >}}Agent{{< /gloss >}} whose template references it. A {{< gloss "Session" >}}Session{{< /gloss >}} keeps running the revision that it was created from, so create a new Session to pick up a changed model.
+Editing a ModelConfig produces a new {{< gloss "Revision" >}}revision{{< /gloss >}} for every {{< gloss "Agent" >}}Agent{{< /gloss >}} whose template references it. A {{< gloss "Session" >}}Session{{< /gloss >}} keeps running the revision that it was created from, so{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session to pick up a changed model.
 
 ## Share a ModelConfig across namespaces
 

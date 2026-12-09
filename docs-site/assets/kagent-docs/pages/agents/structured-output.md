@@ -346,7 +346,7 @@ The `message` field of the failing condition identifies the cause.
 If the Agent has never been ready, `kagent agent session create` fails with `Agent does not have a ready prepared revision`.
 
 > [!WARNING]
-> A Session keeps the revision that it was created from, and validates its answers against that revision's schema. After you change a schema, create a new Session to use it. A changed schema that fails the checks does not stop new Sessions from starting. They start from the Agent's latest ready revision, which `status.latestSuccessfulRevision` reports, so they use the previous schema.
+> A Session keeps the revision that it was created from, and validates its answers against that revision's schema. After you change a schema,{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session to use it. A changed schema that fails the checks does not stop new Sessions from starting. They start from the Agent's latest ready revision, which `status.latestSuccessfulRevision` reports, so they use the previous schema.
 
 A change to a ConfigMap does not change the AgentTemplate's `metadata.generation`, so check each condition's `lastTransitionTime` to tell whether kagent has seen your fix.
 

@@ -35,7 +35,7 @@ The system instruction holds the instructions that the runtime appends as well a
 
 {{< reuse "kagent-docs/snippets/observability/audit-tool-attributes.md" >}}
 
-On the `codex` and `claude` runtimes, the `invoke_agent` span holds only the current turn's prompt and the reply to that prompt. The `chat` spans hold no content. The `execute_tool` span holds tool arguments and successful results in the `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` attributes.
+On the `codex` and `claude` runtimes, the `invoke_agent` span holds only the current turn's prompt and the reply to that prompt. The `chat` spans hold no content.{{% version include-if="1.0.x" %}} The `execute_tool` span holds tool arguments and successful results in the `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` attributes.{{% /version %}}
 
 On the `kagent` runtime, the span of each model call holds the full conversation history. A long conversation therefore repeats its earlier messages in every span. Account for that volume when you set a retention period.
 
@@ -99,7 +99,7 @@ Turn on content capture in the kagent Helm release, then create a Session that p
    ```
    If the command finishes without printing `Recompiled`, the upgrade did not change the settings that kagent compiles into the Agent. Either the setting was already in place, or the chart did not recognize the key. Helm accepts a key that a chart does not define without an error, so check that you upgraded to version {{< reuse "kagent-docs/versions/kagent.md" >}} of the chart, which uses the key on this page.
 
-5. Create a new Session. A Session keeps the runtime configuration that it was created with, so only a new Session captures content.
+5. Create a new Session. A Session keeps the runtime configuration that it was created with{{% version exclude-if="1.0.x" %}} until you [upgrade it]({{< link path="operations/operational-considerations#upgrade-a-session" >}}){{% /version %}}, so an existing Session does not capture content.
    ```bash
    kagent agent session create --agent my-first-agent
    ```
@@ -127,7 +127,7 @@ Send a request that contains a distinctive phrase, then find that phrase in the 
 
 ## Turn off content capture
 
-Turn off content capture, then create a new Session so that the change takes effect.
+Turn off content capture, then{{% version exclude-if="1.0.x" %}} upgrade each existing Session or{{% /version %}} create a new Session so that the change takes effect.
 
 1. Turn off content capture in the kagent Helm release. Tracing stays on.
    ```bash
