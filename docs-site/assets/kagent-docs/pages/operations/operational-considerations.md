@@ -116,6 +116,10 @@ Each `config.runtimeDefaults` setting is the installation's default. A Harness c
 
 {{% version exclude-if="1.0.x" %}}
 To change how long a Session runtime stays awake after it wakes without receiving work, set `config.runtimeDefaults.idleTimeout`. The default is `300s`. A nonzero value must be at least `1s`, and `0s` turns off idle suspension after a wakeup. Existing Sessions keep the value of their pinned revision.
+
+To change how long a Session runtime has to finish its in-flight turn after `SIGTERM`, set `config.runtimeDefaults.drainTimeout`, as described in [Graceful pod deletion](#graceful-pod-deletion).
+
+A Harness cannot replace either timeout. The controller rejects a Harness whose `spec.env` field sets one.
 {{% /version %}}
 
 ## Choose a database
@@ -567,6 +571,10 @@ config:
 ### Graceful pod deletion
 
 Deleting a Worker pod is safe. Kubernetes forwards `SIGTERM` into the Actor's containers, the Worker drains for up to 30 minutes inside a pod termination grace period of 3600 seconds, and an Actor that suspends inside this window keeps its state and stays resumable. Rolling a `workerImage` change through a pool therefore finishes any in-flight turns rather than cutting them off.
+
+{{% version exclude-if="1.0.x" %}}
+When a Session runtime receives `SIGTERM`, the runtime finishes its in-flight turn. Until the runtime suspends, a new send to that Session fails with `KAGENT_SEND_NOT_ACCEPTED`. kagent never accepted the message, so the client can safely retry it. If the turn outlasts `config.runtimeDefaults.drainTimeout`, the runtime cancels the turn. The turn ends as `FAILED`, with text that asks the user to resend. The `drainTimeout` value must be between `1s` and `1500s`, so that the turn ends before the 30-minute Worker drain does. The default is `1200s`.
+{{% /version %}}
 
 ### Node auto-upgrade
 
