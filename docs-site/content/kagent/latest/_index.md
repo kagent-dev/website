@@ -6,6 +6,9 @@ weight: 10
 author: kagent.dev
 # The landing page lays out its own cards, so skip the auto-generated child grid.
 disableCards: true
+# The previous/next links would point at the other doc versions, so hide them.
+prev: false
+next: false
 # Left nav for this version, in two groups (the grouped sidebar of
 # docs-theme-extras; see its docs/content/configuration/docs-navigation.md).
 # Paths are relative to this page. Each entry is the section or page that it
