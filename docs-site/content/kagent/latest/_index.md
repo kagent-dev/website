@@ -132,23 +132,13 @@ kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate
 [Learn more →]({{< link path="about/what-is-kagent" >}})
 {{< /landing-split >}}
 
-## Quick start
-
-On a Kubernetes cluster at version 1.37 or later, with [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) and [`helm`](https://helm.sh/docs/intro/install/) 3 installed, one command installs the kagent CLI, Agent Substrate, and kagent. This example uses OpenAI.
-
-```bash
-export OPENAI_API_KEY="your-api-key-here"
-curl -sL https://kagent.dev/install | bash && kagent install
-```
-
-To create a local kind cluster first, use another model provider, or open the dashboard, follow the [Quickstart]({{< link path="quickstart" >}}). To install with Helm or for production, see [Install kagent]({{< link path="setup" >}}). Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
-
 ## Get started
 
-Build a working agent in the kagent UI. Start with Build an agent, and then give it a model, tools, a schedule, or an approval step.
+Install kagent with the Quickstart, and build your first agent in the kagent UI. From there, give it a model, tools, a schedule, or an approval step.
 
 {{< cards cols="3" >}}
-  {{< card title="Build an agent" subtitle="Start here. Create your first agent from one form." path="/tutorials/build-and-configure/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
+  {{< card title="Quickstart" subtitle="Start here. Install kagent and Agent Substrate with one command." path="/quickstart/" icon="/icons/tutorial-quickstart.svg" >}}
+  {{< card title="Build an agent" subtitle="Create your first agent from one form." path="/tutorials/build-and-configure/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Add a model" subtitle="Run an agent on a second provider." path="/tutorials/build-and-configure/add-a-model/" icon="/icons/tutorial-model.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give any agent tools from a server." path="/tutorials/add-tools-and-skills/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Schedule an agent" subtitle="Run an agent automatically." path="/tutorials/build-and-configure/schedule-an-agent/" icon="/icons/tutorial-schedule.svg" >}}
