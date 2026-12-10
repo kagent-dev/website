@@ -33,8 +33,11 @@ version, and that warning is expected.
 This repository owns these skills, the same way that it owns the docs. Each one
 started from a contributor skill in a product repository, rewritten for people
 who run kagent rather than people who develop it. `catalog.json` records those
-starting points (`adaptedFrom`) at the commit they were taken from. When an
-upstream skill changes, compare it with that commit, and carry over what applies.
+starting points (`adaptedFrom`) at the commit they were taken from. Every Monday,
+the `Upstream agent skills` workflow runs `scripts/check-upstream-skills.py`, and
+opens or updates the issue "Upstream agent skills changed" when an upstream skill
+has changed since its pinned commit. Compare the change with our skill, carry over
+what applies, and move the commit in `adaptedFrom` forward.
 
 The skills look up procedures in the published docs through
 <https://kagent.dev/docs/kagent/latest/llms.txt> and refer to pages by title, so a
