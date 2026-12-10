@@ -317,7 +317,7 @@ app.build().run()
 The `a2a_grpc_address` argument overrides both the default and the configured address.
 {{% version exclude-if="1.0.x" %}}
 
-The `kagent-langgraph` helper runs a graph from the LangChain v1 `create_agent` function without changes. Add `langchain` 1.x to the image, because `kagent-langgraph` does not install it. The graph needs a checkpointer, because an approval pauses the graph and a later request resumes it.
+The `kagent-langgraph` helper runs a graph from the LangChain v1 `create_agent` function without changes. The graph needs a checkpointer, because an approval pauses the graph and a later request resumes it. Add `langchain` 1.x and the checkpointer's package, such as `langgraph-checkpoint-sqlite`, to the image, because `kagent-langgraph` installs neither.
 
 ```python
 import json
@@ -328,10 +328,18 @@ from kagent.core import KAgentConfig, materialize_from_bootstrap
 from kagent.langgraph import KAgentApp
 from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware
+from langchain.tools import tool
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 materialize_from_bootstrap("/config")
 config = KAgentConfig.from_file()
+
+
+@tool
+def delete_pod(name: str, namespace: str) -> str:
+    """Delete a pod. Replace this stub with your own implementation."""
+    return f"Deleted pod {namespace}/{name}."
+
 
 graph = create_agent(
     model="openai:gpt-5-mini",

@@ -54,10 +54,16 @@ The UI service is a `ClusterIP` by default, so it is reachable only from inside 
 {{% /tab %}}
 {{< /tabs >}}
 
-The dashboard opens on a summary of what the controller has loaded. {{% version include-if="1.0.x" %}}On a fresh installation, the dashboard counts zero agents and zero conversations.{{% /version %}}{{% version exclude-if="1.0.x" %}}After `kagent install`, the dashboard counts one agent, the example `platform-agent`, and zero conversations. A Helm installation that leaves `examples.enabled` set to `false` counts zero agents.{{% /version %}} The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
+The dashboard opens on a summary of what the controller has loaded. {{% version include-if="1.0.x" %}}On a fresh installation, the dashboard counts zero agents and zero conversations.{{% /version %}}{{% version exclude-if="1.0.x" %}}After `kagent install` with the default profile, the dashboard counts one agent, the example `platform-agent`, and zero conversations. A Helm installation that leaves `examples.enabled` set to `false` counts zero agents.{{% /version %}} The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
 
+{{% version include-if="1.0.x" %}}
 {{< reuse-image-light src="img/kagent-ui-dashboard.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+{{< reuse-image-light src="img/kagent-ui-dashboard.png" alt="The kagent dashboard of a Helm installation without the example agent" caption="Figure: The kagent dashboard of a Helm installation without the example agent" >}}
+{{< reuse-image-dark srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard of a Helm installation without the example agent" caption="Figure: The kagent dashboard of a Helm installation without the example agent" >}}
+{{% /version %}}
 
 ## Explore the UI
 
@@ -119,7 +125,7 @@ Use the actions menu at the end of a row to create a resource from an existing o
 {{% /version %}}
 ## Read a conversation
 
-{{% version include-if="1.0.x" %}}Opening an agent{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent{{% /version %}}  and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
+{{% version include-if="1.0.x" %}}Opening an agent{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent{{% /version %}} and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
 
 {{< reuse-image-light src="img/kagent-ui-chat.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-chat-dark.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
@@ -148,10 +154,10 @@ While the agent replies, the **Send** button becomes **Queue**. A queued message
 
 - To change a queued message, select it. The message returns to the message box, together with every message that was queued after it.
 - To remove a queued message, select its delete icon.
-- To move the whole queue back into the message box, press Up Arrow in an empty message box.
+- To move the whole queue back into the message box, press Up Arrow in an empty message box, or with the cursor at the start of the box.
 - To reuse a message that you already sent in the conversation, press Up Arrow until the message appears in the message box. Press Down Arrow to step forward again. When messages are queued, the first Up Arrow restores the queue instead.
 
-**Stop** also moves the queue into the message box without sending it. The browser tab keeps the queue, so reloading the page discards it.
+**Stop** also moves the queue into the message box without sending it. The queue stays in place when you leave the conversation and return, but reloading the page discards it.
 
 To dictate a message, select the microphone button beside the message box, and then speak. The UI adds the words after any text that you typed, in your browser's language. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
 {{% /version %}}
@@ -213,7 +219,7 @@ Read the page from the top tiles down.
 | **Workers busy** | {{< gloss "Worker" >}}Workers{{< /gloss >}} currently assigned to an Actor, against the total provisioned. |
 | **Requested filters** | The filters this page asked for, not what the API returned. Reads `none` until you set a filter, then `K8s: <namespace>; ATE: <atespace>`, with `any` in place of a filter that you leave empty. |
 
-{{% version include-if="1.0.x" %}}On a fresh installation, the page reports one WorkerPool, zero ActorTemplates, and zero Actors, because an agent does not exist yet.{{% /version %}}{{% version exclude-if="1.0.x" %}}On a fresh installation that has no agents, such as a Helm installation that leaves `examples.enabled` set to `false`, the page reports one WorkerPool, zero ActorTemplates, and zero Actors.{{% /version %}} The **Workers busy** tile reads `0/1`, and the Workers table lists the pool's single worker with the pod that backs it. That unassigned worker confirms that capacity is provisioned and waiting for the first agent. The Actors table reads `No actors visible in this scope.`
+{{% version include-if="1.0.x" %}}On a fresh installation, the page reports one WorkerPool, zero ActorTemplates, and zero Actors, because an agent does not exist yet.{{% /version %}}{{% version exclude-if="1.0.x" %}}On a fresh installation that has no agents, such as a Helm installation that leaves `examples.enabled` set to `false`, the page reports one WorkerPool, zero ActorTemplates, and zero Actors. After `kagent install` with the default profile, the page also reports the ActorTemplate of the example `platform-agent`, because kagent prepares an agent's runtime before anyone starts a conversation with it.{{% /version %}} The **Workers busy** tile reads `0/1`, and the Workers table lists the pool's single worker with the pod that backs it. That unassigned worker confirms that capacity is provisioned and waiting for the first agent. The Actors table reads `No actors visible in this scope.`
 
 When you [restrict kagent to specific namespaces]({{< link path="operations/multiple-namespaces#restrict-kagent-to-specific-namespaces" >}}), the Substrate page reads only the watched namespaces and the atespaces whose names kagent derives from those namespaces. Empty filters cover every watched namespace. A filter that specifies any other namespace or atespace fails with a `PermissionDenied` error. An installation that watches every namespace reads the entire Agent Substrate.
 
