@@ -358,7 +358,7 @@ app.build().run()
 | `allowed_decisions` | Set to `["approve", "reject"]`. kagent has no equivalent of the `edit` and `respond` decisions. |
 | `context_factory` | Optional `KAgentApp` argument. A function that builds the graph's `context_schema` value from each A2A request, for example from the message metadata. |
 
-The helper also forwards the text of a reply whose content is a list of blocks, such as a reply from a reasoning model.
+The helper also forwards the text of a reply that has a list of blocks, such as a reply from a reasoning model.
 {{% /version %}}
 {{% /tab %}}
 {{% tab name="Any other language" %}}

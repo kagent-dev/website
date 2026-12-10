@@ -84,11 +84,11 @@ The **Agents** tab authors the Agent custom resource directly. Create one to pai
 
 Most resources have a details page. Select a row on the **Templates**, **Harnesses**, **Models**, **Schedules**, **Prompts**, or **Policies** list to open it, or hold Ctrl or Cmd as you select the row to open the page in a new tab. On the **Agents** tab, selecting a row starts a new conversation with the agent. To open an agent's page, select the agent's name in the side panel of one of its conversations.
 
-An agent's page shows its status, namespace, and current revision. The header offers **New conversation**, **Edit agent**, **New agent from this**, and **Delete agent**, and the page has three tabs.
+An agent's page shows its status, namespace, and current revision. The header has the **New conversation**, **Edit agent**, **New agent from this**, and **Delete agent** buttons, and the page has three tabs.
 
 | Tab | Shows |
 | --- | ----- |
-| **Overview** | The parts of the agent: the Harness and its runtime, the AgentTemplate, the model, the instructions, the MCP tools, and the agent templates that the agent calls as tools. Each tool shows whether it asks for approval before it runs. |
+| **Overview** | The parts of the agent, including the Harness and its runtime, AgentTemplate, model, instructions, MCP tools, and agent templates that the agent calls as tools. Each tool shows whether it asks for approval before it runs. |
 | **Conversations** | The agent's conversations, which you can search by name, ID, or the person who started them. |
 | **Schedules** | The schedules that run the agent. |
 
@@ -119,7 +119,7 @@ Use the actions menu at the end of a row to create a resource from an existing o
 {{% /version %}}
 ## Read a conversation
 
-{{% version include-if="1.0.x" %}}Opening an agent and sending a message creates{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent and sending a message creates{{% /version %}} a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
+{{% version include-if="1.0.x" %}}Opening an agent{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent{{% /version %}}  and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
 
 {{< reuse-image-light src="img/kagent-ui-chat.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-chat-dark.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
@@ -148,7 +148,8 @@ While the agent replies, the **Send** button becomes **Queue**. A queued message
 
 - To change a queued message, select it. The message returns to the message box, together with every message that was queued after it.
 - To remove a queued message, select its delete icon.
-- To move the whole queue back into the message box, press Up Arrow in an empty message box. Up Arrow and Down Arrow then step through the messages that you already sent in the conversation.
+- To move the whole queue back into the message box, press Up Arrow in an empty message box.
+- To reuse a message that you already sent in the conversation, press Up Arrow until the message appears in the message box. Press Down Arrow to step forward again. When messages are queued, the first Up Arrow restores the queue instead.
 
 **Stop** also moves the queue into the message box without sending it. The browser tab keeps the queue, so reloading the page discards it.
 
