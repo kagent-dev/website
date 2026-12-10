@@ -60,8 +60,9 @@ bold, update the skill.
    ```
 
 CI runs `python3 scripts/package-agent-skills.py --check`, which fails when the
-published archives do not match `skills/`, and installs every skill with the
-skills installer. To try a change before you publish it, install from your
+published archives do not match `skills/`. It also installs every skill with the
+skills installer, validates the plugin with Claude Code, and installs the plugin
+with Copilot CLI. To try a change before you publish it, install from your
 checkout:
 
 ```sh

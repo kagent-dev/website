@@ -35,8 +35,8 @@ files.
 5. **Do not invent fields, flags, or endpoints.** Check `kagent <command> --help`,
    `kubectl explain <kind>.spec`, and the docs. When a capability is missing, say
    that it is missing instead of falling back to an earlier API.
-6. **Verify every change.** An applied manifest is not a working agent. Check the
-   agent's conditions and get a reply from it before you report success.
+6. **Verify every change.** Check the agent's conditions and get a reply from it
+   before you report success.
 
 ## Identify the installation
 
@@ -54,7 +54,7 @@ kagent 1.0 installation. Use the 0.x docs for it, or install 1.0.
 
 ## Install kagent
 
-Read the **Quickstart** page first. In short, kagent needs a Kubernetes cluster
+Read the **Quickstart** page first. kagent needs a Kubernetes cluster
 at version 1.37 or later, with `kubectl` and `helm` 3 installed. `kind` v0.32.0 or
 later creates a local cluster. The CLI installs kagent and Agent Substrate with one
 command, and uses OpenAI unless you pass another provider:

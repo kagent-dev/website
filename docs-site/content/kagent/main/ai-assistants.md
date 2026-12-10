@@ -12,7 +12,7 @@ tabs:
 
 {{< tutorial-banner >}}
 
-A skill is a folder of instructions that an AI coding assistant loads when a task needs it. The kagent skills teach your assistant, such as Claude Code, Codex, GitHub Copilot, or Grok Build, how to install kagent, build and run agents, use sandboxes, and find out what is wrong when something fails. The assistant looks up each procedure in these docs as it works, so it follows the current release rather than what it remembers.
+A skill is a folder of instructions that an AI coding assistant loads when a task needs it. The kagent skills teach your assistant, such as Claude Code, Codex, GitHub Copilot, or Grok Build, how to install kagent, build and run agents, use sandboxes, and find out what is wrong when something fails. The assistant looks up each procedure in these docs as it works, so it follows the current release.
 
 > [!NOTE]
 > The skills are a preview. Review the changes that your assistant proposes before you approve them, and verify the result in your environment.
@@ -82,8 +82,6 @@ To install one skill only, pass its `--skill` alone.
 
 Claude Code and GitHub Copilot can also install both skills as one plugin, `kagent`, from the kagent marketplace in the [kagent website repository](https://github.com/kagent-dev/website). You then update and remove the skills with the assistant's own plugin commands. Install the skills one way or the other, not both: a skill that you installed into the project hides the plugin's skill of the same name.
 
-**Claude Code**
-
 In a Claude Code session, add the marketplace and install the plugin:
 
 ```text
@@ -93,7 +91,7 @@ In a Claude Code session, add the marketplace and install the plugin:
 
 From a shell, run `claude plugin marketplace add kagent-dev/website` and `claude plugin install kagent@kagent-dev`. Plugin skills carry the plugin's name, so you invoke them as `/kagent:kagent` and `/kagent:agent-substrate-troubleshoot`.
 
-**GitHub Copilot CLI**
+In GitHub Copilot CLI, run:
 
 ```bash
 copilot plugin marketplace add kagent-dev/website
@@ -190,7 +188,7 @@ If you installed the plugin in Claude Code, invoke the skill as `/kagent:kagent`
 
 Paste a prompt into your assistant. You do not need to name the skill: the assistant loads it when the task matches.
 
-**Install kagent on a local cluster**
+### Install kagent on a local cluster
 
 ```text
 Create a local kind cluster and install kagent on it with Anthropic as the model provider.
@@ -198,7 +196,7 @@ My API key is in the ANTHROPIC_API_KEY environment variable. Verify the installa
 and tell me how to open the kagent UI.
 ```
 
-**Build an agent**
+### Build an agent
 
 ```text
 Build a kagent agent named release-notes that turns a list of commit subjects into release
@@ -206,21 +204,21 @@ notes. Show me the manifests before you apply them, then create a Session and te
 with three sample commits.
 ```
 
-**Run code in a sandbox**
+### Run code in a sandbox
 
 ```text
 Use a kagent sandbox to run the tests in ./scripts/test_parse.py against ./data/sample.json.
 Bring the results back here, and delete the sandbox when you are done.
 ```
 
-**Find out why an agent is not ready**
+### Find out why an agent is not ready
 
 ```text
 My kagent agent cve-watch has been Preparing for ten minutes. Find out why, and tell me
 what to change. Do not change anything yet.
 ```
 
-**Troubleshoot a Session that fails**
+### Troubleshoot a Session that fails
 
 ```text
 My agent is Ready, but every Session I create on it fails. Find out whether the problem is
