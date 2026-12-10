@@ -60,10 +60,16 @@ The UI service is a `ClusterIP` by default, so it is reachable only from inside 
 {{% /tab %}}
 {{< /tabs >}}
 
-The dashboard opens on a summary of what the controller has loaded. On a fresh installation, the dashboard counts zero agents and zero conversations. The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
+The dashboard opens on a summary of what the controller has loaded. {{% version include-if="1.0.x" %}}On a fresh installation, the dashboard counts zero agents and zero conversations.{{% /version %}}{{% version exclude-if="1.0.x" %}}After `kagent install` with the default profile, the dashboard counts one agent, the example `platform-agent`, and zero conversations. A Helm installation that leaves `examples.enabled` set to `false` counts zero agents.{{% /version %}} The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
 
+{{% version include-if="1.0.x" %}}
 {{< reuse-image-light src="img/kagent-ui-dashboard.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+{{< reuse-image-light src="img/kagent-ui-dashboard.png" alt="The kagent dashboard of a Helm installation without the example agent" caption="Figure: The kagent dashboard of a Helm installation without the example agent" >}}
+{{< reuse-image-dark srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard of a Helm installation without the example agent" caption="Figure: The kagent dashboard of a Helm installation without the example agent" >}}
+{{% /version %}}
 
 ## Explore the UI
 
@@ -86,6 +92,26 @@ Start at the **Agents** page to review your agents and the resources behind them
 {{< reuse-image-dark srcDark="img/kagent-ui-agents-dark.png" alt="The Agents page, listing agents, templates, and harnesses" caption="Figure: The Agents page" >}}
 
 The **Agents** tab authors the Agent custom resource directly. Create one to pair a template with a Harness, edit one to change either side, and delete one to retire the pairing. Deleting an Agent leaves its Sessions in place, along with the AgentTemplate and Harness that it referenced. For CLI steps, see [Create your first agent]({{< link path="get-started/your-first-agent" >}}).
+{{% version exclude-if="1.0.x" %}}
+
+Most resources have a details page. Select a row on the **Templates**, **Harnesses**, **Models**, **Schedules**, **Prompts**, or **Policies** list to open it, or hold Ctrl or Cmd as you select the row to open the page in a new tab. On the **Agents** tab, selecting a row starts a new conversation with the agent. To open an agent's page, select the agent's name in the side panel of one of its conversations.
+
+An agent's page shows its status, namespace, and current revision. The header has the **New conversation**, **Edit agent**, **New agent from this**, and **Delete agent** buttons, and the page has three tabs.
+
+| Tab | Shows |
+| --- | ----- |
+| **Overview** | The parts of the agent, including the Harness and its runtime, AgentTemplate, model, instructions, MCP tools, and agent templates that the agent calls as tools. Each tool shows whether it asks for approval before it runs. |
+| **Conversations** | The agent's conversations, which you can search by name, ID, or the person who started them. |
+| **Schedules** | The schedules that run the agent. |
+
+The Harness, MCP server, and Model pages show the resource's configuration. The Harness and MCP server pages also list what uses the resource.
+
+| Page | Shows |
+| ---- | ----- |
+| Harness | The runtime, workload image, worker pool, snapshot location, and environment. The **Used by** card lists the Agents and AgentTemplates that use the Harness. |
+| MCP server | The server's tools on the **Tools** tab, and the AgentTemplates that reference the server on the **Referenced by** tab. One search box filters both tabs. |
+| Model | The provider, model, credential type, allowed namespaces, parameters, and default headers. |
+{{% /version %}}
 
 {{% version exclude-if="1.0.x" %}}
 The Agent form asks for the Harness first and preselects one. When no suitable Harness exists, **New harness** opens the Harness form inline, and the Agent form keeps what you entered. The form warns you when the chosen Harness and ModelConfig are incompatible, and it shows a field's validation error after you leave or fill in that field. When you save, the form shows every remaining error. When the last update of an Agent failed, the agent's page shows the reason.
@@ -105,7 +131,7 @@ Use the actions menu at the end of a row to create a resource from an existing o
 {{% /version %}}
 ## Read a conversation
 
-Opening an agent and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
+{{% version include-if="1.0.x" %}}Opening an agent{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent{{% /version %}} and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.
 
 {{< reuse-image-light src="img/kagent-ui-chat.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-chat-dark.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
@@ -128,6 +154,19 @@ Select the mark to open the record behind it. The record shows the checkpoint's 
 The bell icon on the latest message of a task opens **Task notifications**. Use it to add, edit, or remove the callback URLs that kagent posts task updates to. A new callback receives only the updates that its task sends after you register it, and only when the task needs input or reaches a final state. After the task finishes, you can view and remove its callbacks, but you cannot add or edit them. For how kagent delivers and signs a callback, see [Register task callbacks]({{< link path="examples/a2a-agents#task-callbacks" >}}).
 
 The UI renders an agent's replies as markdown. A fenced code block whose language is `mermaid` appears as a diagram, in the light or dark theme that the UI uses. While a diagram loads, or when its source does not parse, the UI shows the source in a code block, so a reply never loses content.
+{{% version exclude-if="1.0.x" %}}
+
+While the agent replies, the **Send** button becomes **Queue**. A queued message appears in the **Queued** list above the message box, and the UI sends queued messages one at a time, each after the agent finishes its turn. When a turn fails, the UI stops sending the queue.
+
+- To change a queued message, select it. The message returns to the message box, together with every message that was queued after it.
+- To remove a queued message, select its delete icon.
+- To move the whole queue back into the message box, press Up Arrow in an empty message box, or with the cursor at the start of the box.
+- To reuse a message that you already sent in the conversation, press Up Arrow until the message appears in the message box. Press Down Arrow to step forward again. When messages are queued, the first Up Arrow restores the queue instead.
+
+**Stop** also moves the queue into the message box without sending it. The queue stays in place when you leave the conversation and return, but reloading the page discards it.
+
+To dictate a message, select the microphone button beside the message box, and then speak. The UI adds the words after any text that you typed, in your browser's language. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
+{{% /version %}}
 
 ## Attach files to a message
 
@@ -186,7 +225,7 @@ Read the page from the top tiles down.
 | **Workers busy** | {{< gloss "Worker" >}}Workers{{< /gloss >}} currently assigned to an Actor, against the total provisioned. |
 | **Requested filters** | The filters this page asked for, not what the API returned. Reads `none` until you set a filter, then `K8s: <namespace>; ATE: <atespace>`, with `any` in place of a filter that you leave empty. |
 
-On a fresh installation, the page reports one WorkerPool, zero ActorTemplates, and zero Actors, because an agent does not exist yet. The **Workers busy** tile reads `0/1`, and the Workers table lists the pool's single worker with the pod that backs it. That unassigned worker confirms that capacity is provisioned and waiting for the first agent. The Actors table reads `No actors visible in this scope.`
+{{% version include-if="1.0.x" %}}On a fresh installation, the page reports one WorkerPool, zero ActorTemplates, and zero Actors, because an agent does not exist yet.{{% /version %}}{{% version exclude-if="1.0.x" %}}On a fresh installation that has no agents, such as a Helm installation that leaves `examples.enabled` set to `false`, the page reports one WorkerPool, zero ActorTemplates, and zero Actors. After `kagent install` with the default profile, the page also reports the ActorTemplate of the example `platform-agent`, because kagent prepares an agent's runtime before anyone starts a conversation with it.{{% /version %}} The **Workers busy** tile reads `0/1`, and the Workers table lists the pool's single worker with the pod that backs it. That unassigned worker confirms that capacity is provisioned and waiting for the first agent. The Actors table reads `No actors visible in this scope.`
 
 When you [restrict kagent to specific namespaces]({{< link path="operations/multiple-namespaces#restrict-kagent-to-specific-namespaces" >}}), the Substrate page reads only the watched namespaces and the atespaces whose names kagent derives from those namespaces. Empty filters cover every watched namespace. A filter that specifies any other namespace or atespace fails with a `PermissionDenied` error. An installation that watches every namespace reads the entire Agent Substrate.
 
