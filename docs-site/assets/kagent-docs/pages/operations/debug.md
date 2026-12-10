@@ -172,7 +172,7 @@ The agent connects to each MCP server at the start of every execution. When a se
 
 4. Run the agent again to confirm the fix.
    * If you fixed the server itself, such as by restarting it, send another message in the same Session. The next execution connects to the server again.
-   * If you changed a RemoteMCPServer or an AgentTemplate, create a new Session. An existing Session keeps the revision that it started from, as described in [An edit to an AgentTemplate has no effect](#an-edit-to-an-agenttemplate-has-no-effect).
+   * If you changed a RemoteMCPServer or an AgentTemplate,{{% version exclude-if="1.0.x" %}} upgrade the Session or{{% /version %}} create a new Session. An existing Session keeps the revision that it started from, as described in [An edit to an AgentTemplate has no effect](#an-edit-to-an-agenttemplate-has-no-effect).
 
 ## An edit to an AgentTemplate has no effect
 
@@ -185,7 +185,12 @@ kubectl get agent <name> -n kagent \
   -o jsonpath='{"desired="}{.status.desiredRevision}{" latestSuccessful="}{.status.latestSuccessfulRevision}{"\n"}'
 ```
 
+{{% version include-if="1.0.x" %}}
 The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from for its whole life, so editing an AgentTemplate never changes a conversation that already exists. Create a new Session to pick up the edit.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you upgrade it, so editing an AgentTemplate never changes an existing Session on its own. To pick up the edit, [upgrade the Session]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}) or create a new Session.
+{{% /version %}}
 
 ## The controller restarts after an upgrade {#controller-restarts-after-upgrade}
 

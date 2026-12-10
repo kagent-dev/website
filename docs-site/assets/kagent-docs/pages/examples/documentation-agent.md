@@ -253,8 +253,14 @@ The AgentTemplate binds the tools and sets the system prompt that makes the agen
    EOF
    ```
 
+   {{% version include-if="1.0.x" %}}
    > [!IMPORTANT]
    > Do not set `apiGroup` on `tools[].mcp.server`. The API rejects it with `spec.tools[0].mcp.server: Invalid value: apiGroup must be omitted`. Give the reference a `kind` and a `name` only.
+   {{% /version %}}
+   {{% version exclude-if="1.0.x" %}}
+   > [!IMPORTANT]
+   > Do not set `apiGroup` on `tools[].mcp.server`. The API rejects it with `spec.tools[0].mcp.server: Invalid value: use group instead of apiGroup`. The reference needs only a `name`, because `kind` defaults to `RemoteMCPServer` and `group` defaults to `api.kagent.dev`.
+   {{% /version %}}
 
    > [!WARNING]
    > kagent resolves the server but never checks the tool names against what the server serves. A misspelled name compiles into a ready revision and fails silently at run time, so copy the names from `status.discoveredTools`.

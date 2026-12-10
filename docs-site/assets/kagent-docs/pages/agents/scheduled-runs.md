@@ -12,6 +12,7 @@ kagent stores schedules in its database, not as Kubernetes resources. You manage
 The kagent UI builds the cron expression from a form, so the UI is the simplest way to create a schedule.
 
 1. [Open the kagent UI]({{< link path="features/ui/launch-ui" >}}).
+{{% version include-if="1.0.x" %}}
 2. In the navigation, click **Schedules**, and then click **New Schedule**. If the agent has no schedules yet, you can also click **Create a schedule** on the **Schedules** card of the **Agent Details** page.
    - In the **Agent** list, select the agent to run.
    - Optional: In **Schedule Name**, enter a name of up to 200 characters.
@@ -27,6 +28,24 @@ The kagent UI builds the cron expression from a form, so the UI is the simplest 
    - Optional: In **Execution timeout (seconds)**, change the limit for each execution. The default is 900 seconds.
    - To create the schedule in a paused state, turn off **Enable Schedule**.
 3. Click **Create schedule**. The UI opens the page for the new schedule.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+2. In the navigation, click **Schedules**, and then click **New schedule**. If the agent has no schedules yet, you can also click **New schedule** on the **Schedules** tab of the agent's page.
+   - In the **Agent** list, select the agent to run.
+   - Optional: In **Schedule name**, enter a name of up to 200 characters.
+   - In **Time zone**, enter or select an Internet Assigned Numbers Authority (IANA) time zone name, such as `America/New_York`. The field starts as `UTC`.
+   - In **Repeat**, select how often the agent runs. Each option shows its own fields.
+     * **Every few minutes** asks for an interval of 1, 5, 10, 15, 20, or 30 minutes.
+     * **Hourly** asks for the minute past the hour.
+     * **Daily** asks for the time.
+     * **Weekly** asks for the days and the time.
+     * **Monthly** asks for the day of the month and the time.
+     * **Custom (advanced)** asks for a cron expression with five fields.
+   - In **Prompt**, enter the message that the agent receives on each execution.
+   - Optional: In **Execution timeout**, change the limit for each execution, in seconds. The default is 900 seconds.
+   - To create the schedule in a paused state, turn off **Enabled**.
+3. Click **Create**. The UI opens the page for the new schedule.
+{{% /version %}}
 
 The **Schedules** page lists the schedule with its status and its next execution time, in your browser's local time zone.
 
@@ -181,13 +200,19 @@ The `ScheduledRunService` API exposes the same operations as the UI, so a script
 The `ScheduledRunConfig` message contains the settings that you can change after you create a schedule. The UI form sets the same fields, and kagent applies the same rules to both. You cannot change the Agent after you create the schedule. If the Agent does not exist when you create the schedule, the call returns `FailedPrecondition`. kagent checks the Agent only at create. For an Agent that is deleted later, see [Execution behavior](#execution-behavior).
 
 | API field | UI field | Description |
-| --- | --- | --- |
+| --- | --- | --- |{{% version include-if="1.0.x" %}}
 | `name` | **Schedule Name** | Optional display name, up to 200 characters. |
 | `schedule` | **Repeat** | A cron expression with exactly five fields: minute, hour, day of month, month, and day of week. kagent rejects macros such as `@daily` and `@every 1h`. The UI builds the expression from the **Repeat** option, except for **Custom (advanced)**. |
 | `time_zone` | **Time zone** | An IANA time zone name, such as `Europe/Berlin`. The default is UTC. kagent rejects the value `Local`, because the result would depend on the controller's host. Executions follow daylight-saving changes in the time zone. |
 | `prompt` | **Prompt** | Required. The message that each execution sends to the agent. The prompt must contain text other than whitespace, and it can be up to 32 KiB. |
 | `paused` | **Enable Schedule** | When `paused` is set to `true`, the schedule does not create scheduled executions. A manual trigger still runs. The UI switch is the inverse of `paused`, so turning off **Enable Schedule** pauses the schedule. |
-| `execution_timeout` | **Execution timeout (seconds)** | The time limit for each execution. The API takes a protobuf duration such as `"1800s"`, and the UI takes a number of seconds. The default is 900 seconds (15 minutes). The limit counts from the moment that kagent accepts the execution, so it includes queueing and Actor provisioning as well as the agent's work. |
+| `execution_timeout` | **Execution timeout (seconds)** | The time limit for each execution. The API takes a protobuf duration such as `"1800s"`, and the UI takes a number of seconds. The default is 900 seconds (15 minutes). The limit counts from the moment that kagent accepts the execution, so it includes queueing and Actor provisioning as well as the agent's work. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `name` | **Schedule name** | Optional display name, up to 200 characters. |
+| `schedule` | **Repeat** | A cron expression with exactly five fields: minute, hour, day of month, month, and day of week. kagent rejects macros such as `@daily` and `@every 1h`. The UI builds the expression from the **Repeat** option, except for **Custom (advanced)**. |
+| `time_zone` | **Time zone** | An IANA time zone name, such as `Europe/Berlin`. The default is UTC. kagent rejects the value `Local`, because the result would depend on the controller's host. Executions follow daylight-saving changes in the time zone. |
+| `prompt` | **Prompt** | Required. The message that each execution sends to the agent. The prompt must contain text other than whitespace, and it can be up to 32 KiB. |
+| `paused` | **Enabled** | When `paused` is set to `true`, the schedule does not create scheduled executions. A manual trigger still runs. The UI switch is the inverse of `paused`, so turning off **Enabled** pauses the schedule. |
+| `execution_timeout` | **Execution timeout** | The time limit for each execution. The API takes a protobuf duration such as `"1800s"`, and the UI takes a number of seconds. The default is 900 seconds (15 minutes). The limit counts from the moment that kagent accepts the execution, so it includes queueing and Actor provisioning as well as the agent's work. |{{% /version %}}
 
 ## Schedule ownership
 

@@ -159,7 +159,7 @@ To configure the agent from Kubernetes instead, add the fields that any AgentTem
 The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **Create** > **Harness**, and then select `byo` under **Runtime adapter**.
+The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New** > **Harness**, and then select `byo` under **Runtime adapter**.
 {{% /version %}}
 
 {{% version include-if="1.0.x" %}}

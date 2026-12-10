@@ -95,7 +95,7 @@ RemoteMCPServer:
   link: "/docs/kagent/latest/features/skills-and-mcp/about-tools/#mcp-tools"
 
 Revision:
-  short: "The compiled, immutable output of one Agent, identified by a content digest. A Session runs the revision it was created from for its whole life, so editing the Agent affects only sessions created afterward."
+  short: "The compiled, immutable output of one Agent, identified by a content digest. Editing the Agent leaves existing Sessions on their revision."
 
 Snapshot:
   short: "The stored state that an Actor suspends to, held in object storage. Resuming restores the Actor from its most recent snapshot, which is what makes suspending idle agents cheap."
