@@ -38,8 +38,14 @@ The UI service is a `ClusterIP` by default, so it is reachable only from inside 
 
 2. When you are done, press `Enter` in the terminal to stop the port-forward.
 
+{{% version include-if="1.0.x" %}}
 > [!NOTE]
 > `kagent dashboard` opens a browser only on macOS. On Linux and Windows the command prints the `kubectl` port-forward command and exits, so follow the port-forward steps instead.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+> [!NOTE]
+> When `kagent dashboard` cannot open a browser, the command prints the error and keeps the port-forward running. Open the printed URL in a browser yourself.
+{{% /version %}}
 {{% /tab %}}
 {{% tab name="Port-forward for local testing" %}}
 1. Forward the `{{< reuse "kagent-docs/snippets/name-ui.md" >}}` service to your machine, and leave the command running.
@@ -82,7 +88,7 @@ Start at the **Agents** page to review your agents and the resources behind them
 The **Agents** tab authors the Agent custom resource directly. Create one to pair a template with a Harness, edit one to change either side, and delete one to retire the pairing. Deleting an Agent leaves its Sessions in place, along with the AgentTemplate and Harness that it referenced. For CLI steps, see [Create your first agent]({{< link path="get-started/your-first-agent" >}}).
 
 {{% version exclude-if="1.0.x" %}}
-The Agent form asks for the Harness first and preselects one. When no suitable Harness exists, **Create harness** opens the Harness form inline, and the Agent form keeps what you entered. The form warns you when the chosen Harness and ModelConfig are incompatible, and it shows every validation error at once rather than one at a time. When the last update of an Agent failed, the agent's page shows the reason.
+The Agent form asks for the Harness first and preselects one. When no suitable Harness exists, **New harness** opens the Harness form inline, and the Agent form keeps what you entered. The form warns you when the chosen Harness and ModelConfig are incompatible, and it shows a field's validation error after you leave or fill in that field. When you save, the form shows every remaining error. When the last update of an Agent failed, the agent's page shows the reason.
 
 The **Harnesses** tab creates Harnesses and edits them in place. For the kagent, Codex, and Claude runtimes, the image is optional, because each runtime has a default. The worker pool field suggests the WorkerPools in the cluster as you type, and the snapshot location starts with a default value that you can change.
 
@@ -90,9 +96,9 @@ Use the actions menu at the end of a row to create a resource from an existing o
 
 1. On the **Agents** page, open the actions menu at the end of the row for the resource that you want to copy.
 2. Select the create option for the tab that you are on.
-   - **Agents** tab: **Create new agent from this**
-   - **Templates** tab: **Create new agent template from this**
-   - **Harnesses** tab: **Create new harness from this**
+   - **Agents** tab: **New agent from this**
+   - **Templates** tab: **New agent template from this**
+   - **Harnesses** tab: **New harness from this**
 3. In the create form, change the name. The form fills in the settings of the existing resource and a name that ends in `-copy`.
 4. Change any other settings, then save the new resource.
 

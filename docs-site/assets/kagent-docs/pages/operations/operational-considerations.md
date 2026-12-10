@@ -679,11 +679,57 @@ A client can delete a Session at any time, and kagent runs the same deletion wor
 
 kagent watches the Secrets and ConfigMaps that a {{< gloss "Harness" >}}Harness{{< /gloss >}} and {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} reference, such as the API keys and TLS certificates in a {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}. An edit to one of them recompiles the pair into a new revision.
 
+{{% version include-if="1.0.x" %}}
 A new revision does not reach the Sessions that are already running. A Session is pinned to the revision that it was created from and keeps that revision for life. The Session also records the Kubernetes UID of the Agent that it was created from. Deleting the Agent does not end its Sessions, and they keep answering on their revision. A new Agent with the same namespace and name has a new UID, so the existing Sessions stay with the deleted Agent's UID and revision. To move an existing conversation onto new configuration, create a new Session.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+A Session stays on the revision that it was created from until you upgrade it, so a new revision does not reach running Sessions. The Session also records the Kubernetes UID of the Agent that it was created from. Deleting the Agent does not end its Sessions, and they keep answering on their revision. A new Agent with the same namespace and name has a new UID, so the existing Sessions stay with the deleted Agent's UID and revision. To move an existing Session onto new configuration, [upgrade it](#upgrade-a-session) or create a new Session.
+{{% /version %}}
 
 The model provider API key is the exception. Agents do not hold the key. Instead, the Agent Substrate egress gateway reads the key from the Secret and adds it to each model request, so a rotated key reaches running Sessions after you restart the egress gateway. For the procedure, see [Rotate the model provider API key](#rotate-the-model-provider-api-key).
 
 This behavior differs from kagent 0.x, where an agent ran as a Deployment and a secret change restarted its pods.
+{{% version exclude-if="1.0.x" %}}
+
+### Upgrade a Session to a newer revision {#upgrade-a-session}
+
+An upgrade moves an existing Session to the latest successful revision of its Agent and keeps the Session's Actor, conversation history, and workspace. kagent upgrades a Session only when a client requests it. On the `codex` harness, the earlier instructions stay in the thread history, followed by a message that replaces them.
+
+1. List the Sessions. When the Agent has a newer successful revision than the one that a Session runs, the `UPGRADE` column shows the first 12 characters of that revision. The column is empty for a Session that already runs the latest revision and for a Session whose Agent was deleted. An API caller reads the same value from the `availableRevision` field that `GetSession` and `ListSessions` return.
+   ```bash
+   kagent agent session list
+   ```
+   Example output:
+   ```console
+   +--------------------------------------+-----------------------+-------+----------------------+--------------+
+   | ID                                   | AGENT                 | STATE | CREATED              | UPGRADE      |
+   +--------------------------------------+-----------------------+-------+----------------------+--------------+
+   | 01a25bd7-26b4-7e16-9133-76f0ce666d48 | kagent/my-first-agent | READY | 2026-12-09T17:25:56Z | aa20f9c79dab |
+   +--------------------------------------+-----------------------+-------+----------------------+--------------+
+   ```
+
+2. Upgrade the Session. The command prints the Session with an empty `UPGRADE` column. For a Session that already runs the latest revision, the command changes nothing. When the new revision cannot start a runtime, kagent returns the Actor to its previous revision, egress policy, and snapshot, and the command fails with `FailedPrecondition`. An API caller calls `UpgradeSession` on the `SessionService` gRPC API with the `sessionId`.
+   ```bash
+   kagent agent session upgrade <session-id>
+   ```
+   Example output:
+   ```console
+   +--------------------------------------+-----------------------+-------+----------------------+---------+
+   | ID                                   | AGENT                 | STATE | CREATED              | UPGRADE |
+   +--------------------------------------+-----------------------+-------+----------------------+---------+
+   | 01a25bd7-26b4-7e16-9133-76f0ce666d48 | kagent/my-first-agent | READY | 2026-12-09T17:25:56Z |         |
+   +--------------------------------------+-----------------------+-------+----------------------+---------+
+   ```
+
+3. If the command fails, act on the message. The Session must be idle, and it must stay on one harness type.
+
+   | Message contains | Action |
+   | ---------------- | ------ |
+   | `session has a turn in progress` or `session has a turn waiting for input or approval` | Finish, answer, or cancel the turn, and then run the command again. |
+   | `other lifecycle work is in progress` | Wait for the other operation, such as a checkpoint, to finish, and then run the command again. |
+   | `the upgrade may still be pending` | Run the command again. The upgrade continues from the step where it stopped. |
+   | `its state cannot move between harnesses` | Create a new Session. Only the harness that wrote an Actor's volumes can read them. |
+{{% /version %}}
 
 ### Rotate the model provider API key
 
