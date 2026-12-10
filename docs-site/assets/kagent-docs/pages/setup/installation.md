@@ -48,6 +48,16 @@ Install the kagent CLI, then run it to install kagent in your cluster.
 ```bash
 curl -sL https://kagent.dev/install | bash && kagent install
 ```
+{{% version exclude-if="1.0.x" %}}
+
+On Windows, install the CLI from PowerShell. The script installs `kagent.exe` in `%LOCALAPPDATA%\Programs\kagent`, verifies its checksum, and adds the directory to your user `PATH`. Administrator rights are not required.
+
+```powershell
+$env:OPENAI_API_KEY = "your-api-key-here"
+irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
+kagent install
+```
+{{% /version %}}
 
 When `kagent install` finishes, it prints the next steps. To open the UI, run `kagent dashboard`. To create an agent, continue with [Your first agent]({{< link path="get-started/your-first-agent" >}}).
 
@@ -73,7 +83,18 @@ curl -sL https://kagent.dev/install | bash -s -- --version v{{< reuse "kagent-do
 kagent version --client
 ```
 
+{{% version include-if="1.0.x" %}}
 The script supports macOS and Linux on `amd64` and `arm64`, and Windows on `amd64` from Git Bash or MSYS, where it installs `kagent.exe`.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The script supports macOS and Linux on `amd64` and `arm64`, and Windows on `amd64` from Git Bash or MSYS. The PowerShell script installs the Windows `amd64` binary, which also runs on `arm64`. To pin a release, set `KAGENT_VERSION` before you run the script.
+
+```powershell
+$env:KAGENT_VERSION = "v{{< reuse "kagent-docs/versions/kagent.md" >}}"
+irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
+kagent version --client
+```
+{{% /version %}}
 
 ### Pass Helm values to the kagent chart {#cli-helm-values}
 
