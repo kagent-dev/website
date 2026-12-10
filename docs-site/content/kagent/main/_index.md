@@ -121,7 +121,7 @@ sidebar:
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/quickstart/" icon="terminal" >}}
   {{< card title="Setup" path="/setup/" icon="download" >}}
-  {{< card title="Documentation" path="/about/" icon="book-open" >}}
+  {{< card title="Documentation" path="/tutorials/" icon="book-open" >}}
 {{< /cards >}}
 
 ## What is kagent?
