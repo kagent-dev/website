@@ -3,7 +3,7 @@ title: Your first agent
 description: Create and communicate with your first agent by using the kagent project.
 weight: 60
 author: kagent.dev
-# Not listed under Tutorials: Deploy an agent (YAML tab) covers
+# Not listed under Tutorials: Build your first agent (YAML tab) covers
 # the same steps. Other pages still link here as a prerequisite.
 sidebarHidden: true
 aliases:

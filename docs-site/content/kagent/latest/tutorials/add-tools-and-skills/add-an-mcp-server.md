@@ -15,7 +15,7 @@ aliases:
 
 ## About this tutorial
 
-A system prompt tells an agent how to behave. Tools tell it what it can do. In this tutorial, you register a weather {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server in the kagent UI, and give its tool to the personal assistant from [Build an agent]({{< link path="tutorials/build-and-configure/build-an-agent" >}}).
+A system prompt tells an agent how to behave. Tools tell it what it can do. In this tutorial, you register a weather {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server in the kagent UI, and give its tool to the personal assistant from [Build your first agent]({{< link path="build-your-first-agent" >}}).
 
 A registered server is a RemoteMCPServer resource. kagent connects to it, reads its tool list, and lets any agent in the namespace bind those tools, without an egress policy. For how agents use tools, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
 
@@ -25,7 +25,7 @@ To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="tutor
 
 ## Before you begin
 
-1. Complete [Build an agent]({{< link path="tutorials/build-and-configure/build-an-agent" >}}), so that the `personal-assistant` agent exists.
+1. Complete [Build your first agent]({{< link path="build-your-first-agent" >}}), so that the `personal-assistant` agent exists.
 2. Make sure that your cluster can reach the internet. The weather server in this tutorial is a public demonstration server that the kagent project does not run, so it can change or go away. Any MCP server that speaks streamable HTTP or SSE works the same way.
 
 {{% steps %}}

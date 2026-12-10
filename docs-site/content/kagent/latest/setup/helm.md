@@ -313,12 +313,12 @@ Agent Substrate installs as two releases: `substrate-atelet`, the agent that run
    kubectl port-forward -n kagent svc/kagent-ui 8082:8080
    ```
 
-Now [deploy an agent]({{< link path="deploy-an-agent" >}}).
+Now [build your first agent]({{< link path="build-your-first-agent" >}}).
 {{% /panel %}}
 
 {{% panel title="Go further" id="go-further" %}}
 {{< cards cols="2" >}}
-  {{< card title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." path="/deploy-an-agent/" >}}
+  {{< card title="Build your first agent" subtitle="Create your first agent in the kagent UI or as YAML." path="/build-your-first-agent/" >}}
   {{< card title="Advanced Install" subtitle="Your own PostgreSQL, TLS, and every choice explained." path="/setup/installation/#install-with-helm" >}}
   {{< card title="Helm reference" subtitle="Every value of the kagent chart." path="/reference/helm/" >}}
   {{< card title="Operational considerations" subtitle="What to change before production." path="/operations/run-and-maintain/operational-considerations/" >}}

@@ -566,7 +566,7 @@ Before you create an agent, confirm that kagent and Agent Substrate are running,
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="deploy-an-agent" >}}` title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." >}}
+  {{< card link=`{{< link path="build-your-first-agent" >}}` title="Build your first agent" subtitle="Create your first agent in the kagent UI or as YAML." >}}
   {{< card link=`{{< link path="setup/model-providers" >}}` title="Configure model providers" subtitle="Point kagent at OpenAI, Anthropic, Gemini, or a provider of your own." >}}
   {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults for the database, controller replicas, and Worker node pools." >}}
   {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations#rotate-the-model-provider-api-key" >}}` title="Rotate the model provider API key" subtitle="Change the API key in the kagent-openai Secret without breaking running agents." >}}

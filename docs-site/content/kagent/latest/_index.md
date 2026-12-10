@@ -20,8 +20,8 @@ sidebar:
     items:
       - title: Quickstart
         page: quickstart
-      - title: Deploy an agent
-        page: deploy-an-agent
+      - title: Build your first agent
+        page: build-your-first-agent
       - title: Skills for AI assistants
         page: ai-assistants
   - group: Documentation
@@ -56,8 +56,6 @@ sidebar:
           - title: Build and configure
             page: tutorials/build-and-configure
             items:
-              - page: tutorials/build-and-configure/build-an-agent
-              - page: tutorials/build-and-configure/add-a-model
               - page: tutorials/build-and-configure/prompt-library
               - page: tutorials/build-and-configure/schedule-an-agent
               - page: tutorials/build-and-configure/human-in-the-loop
@@ -137,12 +135,11 @@ kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate
 
 ## Get started
 
-Install kagent with the Quickstart, and build your first agent in the kagent UI. From there, give it a model, tools, a schedule, or an approval step.
+Install kagent with the Quickstart, and build your first agent. From there, give it tools, a schedule, or an approval step.
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" subtitle="Start here. Install kagent and Agent Substrate with one command." path="/quickstart/" icon="/icons/tutorial-quickstart.svg" >}}
-  {{< card title="Build an agent" subtitle="Create your first agent from one form." path="/tutorials/build-and-configure/build-an-agent/" icon="/icons/tutorial-agent.svg" >}}
-  {{< card title="Add a model" subtitle="Run an agent on a second provider." path="/tutorials/build-and-configure/add-a-model/" icon="/icons/tutorial-model.svg" >}}
+  {{< card title="Build your first agent" subtitle="Create an agent, talk to it, move it to another model, and share its behavior." path="/build-your-first-agent/" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Add an MCP server" subtitle="Give any agent tools from a server." path="/tutorials/add-tools-and-skills/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Schedule an agent" subtitle="Run an agent automatically." path="/tutorials/build-and-configure/schedule-an-agent/" icon="/icons/tutorial-schedule.svg" >}}
   {{< card title="Human in the loop" subtitle="Make an agent ask before it runs a tool." path="/tutorials/build-and-configure/human-in-the-loop/" icon="/icons/tutorial-approval.svg" >}}
@@ -162,6 +159,6 @@ Real agents, each built from start to finish. Each use case takes you from an em
   {{< tile title="Build a documentation agent" page="tutorials/use-cases/documentation-agent" image="img/kagent-tutorial-documentation-agent.png" text="An agent that searches your own documentation, crawled into a vector database and served over MCP." >}}
 {{< /tile-grid >}}
 
-## What's new in 1.0
+## What's new in 1.0?
 
 {{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 moves the runtime from Kubernetes Deployments to [Agent Substrate](https://github.com/agent-substrate/substrate), introducing Harness, AgentTemplate, and Agent as the new API surface, with a Session for each running conversation. For a summary of what changed in 1.0, see the [Release notes]({{< link path="release-notes/1.0#100" >}}).

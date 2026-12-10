@@ -142,12 +142,12 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 
-Then [deploy an agent]({{< link path="deploy-an-agent" >}}).
+Then [build your first agent]({{< link path="build-your-first-agent" >}}).
 {{% /panel %}}
 
 {{% panel title="Next steps" id="next-steps" %}}
 {{< cards cols="3" >}}
-  {{< card title="Deploy an agent" path="/deploy-an-agent/" >}}
+  {{< card title="Build your first agent" path="/build-your-first-agent/" >}}
   {{< card title="Verify the installation" path="/setup/installation/#verify-the-installation" >}}
   {{< card title="Configure model providers" path="/setup/model-providers/" >}}
 {{< /cards >}}

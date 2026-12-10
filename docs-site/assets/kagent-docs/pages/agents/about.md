@@ -40,7 +40,7 @@ Each harness supports a different set of model providers and template features. 
 Each conversation with an agent is a **Session**. A Session keeps the transcript of its turns, so the agent answers with the earlier turns in context, and two Sessions share nothing.
 
 - In the kagent UI, each chat that you start is a Session.
-- From the command line, `kagent agent session create` starts a Session and `kagent agent invoke` sends it a message. See [Deploy an agent]({{< link path="deploy-an-agent" >}}).
+- From the command line, `kagent agent session create` starts a Session and `kagent agent invoke` sends it a message. See [Build your first agent]({{< link path="build-your-first-agent" >}}).
 - Other programs and agents reach an agent over the A2A (Agent2Agent) protocol. See [A2A agents]({{< link path="tutorials/connect-agents/a2a-agents" >}}).
 - MCP clients reach agents through the kagent [MCP server]({{< link path="features/mcp-server" >}}).
 - A [schedule]({{< link path="features/schedules" >}}) starts a Session on its own, for example every morning.
@@ -65,8 +65,7 @@ A Session keeps the revision that it started on. A change to the agent reaches o
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="deploy-an-agent" >}}` title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." >}}
-  {{< card link=`{{< link path="tutorials/build-and-configure/build-an-agent" >}}` title="Build an agent" subtitle="Create an agent from one form, then share its behavior in a template." >}}
+  {{< card link=`{{< link path="build-your-first-agent" >}}` title="Build your first agent" subtitle="Create an agent in the kagent UI or as YAML, talk to it, and share its behavior in a template." >}}
   {{< card link=`{{< link path="features/agents/agent-harness" >}}` title="Agent harness" subtitle="Configure what executes an agent and what it runs on." >}}
   {{< card link=`{{< link path="about/core-concepts" >}}` title="Core concepts" subtitle="Read the full Harness, AgentTemplate, Agent, Session, and Actor model." >}}
 {{< /cards >}}

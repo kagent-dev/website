@@ -23,7 +23,7 @@ For how the egress gateway enforces a policy, see [Egress policies]({{< link pat
 
 ## Before you begin
 
-1. Complete [Build an agent]({{< link path="tutorials/build-and-configure/build-an-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
+1. Complete [Build your first agent]({{< link path="build-your-first-agent" >}}), so that you have an agent to attach the policy to. The steps use its `personal-assistant` agent. Any agent works.
 
 {{% steps %}}
 

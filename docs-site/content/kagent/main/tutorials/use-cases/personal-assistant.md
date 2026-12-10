@@ -245,7 +245,7 @@ To take the assistant further:
 | Give it more tools | Register another MCP server, as in [Add an MCP server]({{< link path="tutorials/add-tools-and-skills/add-an-mcp-server" >}}), and add it to the assistant. |
 | Make it ask before it acts | Turn on approval for a tool, as in [Human in the loop]({{< link path="tutorials/build-and-configure/human-in-the-loop" >}}). |
 | Share its voice with other agents | Keep its tone and rules in a [prompt library]({{< link path="tutorials/build-and-configure/prompt-library" >}}). |
-| Run it on another model | [Add a model]({{< link path="tutorials/build-and-configure/add-a-model" >}}), and choose it in the assistant's edit form. |
+| Run it on another model | Add a model configuration, and choose it in the assistant's edit form, as in [Run the agent on another model]({{< link path="build-your-first-agent#run-the-agent-on-another-model" >}}). |
 
 ## Clean up
 

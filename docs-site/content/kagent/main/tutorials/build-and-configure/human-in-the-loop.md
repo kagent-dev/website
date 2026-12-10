@@ -23,7 +23,7 @@ In this tutorial, you turn on approval for the weather tool of the personal assi
 
 ## Before you begin
 
-1. Complete [Build an agent]({{< link path="tutorials/build-and-configure/build-an-agent" >}}) and [Add an MCP server]({{< link path="tutorials/add-tools-and-skills/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
+1. Complete [Build your first agent]({{< link path="build-your-first-agent" >}}) and [Add an MCP server]({{< link path="tutorials/add-tools-and-skills/add-an-mcp-server" >}}), so that the `personal-assistant` agent has the weather tool.
 
 {{% steps %}}
 

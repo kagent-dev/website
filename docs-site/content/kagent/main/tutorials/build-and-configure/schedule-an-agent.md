@@ -21,7 +21,7 @@ A schedule runs an agent automatically, at times that you choose, with a prompt 
 
 ## Before you begin
 
-1. Complete [Build an agent]({{< link path="tutorials/build-and-configure/build-an-agent" >}}), so that the `personal-assistant` agent exists.
+1. Complete [Build your first agent]({{< link path="build-your-first-agent" >}}), so that the `personal-assistant` agent exists.
 
 {{% steps %}}
 

@@ -6,7 +6,7 @@
       "type": "archive",
       "description": "Install, configure, use, and troubleshoot kagent, which runs AI agents on Kubernetes with Agent Substrate. Use when the user wants to install kagent, connect a model provider, build or invoke an agent (Harness, AgentTemplate, Agent, Session), give an agent MCP tools, skills, schedules, or egress policies, use kagent sandboxes as scratch workspaces, or find out why an agent is not ready.",
       "url": "/.well-known/agent-skills/kagent.zip",
-      "digest": "sha256:8051ab92a63a4163f81c3769b7be9ab23e9302c4e12e410a9153e145d93e7a80"
+      "digest": "sha256:408695acfe668d6b03cf93e103eef49addedc31f5b71f9c51b3474150f4686b1"
     },
     {
       "name": "agent-substrate-troubleshoot",

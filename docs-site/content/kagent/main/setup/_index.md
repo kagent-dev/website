@@ -30,6 +30,6 @@ Agents call a model through a ModelConfig. The Quickstart and Helm installs crea
 
 {{< cards cols="2" >}}
   {{< card title="Verify the installation" subtitle="Check that every component runs and that the UI answers." path="/setup/installation/#verify-the-installation" icon="clipboard-check" >}}
-  {{< card title="Deploy an agent" subtitle="Create your first agent in the kagent UI or as YAML." path="/deploy-an-agent/" icon="user-group" >}}
+  {{< card title="Build your first agent" subtitle="Create your first agent in the kagent UI or as YAML." path="/build-your-first-agent/" icon="user-group" >}}
   {{< card title="Upgrade or uninstall" subtitle="Move to a later release, or remove kagent from the cluster." path="/operations/run-and-maintain/upgrade/" icon="arrow-circle-up" >}}
 {{< /cards >}}

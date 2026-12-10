@@ -92,7 +92,7 @@ Three resources define a runnable agent, and a Session is one conversation with 
 - **Session**: a conversation with an Agent. It is not a Kubernetes resource.
   kagent stores it and serves it over gRPC and A2A.
 
-Follow the **Deploy an agent** page for the manifests and the UI steps. Then:
+Follow the **Build your first agent** page for the manifests and the UI steps. Then:
 
 ```bash
 kagent agent get <agent>                     # READY must be True
@@ -112,7 +112,7 @@ Find each page in the documentation index by its title.
 
 | The user wants | Read |
 | --- | --- |
-| Another model provider | **Add a model**, and the provider's page under **Configure model providers** |
+| Another model provider | The "Run the agent on another model" step of **Build your first agent**, and the provider's page under **Configure model providers** |
 | Tools from an MCP server | **Add an MCP server**, then **About tools** |
 | Reusable know-how | **Add a skill**, **Add a plugin**, **Skills** |
 | A prompt kept in one place | **Create a prompt library**, **System prompts** |
