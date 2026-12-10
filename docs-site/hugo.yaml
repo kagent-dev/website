@@ -263,7 +263,7 @@ params:
     defaultRoot: /kagent/latest
     items:
       - label: Overview
-        root: true
+        paths: [about, introduction]
       - label: Setup
         paths: [setup, introduction/installation]
       - label: Tutorials
