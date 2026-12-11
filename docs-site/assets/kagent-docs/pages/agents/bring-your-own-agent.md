@@ -315,6 +315,59 @@ app.build().run()
 {{% /version %}}
 
 The `a2a_grpc_address` argument overrides both the default and the configured address.
+{{% version exclude-if="1.0.x" %}}
+
+The `kagent-langgraph` helper runs a graph from the LangChain v1 `create_agent` function without changes. The graph needs a checkpointer, because an approval pauses the graph and a later request resumes it. Add `langchain` 1.x and the checkpointer's package, such as `langgraph-checkpoint-sqlite`, to the image, because `kagent-langgraph` installs neither.
+
+```python
+import json
+import sqlite3
+from pathlib import Path
+
+from kagent.core import KAgentConfig, materialize_from_bootstrap
+from kagent.langgraph import KAgentApp
+from langchain.agents import create_agent
+from langchain.agents.middleware import HumanInTheLoopMiddleware
+from langchain.tools import tool
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+materialize_from_bootstrap("/config")
+config = KAgentConfig.from_file()
+
+
+@tool
+def delete_pod(name: str, namespace: str) -> str:
+    """Delete a pod. Replace this stub with your own implementation."""
+    return f"Deleted pod {namespace}/{name}."
+
+
+graph = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[delete_pod],
+    middleware=[
+        HumanInTheLoopMiddleware(
+            interrupt_on={"delete_pod": {"allowed_decisions": ["approve", "reject"]}},
+        ),
+    ],
+    checkpointer=SqliteSaver(sqlite3.connect("/tmp/checkpoints.sqlite", check_same_thread=False)),
+)
+
+app = KAgentApp(
+    graph=graph,
+    agent_card=json.loads(Path("/config/agent-card.json").read_text()),
+    config=config,
+)
+app.build().run()
+```
+
+| Setting | Description |
+| ------- | ----------- |
+| `HumanInTheLoopMiddleware` | Each pause reaches the caller as a kagent tool approval request, and the middleware's `description` becomes the approval hint. A rejection passes its reason back to the middleware. |
+| `allowed_decisions` | Set to `["approve", "reject"]`. kagent has no equivalent of the `edit` and `respond` decisions. |
+| `context_factory` | Optional `KAgentApp` argument. A function that builds the graph's `context_schema` value from each A2A request, for example from the message metadata. |
+
+The helper also forwards the text of a reply that has a list of blocks, such as a reply from a reasoning model.
+{{% /version %}}
 {{% /tab %}}
 {{% tab name="Any other language" %}}
 Implement the contract directly:

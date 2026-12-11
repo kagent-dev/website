@@ -86,7 +86,18 @@ curl -sL https://kagent.dev/install | bash -s -- --version v{{< reuse "kagent-do
 kagent version --client
 ```
 
+{{% version include-if="1.0.x" %}}
 The script supports macOS and Linux on `amd64` and `arm64`, and Windows on `amd64` from Git Bash or MSYS, where it installs `kagent.exe`.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The bash script supports macOS and Linux on `amd64` and `arm64`. On Windows, it runs only in a bash-compatible shell such as Git Bash or MSYS, and installs `kagent.exe` for `amd64`. The PowerShell script installs the same binary without a bash shell. That binary also runs on `arm64`. To pin a release with the PowerShell script, set `KAGENT_VERSION` before you run it.
+
+```powershell
+$env:KAGENT_VERSION = "v{{< reuse "kagent-docs/versions/kagent.md" >}}"
+irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
+kagent version --client
+```
+{{% /version %}}
 
 ### Pass Helm values to the kagent chart {#cli-helm-values}
 

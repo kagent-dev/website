@@ -108,6 +108,14 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
    {{% /tab %}}
    {{< /tabs >}}
 
+   On Windows, install the CLI from PowerShell. The script installs `kagent.exe` in `%LOCALAPPDATA%\Programs\kagent`, verifies its checksum, and adds the directory to your user `PATH`. Set the API key in the same PowerShell session.
+
+   ```powershell
+   $env:OPENAI_API_KEY = "your-api-key-here"
+   irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
+   kagent install
+   ```
+
    <details class="doc-details">
    <summary>Password prompt, or an older kagent already installed?</summary>
    <p>The install script puts the CLI in <code>/usr/local/bin</code>, and asks for your password to write there. To install without <code>sudo</code>, into <code>$HOME/bin</code>, run the script with <code>bash -s -- --no-sudo</code>.</p>
