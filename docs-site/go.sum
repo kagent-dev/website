@@ -1,6 +1,3 @@
-github.com/imfing/hextra v0.12.3 h1:DZHY2rUWYteyzjlHi9r4n7Bb5e2Q+6LXe4C1Dqn0ZjM=
-github.com/imfing/hextra v0.12.3/go.mod h1:vi+yhpq8YPp/aghvJlNKVnJKcPJ/VyAEcfC1BSV9ARo=
-github.com/solo-io/docs-theme-extras v0.6.0 h1:gMgzPDxg8el4CRheHQ4ezmmV5PVAAWRmZzKWe/tasj8=
-github.com/solo-io/docs-theme-extras v0.6.0/go.mod h1:jjjYu/QoD+vMu30zgcpfEuTEGuJOJWs5qai/K18kltg=
-github.com/solo-io/docs-theme-extras v0.6.1 h1:Ii/6mX2pRl/mVVqhFVkDqzCWQ7OUPQ6UU0E67t0pd5U=
-github.com/solo-io/docs-theme-extras v0.6.1/go.mod h1:jjjYu/QoD+vMu30zgcpfEuTEGuJOJWs5qai/K18kltg=
+github.com/imfing/hextra v0.13.0/go.mod h1:vi+yhpq8YPp/aghvJlNKVnJKcPJ/VyAEcfC1BSV9ARo=
+github.com/solo-io/docs-theme-extras v0.9.0-beta.1 h1:IPcBV0pGiwoSNeZk0m9gy+eprZodCrhCNJrcsImTaDY=
+github.com/solo-io/docs-theme-extras v0.9.0-beta.1/go.mod h1:IfP0KaT0ZeWPVQ0aHivyZBSnbXy3zbU/7/sYAX6ahjU=
