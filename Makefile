@@ -94,6 +94,13 @@ build-web: ## Build the opennextjs Cloudflare Worker (bundles public/ as assets)
 .PHONY: build
 build: build-docs inject-docs build-web ## Build docs + inject into /docs + build the Worker
 
+# Writes the latest doc-test results into docs page front matter for the
+# "Verified" badge (see scripts/doc-test-status.sh). CI runs it before `build`.
+# Needs GITHUB_TOKEN. Locally, discard the `test_status` fields it adds.
+.PHONY: test-status
+test-status: ## Add doc-test Verified badges to docs pages (build checkout only)
+	bash scripts/doc-test-status.sh
+
 .PHONY: preview
 # Target-specific var (inherited by the `build` prerequisite -> build-docs) so the
 # docs are built with the local host; keeps card/asset links on localhost.

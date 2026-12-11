@@ -29,10 +29,12 @@ jobs:
     env:
       CAN_UPLOAD: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     # Declared explicitly so the comment step below does not depend on whatever
-    # the repo-wide default token permission happens to be.
+    # the repo-wide default token permission happens to be. actions: read lets
+    # the badge step download the doc-test results artifact.
     permissions:
       contents: read
       pull-requests: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -56,6 +58,13 @@ jobs:
         run: |
           npm ci
           cd docs-site && npm ci
+
+      # Same badges as production, from main's latest nightly run (not this
+      # PR's tests), so the preview matches what production would show.
+      - name: Add doc-test Verified badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/doc-test-status.sh
 
       # Builds the Hugo docs, injects them into public/docs, then builds the
       # OpenNext Worker (which bundles public/ as static assets). HUGO=hugo uses
