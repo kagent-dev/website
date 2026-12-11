@@ -17,6 +17,10 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # actions: read lets the badge step download the doc-test results artifact.
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -40,6 +44,14 @@ jobs:
         run: |
           npm ci
           cd docs-site && npm ci
+
+      # Writes `test_status` into the front matter of pages whose doc tests
+      # passed in the latest nightly run on main, so the theme shows the
+      # "Verified" badge. Changes the build checkout only. Never fails the build.
+      - name: Add doc-test Verified badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/doc-test-status.sh
 
       # Builds the Hugo docs, injects them into public/docs, then builds the
       # OpenNext Worker (which bundles public/ as static assets). HUGO=hugo uses
