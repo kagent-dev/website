@@ -8,7 +8,7 @@ The `kagent` runtime does not write prompts or replies to log records, so a logg
 
 ### Content capture by harness
 
-Each harness records the content on its own instrumentation, so where the content lands differs by harness. The settings in the last column are the fields in the `config.runtimeDefaults.telemetry` Helm block. For the available harnesses, see [Choose a harness]({{< link path="agents/agent-harness#choose-a-harness" >}}).
+Each harness records the content on its own instrumentation, so where the content lands differs by harness. The settings in the last column are the fields in the `config.runtimeDefaults.telemetry` Helm block. For the available harnesses, see [Choose a harness]({{< link path="features/agents/agent-harness#choose-a-harness" >}}).
 
 | Harness | Where the content goes | Settings |
 | ------- | ---------------------- | -------- |
@@ -17,7 +17,7 @@ Each harness records the content on its own instrumentation, so where the conten
 | `claude` | The `invoke_agent` span for prompts and replies, and the `execute_tool` span for tool arguments and successful results. Claude Code also records prompts and tool details on its own spans, and assistant replies in its own log records. With `captureRawApiBodies`, the log records also include the complete provider request and response bodies. These bodies are a fuller record than the spans. | `captureContent`, `captureRawApiBodies` |
 | `byo` | Wherever the image's own instrumentation records it. The controller sets `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` on this harness, but an image that does not read the variable records nothing. | `captureContent` |
 
-For each setting, see the agent harness [telemetry content settings]({{< link path="agents/agent-harness#telemetry-content-settings" >}}).
+For each setting, see the agent harness [telemetry content settings]({{< link path="features/agents/agent-harness#telemetry-content-settings" >}}).
 
 ### What a record holds
 
@@ -43,15 +43,15 @@ The `kagent` runtime does not shorten these attributes. The `claude` and `codex`
 
 ### Delivery
 
-Agent Substrate suspends an Actor as soon as a response completes. The controller therefore sets the `kagent` and `codex` runtimes to flush their spans before each response completes, so that the records of a turn reach your backend before the Actor suspends. On the `claude` runtime, kagent flushes the spans that it writes in the same way, but not the spans of Claude Code itself. Claude Code's records of a conversation's last turn can therefore be lost. For more information, see [Traces from a suspended Actor]({{< link path="observability/tracing#traces-from-a-suspended-actor" >}}).
+Agent Substrate suspends an Actor as soon as a response completes. The controller therefore sets the `kagent` and `codex` runtimes to flush their spans before each response completes, so that the records of a turn reach your backend before the Actor suspends. On the `claude` runtime, kagent flushes the spans that it writes in the same way, but not the spans of Claude Code itself. Claude Code's records of a conversation's last turn can therefore be lost. For more information, see [Traces from a suspended Actor]({{< link path="operations/observability/tracing#traces-from-a-suspended-actor" >}}).
 
 > [!IMPORTANT]
 > Traces are a best-effort record. An exporter drops spans without an error when the collector is unreachable or its queue is full, and nothing in the trace shows that a record is missing. Treat captured spans as a review aid, not as a complete or tamper-proof compliance log.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}).
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
+1. [Install kagent]({{< link path="setup" >}}).
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send requests to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
 3. Install [`jq`](https://jqlang.org/download/), to read the Session ID and revision out of the CLI's JSON output.
 4. Set up a tracing backend, and turn on tracing. {{< reuse "kagent-docs/snippets/observability/tracing-backend.md" >}}
 
@@ -99,7 +99,7 @@ Turn on content capture in the kagent Helm release, then create a Session that p
    ```
    If the command finishes without printing `Recompiled`, the upgrade did not change the settings that kagent compiles into the Agent. Either the setting was already in place, or the chart did not recognize the key. Helm accepts a key that a chart does not define without an error, so check that you upgraded to version {{< reuse "kagent-docs/versions/kagent.md" >}} of the chart, which uses the key on this page.
 
-5. Create a new Session. A Session keeps the runtime configuration that it was created with{{% version exclude-if="1.0.x" %}} until you [upgrade it]({{< link path="operations/operational-considerations#upgrade-a-session" >}}){{% /version %}}, so an existing Session does not capture content.
+5. Create a new Session. A Session keeps the runtime configuration that it was created with{{% version exclude-if="1.0.x" %}} until you [upgrade it]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}){{% /version %}}, so an existing Session does not capture content.
    ```bash
    export SESSION_ID=$(kagent agent session create --agent my-first-agent -o json | jq -r '.session.id')
    ```
@@ -145,6 +145,6 @@ Turn off content capture, then{{% version exclude-if="1.0.x" %}} upgrade each ex
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
-  {{< card link=`{{< link path="agents/agent-harness#telemetry-content-settings" >}}` title="Telemetry content settings" subtitle="Review how each content setting applies to each harness." >}}
+  {{< card link=`{{< link path="operations/observability/tracing" >}}` title="Tracing" subtitle="Read the spans and attributes of an agent request." >}}
+  {{< card link=`{{< link path="features/agents/agent-harness#telemetry-content-settings" >}}` title="Telemetry content settings" subtitle="Review how each content setting applies to each harness." >}}
 {{< /cards >}}

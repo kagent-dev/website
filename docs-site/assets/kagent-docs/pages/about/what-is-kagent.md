@@ -1,3 +1,5 @@
+{{< tutorial-banner art="logo" badge-image="img/agent-substrate-logo.svg" badge-text="Agent Substrate" >}}
+
 {{< reuse "kagent-docs/snippets/about/what-is-kagent-intro.md" >}}
 
 ## How kagent works
@@ -11,7 +13,7 @@ kagent 1.0 separates an agent's capabilities from its runtime, then runs the two
 - A **Harness** and an **AgentTemplate** are the Kubernetes custom resources you author. Together they say how an agent is allowed to run and what it can do.
 - An **Agent** pairs one of each, and a **Session** is a running conversation with that Agent, backed by an **Actor** on Agent Substrate.
 
-[Core concepts]({{< link path="about/core-concepts" >}}) define each of these in detail, and the [architecture]({{< link path="about/architecture/kagent" >}}) walks through how they connect end to end.
+[Core concepts]({{< link path="about/core-concepts" >}}) define each of these in detail, and the [architecture]({{< link path="about/kagent-architecture" >}}) walks through how they connect end to end.
 
 {{< reuse "kagent-docs/snippets/about/what-is-kagent-authorization.md" >}}
 

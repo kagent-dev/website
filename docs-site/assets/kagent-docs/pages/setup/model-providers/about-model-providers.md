@@ -51,7 +51,7 @@ spec:
     expirationSeconds: 900
 ```
 
-The following fields set the token that the endpoint receives.{{% upstream %}} For the token's claims and how the endpoint validates it, see [Actor tokens for other services]({{< link path="about/substrate-runtime/identity#actor-tokens-for-other-services" >}}).{{% /upstream %}}
+The following fields set the token that the endpoint receives.{{% upstream %}} For the token's claims and how the endpoint validates it, see [Actor tokens for other services]({{< link path="operations/runtime/identity#actor-tokens-for-other-services" >}}).{{% /upstream %}}
 
 | Field | Description |
 | ----- | ----------- |
@@ -113,7 +113,7 @@ Header injection accepts one shape of credential, a static string. A credential 
 | `Bedrock` with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` | IAM keys sign each request locally. | A Bedrock bearer token in `AWS_BEARER_TOKEN_BEDROCK`. See [Amazon Bedrock]({{< link path="setup/model-providers/amazon-bedrock" >}}). |
 | `AnthropicVertexAI` and `GeminiVertexAI` | A Google service account key is signed locally to obtain a token, and the `kagent` and `byo` harnesses also mount it as a file. | `Anthropic` or `Bedrock` for Claude models, and `Gemini` for Gemini models. See [Google Vertex AI]({{< link path="setup/model-providers/google-vertexai" >}}). |
 | `SAPAICore` | OAuth2 client credentials are exchanged for a token before any request. | A provider that authenticates with an API key. See [SAP AI Core]({{< link path="setup/model-providers/sap-ai-core" >}}). |
-| A `credentialRef` in a Harness `spec.env` entry | An arbitrary variable does not name a destination or a header to bind it to. | A ModelConfig or a RemoteMCPServer, each of which carries a destination. See [Agent harness]({{< link path="agents/agent-harness#configure-a-harness" >}}). |
+| A `credentialRef` in a Harness `spec.env` entry | An arbitrary variable does not name a destination or a header to bind it to. | A ModelConfig or a RemoteMCPServer, each of which carries a destination. See [Agent harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}). |
 | A custom certificate authority bundle | The bundle is mounted as a file, and `tls` defines no field for one. The API server rejects `caCertSecretRef` and `caCertSecretKey` as unknown fields. | An endpoint whose certificate chains to a public CA. Setting `tls.disableVerify: true` skips certificate verification entirely and belongs only in a test environment. |
 
 A rejected credential reports one of two messages. A credential that cannot be injected reports `cannot use gateway header injection`, and one that needs a mounted file reports `ModelConfig requires volume mounts unsupported by Substrate ActorTemplate`.
@@ -132,7 +132,7 @@ A provider is available only when the harness integrates it and the egress gatew
 
 Neither `codex` nor `claude` accepts a ModelConfig that sets `defaultHeaders`, `tls`, or `tokenPassthrough`, and each narrows the provider settings that it takes. When a ModelConfig names a provider that its harness does not integrate, the Agent reports the `Compatible` condition as `False` with the reason `UnsupportedConfiguration`.
 
-For the full matrix, including the per-combination restrictions, see [Agent harness]({{< link path="agents/agent-harness#model-provider-support" >}}).
+For the full matrix, including the per-combination restrictions, see [Agent harness]({{< link path="features/agents/agent-harness#model-provider-support" >}}).
 
 ## Discover models from a provider {#discover-models-from-a-provider}
 
@@ -188,7 +188,7 @@ spec:
   systemPrompt: You are a concise, helpful assistant.
 ```
 
-Editing a ModelConfig produces a new {{< gloss "Revision" >}}revision{{< /gloss >}} for every {{< gloss "Agent" >}}Agent{{< /gloss >}} whose template references it. A {{< gloss "Session" >}}Session{{< /gloss >}} keeps running the revision that it was created from, so{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session to pick up a changed model.
+Editing a ModelConfig produces a new {{< gloss "Revision" >}}revision{{< /gloss >}} for every {{< gloss "Agent" >}}Agent{{< /gloss >}} whose template references it. A {{< gloss "Session" >}}Session{{< /gloss >}} keeps running the revision that it was created from, so{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session to pick up a changed model.
 
 ## Share a ModelConfig across namespaces
 
@@ -233,7 +233,7 @@ The following steps set up each condition.
    | Field | Description |
    | ----- | ----------- |
    | `allowedNamespaces.from` | The namespaces whose AgentTemplates and Harnesses can reference this ModelConfig. `Same` admits the ModelConfig's own namespace and is the default. `All` admits every namespace that the controller watches. `Selector` admits the namespaces whose labels match `selector`. A Harness can also reference a shared ModelConfig, from `spec.kagent.memory.modelConfigRef` or `spec.kagent.compaction.summarizer.modelConfigRef`, and then the Harness's namespace must be admitted. Admission lets a namespace reference the ModelConfig. It does not let users in that namespace list, read, or edit the ModelConfig. |
-   | `allowedNamespaces.selector` | A label selector over namespaces, with `matchLabels` and `matchExpressions`. Required when `from` is set to `Selector`. A namespace must match the selector even when it is the ModelConfig's own namespace. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
+   | `allowedNamespaces.selector` | A label selector over namespaces, with `matchLabels` and `matchExpressions`. Required when `from` is set to `Selector`. A namespace must match the selector even when it is the ModelConfig's own namespace. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/run-and-maintain/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
 
 3. Label each namespace that you want to admit.
    ```bash
@@ -256,7 +256,7 @@ The following steps set up each condition.
    EOF
    ```
 
-5. Create an Agent in the admitted namespace that pairs the AgentTemplate with a Harness. The Harness must be in the same namespace as the Agent, and the Harness's WorkerPool must be in that namespace too. For a WorkerPool outside the kagent namespace, see [Keep placement scoped to the pool's namespace]({{< link path="operations/tune-agent-substrate#workerpool-placement-labels" >}}).
+5. Create an Agent in the admitted namespace that pairs the AgentTemplate with a Harness. The Harness must be in the same namespace as the Agent, and the Harness's WorkerPool must be in that namespace too. For a WorkerPool outside the kagent namespace, see [Keep placement scoped to the pool's namespace]({{< link path="operations/run-and-maintain/tune-agent-substrate#workerpool-placement-labels" >}}).
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
@@ -278,7 +278,7 @@ The following steps set up each condition.
       ```bash
       helm get values substrate -n ate-system --all -o yaml > substrate-current-values.yaml
       ```
-   2. Write a values file that keeps the other namespaces' policies and sets the policy for this namespace. The command replaces any existing policy for the namespace, such as one from [Run agents in multiple namespaces]({{< link path="operations/multiple-namespaces#prepare-a-namespace-to-run-agents" >}}), so list every namespace that the Agents read Secrets from. The command uses [yq](https://github.com/mikefarah/yq) version 4. The `atespace` value is the namespace of the Agent.
+   2. Write a values file that keeps the other namespaces' policies and sets the policy for this namespace. The command replaces any existing policy for the namespace, such as one from [Run agents in multiple namespaces]({{< link path="operations/run-and-maintain/multiple-namespaces#prepare-a-namespace-to-run-agents" >}}), so list every namespace that the Agents read Secrets from. The command uses [yq](https://github.com/mikefarah/yq) version 4. The `atespace` value is the namespace of the Agent.
       ```bash
       yq '{"credentialProvider": {"namespacePolicies": ((.credentialProvider.namespacePolicies // []) | map(select(.atespace != "team-a"))) + [{"atespace": "team-a", "allowedNamespaces": ["team-a", "shared-config"]}]}}' \
         substrate-current-values.yaml > substrate-namespace-policies.yaml

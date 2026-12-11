@@ -1,10 +1,8 @@
 The kagent controller runs a {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server that exposes your agents and their {{< gloss "Session" >}}Sessions{{< /gloss >}} as tools. Any MCP client can then discover the agents in your cluster and delegate work to them. This mechanism allows one agent to orchestrate another as a subagent.
 
-This example runs in the opposite direction to [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}). There, kagent is the MCP client and an external server provides the tools. Here, kagent is the MCP server and your agents are the tools.
+This example runs in the opposite direction to [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}). There, kagent is the MCP client and an external server provides the tools. Here, kagent is the MCP server and your agents are the tools.
 
 An MCP client such as Claude Code or Cursor builds each call. To see each call, or to drive the endpoint without a client, send raw `curl` requests.
-
-## About the kagent MCP server
 
 The MCP server runs on the controller's HTTP port, so a default installation already serves it at `/mcp` on port `8083`.
 
@@ -16,9 +14,9 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+1. [Install kagent]({{< link path="setup" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that the cluster has an {{< gloss "Agent" >}}Agent{{< /gloss >}} to invoke.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that the cluster has an {{< gloss "Agent" >}}Agent{{< /gloss >}} to invoke.
 
 3. Install [grpcurl](https://github.com/fullstorydev/grpcurl) to delete the checkpoint in [Clean up](#clean-up).
 
@@ -107,15 +105,17 @@ The `list_agents` tool returns the Agents that the caller can see. The `invoke_a
 
 ### Answer an agent's question
 
-When an agent pauses to ask something, kagent returns the question as an MCP elicitation, and your client presents its own prompt with the agent's question and any choices that the agent offered. When you answer the prompt, the agent resumes the turn where it left off. When you refuse it, the agent is told that the person declined, and the agent can adapt to the refusal.
-
 Only a client that declares the tasks extension can answer an agent. A blocking `invoke_agent` call cannot show the question, so an agent that pauses leaves that call waiting.
 
-The pause is the same one that any other client sees, reached through MCP instead of Agent2Agent (A2A). For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+1. Ask the agent for work that needs your input, such as a call to a tool that requires approval. kagent returns the agent's question as an MCP elicitation, and your client shows its own prompt with the question and any choices that the agent offered.
+
+2. Answer the prompt. The agent resumes the turn where it left off. If you refuse instead, the agent is told that you declined, and it can adapt to the refusal.
+
+The pause is the same one that any other client sees, reached through MCP instead of Agent2Agent (A2A). For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ### Checkpoint a Session
 
-Before an agent tries something risky, you can checkpoint its Session. The {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} tools give the client the same checkpoint operations that are performed from the command line in the [Agent Substrate example]({{< link path="examples/agent-substrate" >}}).
+Before an agent tries something risky, you can checkpoint its Session. The {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} tools give the client the same checkpoint operations that are performed from the command line in the [Agent Substrate example]({{< link path="tutorials/run-agents-safely/agent-substrate" >}}).
 
 1. Ask the client to checkpoint the Session.
    ```console
@@ -407,7 +407,7 @@ When an agent pauses to ask something, the task's status becomes `input_required
    }
    ```
 
-For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+For the pause kinds, the approval model, and what the agent receives, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ### Checkpoint a Session by using curl
 
@@ -494,7 +494,7 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
    }
    ```
 
-4. Start a second Session from the checkpoint. `request_id` is an idempotency key, as in the checkpoint request. For what a fork replays and where it diverges, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#checkpoints" >}}).
+4. Start a second Session from the checkpoint. `request_id` is an idempotency key, as in the checkpoint request. For what a fork replays and where it diverges, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}).
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      -H 'Content-Type: application/json' \
@@ -571,31 +571,11 @@ You can now safely [clean up these resources](#clean-up).
 
 4. Stop the port-forward with `Ctrl+C`.
 
-## MCP tool reference
-
-The server exposes the following agent and Session tools. They cover discovery, conversation, reading back what an agent did, and the {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} operations, so a client can manage an agent's state as well as talk to it. An Agent is addressed by its namespace and name, and a Session by its own universally unique identifier (UUID). Every tool that returns a Session reports its `agent` as `<namespace>/<name>`. The server also exposes a set of [sandbox]({{< link path="sandboxes" >}}) tools, which this example does not cover. For a sandbox example, see [Use sandboxes from an MCP client]({{< link path="sandboxes/mcp-clients" >}}).
-
-| Tool | Required arguments | What it does |
-| ---- | ------------------ | ------------ |
-| `list_agents` | None | Lists the Agents that the caller can see. Takes `namespace` to filter, and `page_size` and `page_token`. |
-| `list_sessions` | None | Lists the ready Sessions that the caller created. Takes `agent` to filter by Agent, `all_states` to include failed and suspended Sessions, and `page_size` and `page_token`. |
-| `create_session` | `agent` | Starts a Session with the Agent. Takes `message` to send a first message, `name` for a display name, and `request_id` for idempotency. With `message`, the call returns once the agent accepts the turn. To read the reply, call `get_session`. |
-| `invoke_agent` | `message`, and exactly one of `agent` or `session_id` | Starts a new Session with `agent`, or continues one with `session_id`, and returns the agent's reply with the Session and task IDs. Takes `message_id` for idempotency. |
-| `get_session` | `session_id` | Returns the Session's state, its failure if it has one, and its turns, oldest first. Each turn summarizes the user message, the reply, and the tool calls. Takes `last_turns` to return only the most recent turns, and `max_bytes` to cap the answer, which drops the oldest turns first. To poll a running turn, pass `last_turns` set to `1`. |
-| `list_tasks` | `session_id` | Pages through the Session's tasks, oldest first, each as the same summary that `get_session` returns. Takes `page_token` and `max_bytes`, and `page_size`, which accepts 1 to 100 and defaults to 50. |
-| `get_task` | `session_id`, `task_id` | Returns one task's A2A messages and artifacts in timeline order. Takes `tool_call`, an index or an ID, to return only the A2A parts of one tool call, `from_item` to continue a paged answer, and `max_bytes`. |
-| `rename_session` | `session_id`, `name` | Sets the Session's display name. An empty `name` clears it. |
-| `delete_session` | `session_id` | Deletes the Session and its runtime state when no turn or other operation on the Session is in progress. |
-| `create_session_checkpoint` | `session_id`, `expected_head_task_id` | Pins the Session at a turn boundary. The call fails if the Session has advanced past that task. Takes `request_id` for idempotency. |
-| `list_session_checkpoints` | `session_id` | Lists that Session's checkpoints. Takes `page_size` and `page_token`. |
-| `get_session_checkpoint` | `checkpoint_id` | Returns one checkpoint's state, and its failure if it has one. |
-| `delete_session_checkpoint` | `checkpoint_id` | Deletes the checkpoint. |
-| `fork_session` | `checkpoint_id` | Starts a second Session from a checkpoint, replaying the Session's transcript through the pinned turn. Takes `request_id` for idempotency. |
-
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="examples/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor beneath an agent suspend between turns and resume on demand." >}}
-  {{< card link=`{{< link path="agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Understand the pauses that an agent can raise and how a client answers them." >}}
-  {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Point kagent at an MCP server so that your agent gains tools of its own." >}}
+  {{< card link=`{{< link path="features/mcp-server#agents-and-sessions" >}}` title="MCP server tools" subtitle="Look up every agent, Session, and checkpoint tool that the server exposes." >}}
+  {{< card link=`{{< link path="tutorials/run-agents-safely/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch the Actor beneath an agent suspend between turns and resume on demand." >}}
+  {{< card link=`{{< link path="features/agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Understand the pauses that an agent can raise and how a client answers them." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Point kagent at an MCP server so that your agent gains tools of its own." >}}
 {{< /cards >}}

@@ -1,15 +1,21 @@
-{{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 runs every agent on [Agent Substrate]({{< link path="about/architecture/agent-substrate" >}}), so an installation sets up two systems in the same cluster. Agent Substrate provides the sandboxed compute that agents run on. kagent provides the Harness, AgentTemplate, and Agent API that you author against.
+{{< tutorial-banner >}}
+
+This page covers the installations that need more than one command. To get kagent running quickly, see the [Quickstart]({{< link path="quickstart" >}}) instead. To compare every path, see [Install kagent]({{< link path="setup" >}}).
+
+{{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 runs every agent on [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}), so an installation sets up two systems in the same cluster. Agent Substrate provides the sandboxed compute that agents run on. kagent provides the Harness, AgentTemplate, and Agent API that you author against.
 
 > [!NOTE]
-> These steps install kagent 1.0 fresh. kagent 1.0 does not support an in-place upgrade from the 0.10.x version line, and installing its custom resource definitions (CRDs) replaces the ones that a 0.10.x installation uses. To move an existing installation, start with [Upgrade from 0.x]({{< link path="operations/upgrade-from-0x#in-place-upgrade-blockers" >}}).
+> These steps install kagent 1.0 fresh. kagent 1.0 does not support an in-place upgrade from the 0.10.x version line, and installing its custom resource definitions (CRDs) replaces the ones that a 0.10.x installation uses. To move an existing installation, start with [Upgrade from 0.x]({{< link path="operations/run-and-maintain/upgrade-from-0x#in-place-upgrade-blockers" >}}).
 
 ## Before you begin
 
-1. Prepare a Kubernetes cluster at **1.37 or later**. Agent Substrate depends on the `PodCertificateRequest` and `ClusterTrustBundle` APIs. Both are generally available (GA) in 1.37 and served at `certificates.k8s.io/v1` by default.
+1. Install [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) and [`helm`](https://helm.sh/docs/intro/install/) 3. The kagent CLI runs `helm` to install each chart.
+
+2. Prepare a Kubernetes cluster at **1.37 or later**. Agent Substrate depends on the `PodCertificateRequest` and `ClusterTrustBundle` APIs. Both are generally available (GA) in 1.37 and served at `certificates.k8s.io/v1` by default.
 
    {{< tabs >}}
    {{% tab name="Local kind cluster" %}}
-   For local testing and development, create a [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) cluster at Kubernetes 1.37 or later. Use kind v0.32.0 or later. The cluster does not need extra API configuration.
+   For local testing and development, create a [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) cluster at Kubernetes 1.37 or later. Use kind v0.32.0 or later. The cluster does not need extra API configuration.<span class="kind-tab-marker"></span>
    ```bash
    kind create cluster --name kagent --image kindest/node:v1.37.0
    ```
@@ -33,35 +39,32 @@
    {{% /tab %}}
    {{< /tabs >}}
 
-2. Install [`kubectl`](https://kubernetes.io/docs/tasks/tools/#kubectl) and [`helm`](https://helm.sh/docs/intro/install/) 3. The kagent CLI runs `helm` to install each chart.
+3. Set the API key of your model provider. The CLI installation reads it from this variable. A Helm installation stores it in a Secret in a later step.
 
-## Install with the CLI {#install-kagent}
+   {{< tabs >}}
+   {{% tab name="OpenAI" %}}
+   ```bash
+   export OPENAI_API_KEY="your-api-key-here"
+   ```
+   {{% /tab %}}
 
-Set your OpenAI API key, then install the kagent CLI and run it.
+   {{% tab name="Anthropic" %}}
+   ```bash
+   export ANTHROPIC_API_KEY="your-api-key-here"
+   ```
+   {{% /tab %}}
 
-```bash
-export OPENAI_API_KEY="your-api-key-here"
-```
+   {{% tab name="Gemini" %}}
+   ```bash
+   export GOOGLE_API_KEY="your-api-key-here"
+   ```
+   {{% /tab %}}
 
-Install the kagent CLI, then run it to install kagent in your cluster.
 
-```bash
-curl -sL https://kagent.dev/install | bash && kagent install
-```
-{{% version exclude-if="1.0.x" %}}
-
-On Windows, install the CLI from PowerShell. The script installs `kagent.exe` in `%LOCALAPPDATA%\Programs\kagent`, verifies its checksum, and adds the directory to your user `PATH`.
-
-```powershell
-$env:OPENAI_API_KEY = "your-api-key-here"
-irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
-kagent install
-```
-{{% /version %}}
-
-When `kagent install` finishes, it prints the next steps. To open the UI, run `kagent dashboard`. To create an agent, continue with [Your first agent]({{< link path="get-started/your-first-agent" >}}).
-
-The CLI installation suits evaluation, because it deploys a development PostgreSQL database. For a production installation that Helm manages from the start, [install with Helm](#install-with-helm) instead. To use another model provider, pin a release, or pass your own chart values, see [Customize the CLI installation](#customize-the-cli-installation).
+   {{% tab name="Others" %}}
+   For every other provider, such as Ollama, xAI, Azure OpenAI, Amazon Bedrock, Google Vertex AI, or a provider of your own, see [Configure model providers]({{< link path="setup/model-providers" >}}).
+   {{% /tab %}}
+   {{< /tabs >}}
 
 ## Customize the CLI installation
 
@@ -132,7 +135,7 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
 
 `kagent install` installs the CRDs, Agent Substrate into `ate-system`, the Agent Substrate PodCertificate controller, and kagent into the `kagent` namespace, in the correct order. It also sets up the following.
 
-* A development PostgreSQL database, `kagent-postgresql` in the kagent namespace. kagent and Agent Substrate connect to it with Pod Certificates. The database runs the stock `postgres` image, which does not include the `pgvector` extension that [long-term memory]({{< link path="agents/agent-memory" >}}) needs. For production database requirements, see [Operational considerations]({{< link path="operations/operational-considerations#choose-a-database" >}}).
+* A development PostgreSQL database, `kagent-postgresql` in the kagent namespace. kagent and Agent Substrate connect to it with Pod Certificates. The database runs the stock `postgres` image, which does not include the `pgvector` extension that [long-term memory]({{< link path="features/agents/agent-memory" >}}) needs. For production database requirements, see [Operational considerations]({{< link path="operations/run-and-maintain/operational-considerations#choose-a-database" >}}).
 * The `kagent-default` WorkerPool, and the `kagent-default`, `codex-default`, and `claude-default` Harnesses that run on it. An Agent in the kagent namespace can set `spec.harnessRef` to one of these Harnesses without you writing your own. `spec.harnessRef` is namespace-local, so an Agent in another namespace needs its own Harness.{{% version exclude-if="1.0.x" %}}
 * The `platform-agent` example Agent, its specialist AgentTemplates, and the built-in skills that the UI offers from the packaged `kagent-tools` image.{{% /version %}}
 * gRPC server reflection on the controller, so that guides that use `grpcurl` can discover the controller API.
@@ -333,7 +336,7 @@ kagent and Agent Substrate each connect with an owner login, which applies migra
               readOnly: true
         ```
 
-   For the other database settings, such as the connection pool and the `pgvector` extension that [long-term memory]({{< link path="agents/agent-memory" >}}) needs, see [Use an external PostgreSQL instance]({{< link path="operations/operational-considerations#use-an-external-postgresql-instance" >}}).
+   For the other database settings, such as the connection pool and the `pgvector` extension that [long-term memory]({{< link path="features/agents/agent-memory" >}}) needs, see [Use an external PostgreSQL instance]({{< link path="operations/run-and-maintain/operational-considerations#use-an-external-postgresql-instance" >}}).
 
 ### Install Agent Substrate
 
@@ -346,7 +349,7 @@ Agent Substrate installs as two releases in the `ate-system` namespace. The `sub
         --from-literal=AWS_ACCESS_KEY_ID=rustfsadmin \
         --from-literal=AWS_SECRET_ACCESS_KEY=rustfsadmin
       ```
-   2. Save the values that point `atelet` to the bundled object store and the Secret. To use your own bucket instead, see [Move snapshots to an external bucket]({{< link path="operations/tune-agent-substrate#move-snapshots-to-an-external-bucket" >}}).
+   2. Save the values that point `atelet` to the bundled object store and the Secret. To use your own bucket instead, see [Move snapshots to an external bucket]({{< link path="operations/run-and-maintain/tune-agent-substrate#move-snapshots-to-an-external-bucket" >}}).
       ```bash
       cat > substrate-atelet-values.yaml <<EOF
       preview:
@@ -542,7 +545,7 @@ Before you create an agent, confirm that kagent and Agent Substrate are running,
    kubectl get harnesses -n kagent
    ```
 
-4. Get the address to reach the kagent gRPC API, which serves Agent, AgentTemplate, Session, and conversation calls. The guide to [create your first agent]({{< link path="get-started/your-first-agent" >}}) assumes port-forwarding.
+4. Get the address to reach the kagent gRPC API, which serves Agent, AgentTemplate, Session, and conversation calls. The guide to [create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}) assumes port-forwarding.
    {{< tabs >}}
    {{% tab name="Port-forward for local testing" %}}
    Forward the controller port and leave the command running. The API is then available at `localhost:8083`.
@@ -564,20 +567,20 @@ Before you create an agent, confirm that kagent and Agent Substrate are running,
    {{% /tab %}}
    {{< /tabs >}}
 
-5. Optional: Open the kagent UI. The UI is a separate `{{< reuse "kagent-docs/snippets/name-ui.md" >}}` service, so it needs its own port-forward in a second terminal. The UI is then available at [http://localhost:8082](http://localhost:8082). For the `kagent dashboard` shortcut and a tour of the UI, see [Launch the UI]({{< link path="ui/launch-ui" >}}).
+5. Optional: Open the kagent UI. The UI is a separate `{{< reuse "kagent-docs/snippets/name-ui.md" >}}` service, so it needs its own port-forward in a second terminal. The UI is then available at [http://localhost:8082](http://localhost:8082). For the `kagent dashboard` shortcut and a tour of the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
    ```bash
    kubectl port-forward -n kagent svc/{{< reuse "kagent-docs/snippets/name-ui.md" >}} 8082:8080
    ```
 
-   To serve the UI behind a reverse proxy under a prefix such as `/ui` (configurable with `ui.basePath`), see [Serve the UI under a sub-path]({{< link path="ui/reverse-proxy" >}}).
+   To serve the UI behind a reverse proxy under a prefix such as `/ui` (configurable with `ui.basePath`), see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-agent" >}}` title="Your first agent" subtitle="Apply a Harness, an AgentTemplate, and an Agent, then start a conversation with it." >}}
+  {{< card link=`{{< link path="build-your-first-agent" >}}` title="Build your first agent" subtitle="Create your first agent in the kagent UI or as YAML." >}}
   {{< card link=`{{< link path="setup/model-providers" >}}` title="Configure model providers" subtitle="Point kagent at OpenAI, Anthropic, Gemini, or a provider of your own." >}}
-  {{< card link=`{{< link path="operations/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults for the database, controller replicas, and Worker node pools." >}}
-  {{< card link=`{{< link path="operations/operational-considerations#rotate-the-model-provider-api-key" >}}` title="Rotate the model provider API key" subtitle="Change the API key in the kagent-openai Secret without breaking running agents." >}}
-  {{< card link=`{{< link path="operations/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare more namespaces to run agents, and restrict the controller to the namespaces that you choose." >}}
-  {{< card link=`{{< link path="operations/export-to-helm" >}}` title="Export the installation to Helm" subtitle="Write the Helm commands and values that kagent install applies, and manage the installation with Helm." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults for the database, controller replicas, and Worker node pools." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations#rotate-the-model-provider-api-key" >}}` title="Rotate the model provider API key" subtitle="Change the API key in the kagent-openai Secret without breaking running agents." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare more namespaces to run agents, and restrict the controller to the namespaces that you choose." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/export-to-helm" >}}` title="Export the installation to Helm" subtitle="Write the Helm commands and values that kagent install applies, and manage the installation with Helm." >}}
 {{< /cards >}}

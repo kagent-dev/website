@@ -169,7 +169,7 @@ Each Sandbox gets an independent writable copy of the prepared checkout. When a 
 
 A Sandbox cannot open any outbound connection until its template selects an EgressPolicy. Inside the Sandbox, a destination that no policy allows does not resolve, so a client reports a name-resolution error. For example, Python reports `Name or service not known`.
 
-To allow a destination, [create and attach an egress policy]({{< link path="agents/egress-policies#grant-access-to-a-destination" >}}) in the template's namespace. Use the "Standalone sandbox" tab in that procedure to add the policy to `spec.egressPolicyRefs` on the `python` template. A policy change applies to running and suspended Sandboxes without recreating them.
+To allow a destination, [create and attach an egress policy]({{< link path="features/policies#grant-access-to-a-destination" >}}) in the template's namespace. Use the "Standalone sandbox" tab in that procedure to add the policy to `spec.egressPolicyRefs` on the `python` template. A policy change applies to running and suspended Sandboxes without recreating them.
 
 ## Update or delete a template
 
@@ -180,6 +180,6 @@ When you delete a template, callers can no longer create Sandboxes from it. Sand
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="sandboxes/cli" >}}` title="Run commands with the CLI" subtitle="Create a Sandbox from this template, run commands, and move files." >}}
-  {{< card link=`{{< link path="agents/egress-policies" >}}` title="Egress policies" subtitle="Grant a Sandbox access to a destination, and inject a credential." >}}
+  {{< card link=`{{< link path="features/sandboxes/cli" >}}` title="Run commands with the CLI" subtitle="Create a Sandbox from this template, run commands, and move files." >}}
+  {{< card link=`{{< link path="features/policies" >}}` title="Egress policies" subtitle="Grant a Sandbox access to a destination, and inject a credential." >}}
 {{< /cards >}}

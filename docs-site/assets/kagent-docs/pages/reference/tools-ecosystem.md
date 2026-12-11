@@ -1,6 +1,6 @@
-A {{< reuse "kagent-docs/snippets/name-product.md" >}} installation ships with two {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers already registered as {{< gloss "RemoteMCPServer" >}}RemoteMCPServers{{< /gloss >}} in the kagent namespace. The `kagent-api` server points at the controller's `/mcp` endpoint and serves the Session, checkpoint, and sandbox tools. For more information, see {{% upstream %}}[Give an agent a sandbox]({{< link path="sandboxes/agent-sandbox-tools" >}}){{% /upstream %}}{{% downstream %}}[About sandboxes]({{< link path="sandboxes/about" >}}){{% /downstream %}}. This page covers the other server, [`kagent-tool-server`](#kagent-tool-server). The kagent chart installs `kagent-tool-server` as a subchart. The subchart is on by default, and the `kagent-tools.enabled` Helm value turns it off. The server serves tools for Kubernetes, Helm, Istio, Cilium, Argo Rollouts, Prometheus, and Kubescape. The kagent release pins the server version, which is currently {{< reuse "kagent-docs/versions/kagent-tools.md" >}}. For the full set of pinned component versions, see [Version support]({{< link path="reference/versions#what-a-kagent-release-includes" >}}).
+A {{< reuse "kagent-docs/snippets/name-product.md" >}} installation ships with two {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers already registered as {{< gloss "RemoteMCPServer" >}}RemoteMCPServers{{< /gloss >}} in the kagent namespace. The `kagent-api` server points at the controller's `/mcp` endpoint and serves the Session, checkpoint, and sandbox tools. For more information, see {{% upstream %}}[Give an agent a sandbox]({{< link path="features/sandboxes/agent-sandbox-tools" >}}){{% /upstream %}}{{% downstream %}}[About sandboxes]({{< link path="features/sandboxes/about" >}}){{% /downstream %}}. This page covers the other server, [`kagent-tool-server`](#kagent-tool-server). The kagent chart installs `kagent-tool-server` as a subchart. The subchart is on by default, and the `kagent-tools.enabled` Helm value turns it off. The server serves tools for Kubernetes, Helm, Istio, Cilium, Argo Rollouts, Prometheus, and Kubescape. The kagent release pins the server version, which is currently {{< reuse "kagent-docs/versions/kagent-tools.md" >}}. For the full set of pinned component versions, see [Version support]({{< link path="reference/versions#what-a-kagent-release-includes" >}}).
 
-kagent does not bind the server to an agent. An agent reaches the server's tools only through a {{< gloss "Tool binding" >}}tool binding{{< /gloss >}} that you add to its {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. For the schema that binds a server to an agent, see [About tools]({{< link path="skills-and-mcp/about-tools#mcp-tools" >}}).
+kagent does not bind the server to an agent. An agent reaches the server's tools only through a {{< gloss "Tool binding" >}}tool binding{{< /gloss >}} that you add to its {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. For the schema that binds a server to an agent, see [About tools]({{< link path="features/skills-and-mcp/about-tools#mcp-tools" >}}).
 
 This page lists the tools that the installed server serves, how to narrow that set, and the community servers that you can register alongside it.
 
@@ -13,7 +13,7 @@ kubectl get remotemcpserver kagent-tool-server -n kagent \
   -o jsonpath='{range .status.discoveredTools[*]}{.name}{"\t"}{.description}{"\n"}{end}'
 ```
 
-To see this command used as the first step of binding a tool to an agent, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool#bind-the-tool-to-your-agenttemplate" >}}).
+To see this command used as the first step of binding a tool to an agent, see [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool#bind-the-tool-to-your-agenttemplate" >}}).
 
 > [!NOTE]
 > `status.discoveredTools` stays empty until the controller completes a discovery pass. `status.observedGeneration` tells you whether the recorded set matches the current spec. A server whose `Accepted` condition is not `True` has not been reached at all. A server that opts out of discovery is the exception, because it is `Accepted` and its tool list stays empty permanently. To tell a server that opted out of discovery from one that has not completed discovery, read the `Accepted` condition's reason, as described in [Turn tool discovery off for a server](#turn-tool-discovery-off-for-a-server).
@@ -256,9 +256,9 @@ kagent-tools:
 > [!IMPORTANT]
 > `--read-only` and `rbac.readOnly` are separate controls, and setting only one leaves a gap. `--read-only` stops the write tools from being registered, so an agent cannot call them. `rbac.readOnly` removes the cluster permissions that back them. If you set only the flag, the ServiceAccount keeps `cluster-admin`, which anything else in the container can still use. If you set only the role-based access control (RBAC) value, the write tools stay in the catalog and fail at call time with permission errors that the agent then tries to work around.
 
-Because the settings are per-installation, they change what every agent sees. To give one agent a smaller set while leaving the server intact, list the tools on the tool binding instead, as described in [About tools]({{< link path="skills-and-mcp/about-tools#mcp-tools" >}}).
+Because the settings are per-installation, they change what every agent sees. To give one agent a smaller set while leaving the server intact, list the tools on the tool binding instead, as described in [About tools]({{< link path="features/skills-and-mcp/about-tools#mcp-tools" >}}).
 
-The kagent and Codex harnesses both honor this tool list. On the Claude {{< gloss "Harness" >}}Harness{{< /gloss >}}, a tool binding's tool list does not narrow the server, so an agent on Claude reaches every tool that kagent-tool-server serves. Narrow the server with `tools.enabledTools` or `--read-only` instead. For more information about this behavior, see [Tool selection on the Claude harness]({{< link path="skills-and-mcp/about-tools#tool-selection-on-the-claude-harness" >}}).
+The kagent and Codex harnesses both honor this tool list. On the Claude {{< gloss "Harness" >}}Harness{{< /gloss >}}, a tool binding's tool list does not narrow the server, so an agent on Claude reaches every tool that kagent-tool-server serves. Narrow the server with `tools.enabledTools` or `--read-only` instead. For more information about this behavior, see [Tool selection on the Claude harness]({{< link path="features/skills-and-mcp/about-tools#tool-selection-on-the-claude-harness" >}}).
 
 ## Reach kagent-tool-server from another namespace
 
@@ -268,7 +268,7 @@ The chart creates the `kagent-tool-server` RemoteMCPServer in the release namesp
 - The server's `allowedNamespaces` field admits the AgentTemplate's namespace. Until the server admits the namespace, the controller cannot resolve the binding, and the Agent that runs that template does not become ready.
 - The controller watches both namespaces.
 
-The server sends no Secret-backed header, so an Agent in another namespace does not need an Agent Substrate Secret grant to reach it. For a RemoteMCPServer that does send one, see [Share an MCP server across namespaces]({{< link path="skills-and-mcp/about-tools#share-an-mcp-server-across-namespaces" >}}).
+The server sends no Secret-backed header, so an Agent in another namespace does not need an Agent Substrate Secret grant to reach it. For a RemoteMCPServer that does send one, see [Share an MCP server across namespaces]({{< link path="features/skills-and-mcp/about-tools#share-an-mcp-server-across-namespaces" >}}).
 
 To admit another namespace, set `allowedNamespaces` on the RemoteMCPServer that the chart creates.
 
@@ -285,7 +285,7 @@ kagent-tools:
 | Field | Description |
 | ----- | ----------- |
 | `allowedNamespaces.from` | Where a reference may originate, one of `All`, `Same`, or `Selector`. Defaults to `Same`. The default admits only the release namespace. |
-| `allowedNamespaces.selector` | A label selector over namespaces. The server reads this field only where `from` is `Selector`, and the selector takes `matchLabels` and `matchExpressions`. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
+| `allowedNamespaces.selector` | A label selector over namespaces. The server reads this field only where `from` is `Selector`, and the selector takes `matchLabels` and `matchExpressions`. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/run-and-maintain/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
 
 The selector follows the Gateway API pattern for cross-namespace attachment, so the label belongs on the Namespace rather than on the AgentTemplate that binds the server.
 
@@ -308,7 +308,7 @@ kagent's repository contains example servers in [contrib/tools](https://github.c
 | [mcp-grafana](https://github.com/kagent-dev/kagent/tree/main/contrib/tools/mcp-grafana) | No | Tools for Grafana dashboards, data sources, alerts, and Loki logs. Its chart still declares the removed `ToolServer` kind. |
 | [context7](https://github.com/kagent-dev/kagent/blob/main/contrib/tools/context7.mcp.yaml) | No | Documentation lookup over stdio. Both the `ToolServer` kind and the stdio transport were removed. |
 
-To register any other MCP server, write a RemoteMCPServer that points at its URL. For a complete example, see [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool#bind-your-own-mcp-server" >}}). To give agents Grafana tools, run Grafana's own server from the upstream [mcp-grafana](https://github.com/grafana/mcp-grafana) project, and register it in the same way.
+To register any other MCP server, write a RemoteMCPServer that points at its URL. For a complete example, see [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool#bind-your-own-mcp-server" >}}). To give agents Grafana tools, run Grafana's own server from the upstream [mcp-grafana](https://github.com/grafana/mcp-grafana) project, and register it in the same way.
 
 > [!NOTE]
 > A RemoteMCPServer takes a URL, so kagent connects only to servers that speak streamable HTTP or Server-Sent Events (SSE). To reach a server that runs over stdio, wrap it in a deployment that exposes an HTTP endpoint. To build and run such servers, use [kmcp](https://kagent.dev/docs/kmcp/).
@@ -316,7 +316,7 @@ To register any other MCP server, write a RemoteMCPServer that points at its URL
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="skills-and-mcp/about-tools#mcp-tools" >}}` title="About tools" subtitle="Bind a server's tools to an AgentTemplate, and read the rules that a binding must satisfy." >}}
-  {{< card link=`{{< link path="agents/human-in-the-loop#require-approval-for-a-tool" >}}` title="Human in the loop" subtitle="Pause an agent for a person's approval before a tool runs." >}}
-  {{< card link=`{{< link path="skills-and-mcp/skills" >}}` title="Skills" subtitle="Give your agent reusable instructions instead of another tool." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools#mcp-tools" >}}` title="About tools" subtitle="Bind a server's tools to an AgentTemplate, and read the rules that a binding must satisfy." >}}
+  {{< card link=`{{< link path="features/agents/human-in-the-loop#require-approval-for-a-tool" >}}` title="Human in the loop" subtitle="Pause an agent for a person's approval before a tool runs." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Give your agent reusable instructions instead of another tool." >}}
 {{< /cards >}}

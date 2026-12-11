@@ -34,6 +34,7 @@ kubectl get agent <name> -n kagent \
 Example output for a healthy Agent:
 ```console
 Accepted=True  Accepted: Agent explicitly selects its template and harness
+EgressPoliciesApplied=True  Applied: All requested egress grants are admitted
 ResolvedRefs=True  Resolved: All runtime references resolved
 Compatible=True  Compatible: Resolved configuration is compatible with the Harness
 Ready=True  Ready: ActorTemplate golden snapshot is ready
@@ -41,7 +42,7 @@ Ready=True  Ready: ActorTemplate golden snapshot is ready
 
 ## Read the readiness conditions
 
-The four conditions form a pipeline rather than an unordered set, so their order tells you how far preparation reached before it stopped.
+Four of the conditions, `Accepted`, `ResolvedRefs`, `Compatible`, and `Ready`, form a pipeline rather than an unordered set, so their order tells you how far preparation reached before it stopped. The fifth, `EgressPoliciesApplied`, sits outside the pipeline and does not block it. It is `True` when every egress policy attached to the Agent is admitted, including when none are attached. When it is `False`, its reason is `EgressPolicyNotFound`, `InvalidEgressPolicy`, or `EgressGrantConflict`, and its message names the policy.
 
 Each condition covers one stage, and a stage runs only when the stage before it succeeded.
 
@@ -132,7 +133,7 @@ ERROR:
   Message: actor "ai-01a087c0-1d72-775a-9a32-566acac7b685" request timed out
 ```
 
-1. **Check that the {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} has ready Workers.** A pool with too few Workers produces exactly this error and does not log a capacity message anywhere. To learn how to recognize this problem and size the pool, see [Tune Agent Substrate]({{< link path="operations/tune-agent-substrate" >}}).
+1. **Check that the {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} has ready Workers.** A pool with too few Workers produces exactly this error and does not log a capacity message anywhere. To learn how to recognize this problem and size the pool, see [Tune Agent Substrate]({{< link path="operations/run-and-maintain/tune-agent-substrate" >}}).
    ```bash
    kubectl get workerpools -n kagent
    ```
@@ -140,8 +141,8 @@ ERROR:
 2. **Check the model provider.** A turn that reaches the model and waits on a slow or unreachable provider also times out. The agent's own logs name the provider error.
 
 3. **Check the {{< gloss "Actor" >}}Actor{{< /gloss >}} state.** An Actor that is stuck in `RESUMING`, or that is in `CRASHED`, never answers.
-   * To review the list of states, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume#actor-lifecycle-operations" >}}).
-   * To get the current state for every actor, [call `ListSubstrateActors`]({{< link path="operations/tune-agent-substrate#inspect-the-runtime" >}}).
+   * To review the list of states, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#actor-lifecycle-operations" >}}).
+   * To get the current state for every actor, [call `ListSubstrateActors`]({{< link path="operations/run-and-maintain/tune-agent-substrate#inspect-the-runtime" >}}).
 
 ## An agent is missing tools from an MCP server {#missing-mcp-tools}
 
@@ -164,10 +165,10 @@ The agent connects to each MCP server at the start of every execution. When a se
    | The error says | What it means | What to do |
    | -------------- | ------------- | ---------- |
    | `no such host`, `connection refused`, or a timeout | The agent cannot reach the URL in the RemoteMCPServer. | Check `spec.url` on the RemoteMCPServer. Then confirm that the server runs and that its Service name and port match. |
-   | `MCP token passthrough requires a caller bearer token` | The RemoteMCPServer sets `tokenPassthrough: true`, and the request that started this execution had no bearer token. | Send the request with the caller's bearer token. To keep the server without a token, remove `tokenPassthrough` from the RemoteMCPServer. For more information, see [Caller token passthrough]({{< link path="skills-and-mcp/about-tools#caller-token-passthrough" >}}). |
+   | `MCP token passthrough requires a caller bearer token` | The RemoteMCPServer sets `tokenPassthrough: true`, and the request that started this execution had no bearer token. | Send the request with the caller's bearer token. To keep the server without a token, remove `tokenPassthrough` from the RemoteMCPServer. For more information, see [Caller token passthrough]({{< link path="features/skills-and-mcp/about-tools#caller-token-passthrough" >}}). |
    | An HTTP status such as `401` or `403` | The server rejected the credentials that the agent sent. | Check the credentials that the RemoteMCPServer sends, such as `headersFrom`. |
 
-3. If the server answered but one tool is still missing, check how the tool is bound. The binding's `mcp.tools` list exposes only the tools that it names, so a tool that is not in the list never reaches the model. A tool that exists only to serve an MCP App's interface is also hidden by design. For more information, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}).
+3. If the server answered but one tool is still missing, check how the tool is bound. The binding's `mcp.tools` list exposes only the tools that it names, so a tool that is not in the list never reaches the model. A tool that exists only to serve an MCP App's interface is also hidden by design. For more information, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
 
 4. Run the agent again to confirm the fix.
    * If you fixed the server itself, such as by restarting it, send another message in the same Session. The next execution connects to the server again.
@@ -188,7 +189,7 @@ kubectl get agent <name> -n kagent \
 The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from for its whole life, so editing an AgentTemplate never changes a conversation that already exists. Create a new Session to pick up the edit.
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you upgrade it, so editing an AgentTemplate never changes an existing Session on its own. To pick up the edit, [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or create a new Session.
+The other cause is deliberate. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you upgrade it, so editing an AgentTemplate never changes an existing Session on its own. To pick up the edit, [upgrade the Session]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}) or create a new Session.
 {{% /version %}}
 
 ## The controller restarts after an upgrade {#controller-restarts-after-upgrade}
@@ -201,14 +202,14 @@ The controller applies the database migrations of the new version when it starts
    ```
 
 2. To return to the previous version, return the database to the schema of the previous version before you roll back the kagent release. Use one of the following methods.
-   * Roll the schema back with the kagent CLI of the version that you upgraded to. Set `<version>` to the schema version that you recorded in [Prepare to upgrade]({{< link path="operations/upgrade#prepare-to-upgrade" >}}). A down migration can delete data.
+   * Roll the schema back with the kagent CLI of the version that you upgraded to. Set `<version>` to the schema version that you recorded in [Prepare to upgrade]({{< link path="operations/run-and-maintain/upgrade#prepare-to-upgrade" >}}). A down migration can delete data.
      ```bash
      kagent db migrate goto <version> \
        --source core \
        --db-url "postgresql://<user>:<password>@<host>:5432/kagent" \
        --db-role <owner-role>
      ```
-   * Restore the database backup that you took in [Prepare to upgrade]({{< link path="operations/upgrade#prepare-to-upgrade" >}}).
+   * Restore the database backup that you took in [Prepare to upgrade]({{< link path="operations/run-and-maintain/upgrade#prepare-to-upgrade" >}}).
 
 ## Collect logs
 

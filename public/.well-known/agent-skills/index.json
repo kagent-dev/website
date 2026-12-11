@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "kagent",
+      "type": "archive",
+      "description": "Install, configure, use, and troubleshoot kagent, which runs AI agents on Kubernetes with Agent Substrate. Use when the user wants to install kagent, connect a model provider, build or invoke an agent (Harness, AgentTemplate, Agent, Session), give an agent MCP tools, skills, schedules, or egress policies, use kagent sandboxes as scratch workspaces, or find out why an agent is not ready.",
+      "url": "/.well-known/agent-skills/kagent.zip",
+      "digest": "sha256:e9f2a355698bc7cca459cc4421c728a7c9e480f9cea9710f265ce775269ff41d"
+    },
+    {
+      "name": "agent-substrate-troubleshoot",
+      "type": "archive",
+      "description": "Troubleshoot the Agent Substrate runtime under a kagent installation. Use when an operator reports a Substrate problem, such as an Actor that is stuck or CRASHED, a kagent Session that fails while its Agent is ready, failing requests, or a failed install or upgrade of the ate-system components. Collects the facts, picks the area to check, looks for a known issue, and writes a report with the root cause and evidence. Read-only.",
+      "url": "/.well-known/agent-skills/agent-substrate-troubleshoot.zip",
+      "digest": "sha256:729e7f07da9729c975852d272510142d82a30c9ad5733d485b770a236aa9ecef"
+    }
+  ]
+}

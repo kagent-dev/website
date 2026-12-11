@@ -384,3 +384,105 @@ html .glossary-term:focus {
 html .glossary-term > span span {
   font-weight: 400;
 }
+
+/* ── Accent for docs-theme-extras' landing and guide components ─────────────
+   The hero, banners, tiles, product sub-nav and grouped sidebar take their
+   accent from these variables; unset, they would use the OSS brand blue.
+   kagent purple, #7c3aed. */
+:root {
+    --extras-accent-hue: 262deg;
+    --extras-accent-saturation: 83%;
+    --extras-accent-lightness: 58%;
+}
+
+/* Content that only applies to a local kind cluster, such as the install
+   recording that starts with `kind create cluster`. The kind tab in "Before
+   you begin" carries a .kind-tab-marker; when the page has that tab and
+   another tab of the group is selected, .kind-only content is hidden. A page
+   without the marker shows it unconditionally. */
+.content:has(.kind-tab-marker):not(:has(.hextra-tabs-panel[data-state="selected"] .kind-tab-marker)) .kind-only {
+    display: none;
+}
+
+/* Top navbar spans the full window, like everything below it. Hextra caps the
+   navbar row at 90rem and centers it, but this site's page body (sub-nav,
+   sidebar, content) runs edge to edge, so on a wide window the logo floated in
+   from the left while the sub-nav and sidebar beneath it stayed flush. */
+.hextra-nav-container > nav {
+    max-width: none;
+}
+
+/* Tutorial card icons (static/icons/tutorial-*.svg): small two-tone purple
+   illustrations in a tinted tile, larger than the theme's line icons. */
+svg.section-card-icon[data-tutorial-icon] {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0;
+}
+
+/* Grouped sidebar. The theme draws the group headings (Get started,
+   Documentation) and the categories (the entries with an `anchor` under
+   Tutorials) as small uppercase labels, which mixes with the sentence-case
+   pages around them. Keep both in sentence case. A group heading keeps its
+   small, muted, semi-bold style so that it still reads as a heading; a
+   category takes the size and weight of its siblings, so that it looks like
+   every other entry at its level. Only the current entry is semi-bold.
+
+   The theme's own stylesheet (docs-theme-extras.css) loads after this one, so
+   a selector of equal weight loses to it. Each selector repeats a class to
+   outweigh the theme's rule whatever the load order. */
+.sidebar-group-heading.sidebar-group-heading {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sidebar-link.sidebar-category.sidebar-category {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sidebar-link.sidebar-category:not(.sidebar-active-item) {
+  font-weight: inherit;
+}
+
+/* Compact page banners. The theme sizes tutorial-banner for a section landing,
+   and the content styles also give its title the top padding of a page heading,
+   so on an ordinary page the banner took 185px (225px with the logo art) before
+   any content. Tighter padding, a smaller title with no heading padding, a
+   wider text column, and smaller corner art make it roughly half as tall. The
+   docs home keeps its landing-hero. The theme's stylesheet loads after this
+   file, so these selectors are more specific than the rules they override. */
+.content .tutorial-banner.tutorial-banner .tutorial-banner-body {
+    max-width: 46rem;
+    padding: 1rem 1.5rem 1.125rem;
+}
+.content .tutorial-banner.tutorial-banner .tutorial-banner-body h1,
+.content .tutorial-banner.tutorial-banner .tutorial-banner-body .tutorial-banner-title {
+    /* !important to beat the content heading margin, which is !important. */
+    margin: 0 !important;
+    padding: 0;
+    font-size: 1.375rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+/* #content to beat the ID-scoped rule that sizes every content paragraph. */
+#content .content .tutorial-banner .tutorial-banner-body p {
+    margin: 0.25rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.content .tutorial-banner.tutorial-banner .tutorial-banner-cta {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+}
+.content .tutorial-banner .tutorial-banner-stripes {
+    width: 10rem;
+    opacity: 0.6;
+}
+.content .tutorial-banner .tutorial-banner-logo {
+    right: -1rem;
+    width: 10rem;
+    opacity: 0.12;
+}
+.content .tutorial-banner.tutorial-banner .tutorial-banner-flow {
+    padding: 0 1.5rem 1.125rem !important;
+}

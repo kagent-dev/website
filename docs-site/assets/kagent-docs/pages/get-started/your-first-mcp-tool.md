@@ -1,8 +1,10 @@
-A system prompt tells an agent how to behave. Tools tell it what it can do. This guide binds a {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) tool to the agent that you built in [Your first agent]({{< link path="get-started/your-first-agent" >}}), so that the agent can read live data out of your cluster instead of answering from the model alone. For the full {{< gloss "Tool binding" >}}tool binding{{< /gloss >}} schema, including binding one AgentTemplate as another agent's subagent, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}).
+{{< tutorial-banner >}}
+
+A system prompt tells an agent how to behave. Tools tell it what it can do. This guide binds a {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) tool to the agent that you built in [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that the agent can read live data out of your cluster instead of answering from the model alone. For the full {{< gloss "Tool binding" >}}tool binding{{< /gloss >}} schema, including binding one AgentTemplate as another agent's subagent, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
 
 ## Before you begin
 
-1. Complete [Your first agent]({{< link path="get-started/your-first-agent" >}}). This guide edits the `my-first-template` AgentTemplate that the agent guide creates, so keep that AgentTemplate, the `my-first-harness` Harness, and the `my-first-agent` Agent in place.
+1. Complete [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}). This guide edits the `my-first-template` AgentTemplate that the agent guide creates, so keep that AgentTemplate, the `my-first-harness` Harness, and the `my-first-agent` Agent in place.
 
 2. Confirm that you have the kagent CLI and [`jq`](https://jqlang.org/download/) installed.
 
@@ -62,7 +64,7 @@ kagent records what it discovered on the server's status, so the tool names come
    | Field | Description |
    | ----- | ----------- |
    | `mcp.server.kind` | The kind of server resource. `RemoteMCPServer` is the only accepted value. |
-   | `mcp.server.name` | The server's name. kagent looks up the server in the AgentTemplate's namespace. To bind a server in another namespace, see [MCP tools]({{< link path="skills-and-mcp/about-tools#mcp-tools" >}}). |
+   | `mcp.server.name` | The server's name. kagent looks up the server in the AgentTemplate's namespace. To bind a server in another namespace, see [MCP tools]({{< link path="features/skills-and-mcp/about-tools#mcp-tools" >}}). |
    | `mcp.tools` | Optional. The names of the tools to bind, up to 50. An omitted or empty list exposes every tool on the server. An AgentTemplate takes at most 50 bindings in total. |
 
 3. Confirm that kagent compiled a new {{< gloss "Revision" >}}revision{{< /gloss >}} for the Agent that uses the edited template. Every edit produces a new desired revision, and the Agent is current when the latest successful revision matches it.
@@ -86,7 +88,7 @@ kagent records what it discovered on the server's status, so the tool names come
 A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from, and keeps running that revision for its whole life.
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you [upgrade it]({{< link path="operations/operational-considerations#upgrade-a-session" >}}).
+A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until you [upgrade it]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}).
 {{% /version %}}
 The session from the agent guide still runs the revision without tools, so create a second session to pick up the binding.
 
@@ -170,7 +172,7 @@ A `RemoteMCPServer` points at any MCP server that the cluster can reach, whether
 ## Clean up
 
 > [!IMPORTANT]
-> Leave the Harness, AgentTemplate, Agent, and Sessions in place. Other guides build on them, and [Your first agent]({{< link path="get-started/your-first-agent#optional-clean-up" >}}) covers removing them when you are finished with the kagent guides. Leave `kagent-tool-server` in place as well, because the kagent installation owns it.
+> Leave the Harness, AgentTemplate, Agent, and Sessions in place. Other guides build on them, and [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#optional-clean-up" >}}) covers removing them when you are finished with the kagent guides. Leave `kagent-tool-server` in place as well, because the kagent installation owns it.
 
 If you created a RemoteMCPServer of your own in [Bind your own MCP server](#bind-your-own-mcp-server), delete it.
 
@@ -181,7 +183,7 @@ kubectl delete remotemcpserver my-mcp-server -n kagent
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Read the full tool binding schema, including binding one AgentTemplate as another agent's subagent." >}}
-  {{< card link=`{{< link path="skills-and-mcp/skills" >}}` title="Skills" subtitle="Give your agent capabilities that no MCP server provides." >}}
-  {{< card link=`{{< link path="examples/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch your agent's Actor suspend between turns, then checkpoint the conversation." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Read the full tool binding schema, including binding one AgentTemplate as another agent's subagent." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Give your agent capabilities that no MCP server provides." >}}
+  {{< card link=`{{< link path="tutorials/run-agents-safely/agent-substrate" >}}` title="Agent Substrate" subtitle="Watch your agent's Actor suspend between turns, then checkpoint the conversation." >}}
 {{< /cards >}}

@@ -2,7 +2,7 @@
 
 Agent2Agent (A2A) metadata is a set of key-value pairs on A2A elements that lets the A2A protocol transmit extra information.
 
-kagent runtime adapters translate the metadata that a harness produces into canonical kagent metadata keys, and discard metadata that they cannot translate. These metadata semantics and formats are stable unless otherwise noted. However, kagent depends on each harness to produce them, and a harness that the kagent project does not own might emit different metadata across versions. The kagent project owns the [kagent harness]({{< link path="agents/agent-harness#kagent-harness" >}}), so the metadata from that harness is stable across versions.
+kagent runtime adapters translate the metadata that a harness produces into canonical kagent metadata keys, and discard metadata that they cannot translate. These metadata semantics and formats are stable unless otherwise noted. However, kagent depends on each harness to produce them, and a harness that the kagent project does not own might emit different metadata across versions. The kagent project owns the [kagent harness]({{< link path="features/agents/agent-harness#kagent-harness" >}}), so the metadata from that harness is stable across versions.
 
 ### `kagent.dev/a2a/timeline-position`
 
@@ -67,7 +67,7 @@ A boolean that indicates that the text contains model reasoning rather than the 
 
 ### Human in the loop
 
-The human-in-the-loop extension lets an agent pause a task for a person's decision and then resume the same operation. For details, see [Human in the loop]({{< link path="agents/human-in-the-loop" >}}).
+The human-in-the-loop extension lets an agent pause a task for a person's decision and then resume the same operation. For details, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
 
 ### Token usage
 

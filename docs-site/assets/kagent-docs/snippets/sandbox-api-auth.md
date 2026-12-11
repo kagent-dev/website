@@ -3,4 +3,4 @@ Prepare authentication for your client. If your installation requires authentica
 export TOKEN="<access-token>"
 ```
 
-If your installation does not require authentication, leave `TOKEN` unset. For the available authentication modes, see [Controller authentication modes]({{< link path="about/substrate-runtime/identity#controller-authentication-modes" >}}).
+If your installation does not require authentication, leave `TOKEN` unset. For the available authentication modes, see [Controller authentication modes]({{< link path="operations/runtime/identity#controller-authentication-modes" >}}).

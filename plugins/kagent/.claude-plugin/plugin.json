@@ -1,0 +1,12 @@
+{
+  "name": "kagent",
+  "description": "Skills that teach your AI coding assistant to install, use, and troubleshoot kagent and the Agent Substrate runtime under it.",
+  "author": {
+    "name": "kagent",
+    "url": "https://kagent.dev"
+  },
+  "homepage": "https://kagent.dev/docs/kagent/latest/ai-assistants/",
+  "repository": "https://github.com/kagent-dev/website",
+  "license": "Apache-2.0",
+  "keywords": ["kagent", "agent-substrate", "kubernetes", "agents", "sandboxes"]
+}

@@ -9,7 +9,7 @@ export const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin
 export const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const DOCS = "/docs/kagent/1.x";
-export const START = `${DOCS}/get-started/your-first-agent`;
+export const START = `${DOCS}/tutorials/build-and-configure/your-first-agent`;
 export const GITHUB = "https://github.com/kagent-dev/kagent";
 export const SUBSTRATE = "https://ate.dev/";
 

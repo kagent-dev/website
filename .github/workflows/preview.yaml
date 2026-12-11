@@ -66,12 +66,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/doc-test-status.sh
 
-      # Builds the Hugo docs, injects them into public/docs, then builds the
-      # OpenNext Worker (which bundles public/ as static assets). HUGO=hugo uses
-      # the Hugo installed above instead of the local hugo160 alias.
-      - name: Build (Hugo docs + inject into /docs + Worker)
-        run: make build HUGO=hugo
-
       # Derive a stable preview alias from the PR branch name. Cloudflare preview
       # aliases must be a valid subdomain label (lowercase alphanumerics and
       # hyphens), and `<alias>-<worker>` must stay under the 63-char DNS limit, so
@@ -88,6 +82,26 @@ jobs:
             | cut -c1-40)
           echo "alias=$alias" >> "$GITHUB_OUTPUT"
           echo "Preview alias: $alias"
+
+      # Builds the Hugo docs, injects them into public/docs, then builds the
+      # OpenNext Worker (which bundles public/ as static assets). HUGO=hugo uses
+      # the Hugo installed above instead of the local hugo160 alias.
+      #
+      # The docs render absolute links (every `link` shortcode, card, and alias
+      # redirect) from Hugo's baseURL. With the production baseURL, a preview's
+      # links jump to kagent.dev, where pages that the PR adds or moves do not
+      # exist yet. So a PR that uploads a preview builds the docs against its
+      # branch preview URL instead. A fork PR uploads nothing and keeps the
+      # production baseURL.
+      - name: Build (Hugo docs + inject into /docs + Worker)
+        env:
+          ALIAS: ${{ steps.alias.outputs.alias }}
+        run: |
+          if [ "$CAN_UPLOAD" = "true" ]; then
+            make build HUGO=hugo DOCS_BASEURL="https://${ALIAS}-kagent-website.solo-io.workers.dev/docs/"
+          else
+            make build HUGO=hugo
+          fi
 
       - name: Upload preview version (does NOT touch production)
         if: env.CAN_UPLOAD == 'true'

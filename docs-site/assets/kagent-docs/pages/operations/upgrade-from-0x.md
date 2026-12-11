@@ -1,4 +1,4 @@
-{{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 does not have an in-place upgrade path from the 0.10.x line. Moving to 1.0 means installing kagent fresh against a new database and recreating your resources on it. When your installation runs 1.0, you can upgrade in place to later minor releases. For a summary of what 1.0 changes before you plan the move, see [Release notes]({{< link path="reference/release-notes/1.0#100" >}}).
+{{< reuse "kagent-docs/snippets/name-product.md" >}} 1.0 does not have an in-place upgrade path from the 0.10.x line. Moving to 1.0 means installing kagent fresh against a new database and recreating your resources on it. When your installation runs 1.0, you can upgrade in place to later minor releases. For a summary of what 1.0 changes before you plan the move, see [Release notes]({{< link path="release-notes/1.0#100" >}}).
 
 ## In-place upgrade blockers
 
@@ -59,7 +59,7 @@ Export your resources before you uninstall 0.10.x. Some resources convert to 1.0
 
 Install 1.0 against the empty database that you provisioned. kagent and Agent Substrate both store their state in that database, each with an owner login that applies migrations and a read/write login that serves runtime queries. `kagent install` normally creates a development database for both. When you pass `--skip-database-setup`, `kagent install` does not create the development database. The kagent and Agent Substrate charts then read the connection Secrets that you create in this section.
 
-Before you start, complete the [Before you begin]({{< link path="setup/installation#before-you-begin" >}}) steps of the installation guide, which prepare a cluster at Kubernetes 1.37 or later and the `kubectl` and `helm` tools. Then set your provider API key and install the kagent CLI as described in [Install with the CLI]({{< link path="setup/installation#install-kagent" >}}), without running `kagent install` yet.
+Before you start, complete the [Before you begin]({{< link path="setup/installation#before-you-begin" >}}) steps of the installation guide, which install the `kubectl` and `helm` tools, prepare a cluster at Kubernetes 1.37 or later, and set your provider API key. Then install the kagent CLI as described in [Install with the CLI]({{< link path="quickstart#install-kagent" >}}), without running `kagent install` yet.
 
 1. Create the namespaces that contain the connection Secrets. If a namespace already exists, `kagent install` uses it.
    ```bash
@@ -67,7 +67,7 @@ Before you start, complete the [Before you begin]({{< link path="setup/installat
    kubectl create namespace ate-system
    ```
 
-2. Prepare the database for kagent. Follow steps 1 to 3 of [Use an external PostgreSQL instance]({{< link path="operations/operational-considerations#use-an-external-postgresql-instance" >}}), which create the `kagent_owner` and `kagent_readwrite` roles and the `my-postgres-owner` and `my-postgres-readwrite` Secrets.
+2. Prepare the database for kagent. Follow steps 1 to 3 of [Use an external PostgreSQL instance]({{< link path="operations/run-and-maintain/operational-considerations#use-an-external-postgresql-instance" >}}), which create the `kagent_owner` and `kagent_readwrite` roles and the `my-postgres-owner` and `my-postgres-readwrite` Secrets.
 
 3. Prepare the same database for Agent Substrate. Agent Substrate ships its own setup script, which creates the `substrate_owner` and `substrate_readwrite` roles and the `substrate` schema. Run it in the same way as the kagent script.
    ```bash
@@ -121,7 +121,7 @@ Before you start, complete the [Before you begin]({{< link path="setup/installat
    | ----- | --- |
    | `database.postgres.ownerConnectionStringSecretRef.name` and `database.postgres.readWriteConnectionStringSecretRef.name` | Read the two connection strings from the Secrets that you created. The keys default to `ownerConnectionString` and `readWriteConnectionString`. |
    | `config.database.owner.role` and `config.database.readWrite.role` | The roles that the kagent setup script created. If you passed other role names to the script, set those names instead. |
-   | `config.database.vectorEnabled` | Applies the pgvector migrations, which [long-term memory]({{< link path="agents/agent-memory" >}}) depends on. If your database does not have the pgvector extension installed, omit the value. |
+   | `config.database.vectorEnabled` | Applies the pgvector migrations, which [long-term memory]({{< link path="features/agents/agent-memory" >}}) depends on. If your database does not have the pgvector extension installed, omit the value. |
    | `config.server.grpcReflection` | Lets the guides that use `grpcurl` discover the controller API. `kagent install` enables it by default, so this value only keeps the setting explicit in the values file. |
 
 6. Save a CLI configuration file that references `kagent-values.yaml`. The `kagent db` commands read `database.vectorEnabled` from this file, not from the Helm values. Set `database.vectorEnabled` to match `config.database.vectorEnabled`. If you omitted `config.database.vectorEnabled`, omit `database.vectorEnabled` too.
@@ -214,20 +214,20 @@ A 0.10.x Agent described both what the agent does and how it runs. In 1.0, an Ag
 | `spec.declarative.systemMessageFrom` | `AgentTemplate.spec.systemPromptFrom` |
 | `spec.declarative.promptTemplate` | `AgentTemplate.spec.promptTemplate`, unchanged |
 | `spec.declarative.modelConfig` | `AgentTemplate.spec.modelConfig`, now an object with a `name` rather than a bare string |
-| `spec.declarative.tools` | `AgentTemplate.spec.tools`. A 0.10.x tool set `type: McpServer` or `type: Agent` alongside a matching block. A 1.0 binding contains either an `mcp` block or a `subAgent` block and does not have a `type` field. The block that you set determines the binding's kind. For more information, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}). |
+| `spec.declarative.tools` | `AgentTemplate.spec.tools`. A 0.10.x tool set `type: McpServer` or `type: Agent` alongside a matching block. A 1.0 binding contains either an `mcp` block or a `subAgent` block and does not have a `type` field. The block that you set determines the binding's kind. For more information, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}). |
 | `spec.declarative.memory` | `Harness.spec.kagent.memory`, so memory is now a property of the runtime rather than of one agent |
 | `spec.declarative.runtime` | `Harness.spec.workload.image`, through the runtime that the Harness selects |
 | `spec.declarative.deployment` | `Harness.spec.workload` and `Harness.spec.substrate`. Agents no longer run as Deployments. |
-| `spec.type`, `spec.byo` | The `byo` runtime on a Harness. For more information, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}). |
+| `spec.type`, `spec.byo` | The `byo` runtime on a Harness. For more information, see [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}). |
 | `spec.declarative.a2aConfig` | Nothing. Agent2Agent (A2A) is always on, and callers address an Agent at `/agents/{namespace}/{name}`. |
 | `spec.iconUrl`, `spec.documentationUrl`, `spec.version`, `spec.provider` | Nothing. kagent builds the agent card from the AgentTemplate's name and description. |
 | `spec.declarative.stream`, `executeCodeBlocks`, `shareTools`, `context` | Nothing. `v1alpha3` does not have an equivalent field. |
 
-To recreate your agents, write the three 1.0 resources for each 0.10.x Agent, then apply them. For a worked example of all three resources, see [Your first agent]({{< link path="get-started/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
+To recreate your agents, write the three 1.0 resources for each 0.10.x Agent, then apply them. For a worked example of all three resources, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
 
 1. Write one AgentTemplate for each 0.10.x Agent. Use the field mapping in the preceding table.
 
-2. Write one Harness for each distinct runtime and infrastructure combination that your agents need. For the Harness fields, see [Agent harness]({{< link path="agents/agent-harness#configure-a-harness" >}}).
+2. Write one Harness for each distinct runtime and infrastructure combination that your agents need. For the Harness fields, see [Agent harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
 
 3. Write one Agent for each 0.10.x Agent. Each Agent references its AgentTemplate in `spec.template.ref.name` and its Harness in `spec.harnessRef.name`.
 
@@ -245,7 +245,7 @@ The following resource kinds do not exist in 1.0. Plan for each one before you c
 | Removed resource | What to do |
 | ---------------- | ---------- |
 | AgentHarness | No equivalent. It provisioned OpenClaw and Hermes coding-agent sandboxes with Slack and Telegram channels. The 1.0 Harness shares part of the name and nothing else. |
-| Memory | Configure memory on the Harness by using `spec.kagent.memory`. For more information, see [Agent memory]({{< link path="agents/agent-memory#enable-memory" >}}). |
+| Memory | Configure memory on the Harness by using `spec.kagent.memory`. For more information, see [Agent memory]({{< link path="features/agents/agent-memory#enable-memory" >}}). |
 | SandboxAgent | No equivalent, and none is needed. Every 1.0 agent runs in a gVisor sandbox by default. |
 | ToolServer | Use RemoteMCPServer, which 0.10.x already served alongside it. |
 
@@ -296,5 +296,5 @@ Keep the database backup after the uninstall. The backup is the only remaining c
 {{< cards >}}
   {{< card link=`{{< link path="about/core-concepts" >}}` title="Core concepts" subtitle="Learn the Harness, AgentTemplate, Agent, and Session model that replaces the 0.x Agent resource." >}}
   {{< card link=`{{< link path="reference/versions#release-support-and-compatibility" >}}` title="Version support" subtitle="Check which upgrade paths kagent supports from 1.0 onward." >}}
-  {{< card link=`{{< link path="operations/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults before the new installation serves production traffic." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults before the new installation serves production traffic." >}}
 {{< /cards >}}

@@ -1,6 +1,6 @@
 ## How do I get started with kagent?
 
-Install {{< reuse "kagent-docs/snippets/name-product.md" >}} first, with a {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} provisioned, by following [Install kagent]({{< link path="setup/installation" >}}). Then work through [Your first agent]({{< link path="get-started/your-first-agent" >}}). That guide applies a Harness, an AgentTemplate, and an Agent, then holds a conversation with that Agent. Those three resources and that conversation are the model that the rest of these docs assume. [Your first MCP tool]({{< link path="get-started/your-first-mcp-tool" >}}) then gives that agent a tool.
+Install {{< reuse "kagent-docs/snippets/name-product.md" >}} first, with a {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} provisioned, by following [Install kagent]({{< link path="setup" >}}). Then work through [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}). That guide applies a Harness, an AgentTemplate, and an Agent, then holds a conversation with that Agent. Those three resources and that conversation are the model that the rest of these docs assume. [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}) then gives that agent a tool.
 
 ## What makes kagent different from other agent frameworks?
 
@@ -20,17 +20,17 @@ A {{< gloss "Session" >}}Session{{< /gloss >}} is one running conversation with 
 
 ## How does suspend and resume work?
 
-Agent conversations are mostly idle, so Agent Substrate does not hold a pod open between turns. When a turn ends, it writes the Actor's memory and filesystem to a {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} and releases the capacity that it held on its {{< gloss "Worker" >}}Worker{{< /gloss >}}. The next message restores that snapshot onto whichever Worker has room, and the conversation continues where it stopped. [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}) covers the lifecycle, what a snapshot captures, and how {{< gloss "Checkpoint" >}}checkpoints{{< /gloss >}} pin one.
+Agent conversations are mostly idle, so Agent Substrate does not hold a pod open between turns. When a turn ends, it writes the Actor's memory and filesystem to a {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} and releases the capacity that it held on its {{< gloss "Worker" >}}Worker{{< /gloss >}}. The next message restores that snapshot onto whichever Worker has room, and the conversation continues where it stopped. [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume" >}}) covers the lifecycle, what a snapshot captures, and how {{< gloss "Checkpoint" >}}checkpoints{{< /gloss >}} pin one.
 
 ## How is 1.0 different from 0.x?
 
 1.0 changes how agents run and how you declare them. Agents no longer run as long-lived Deployments; each conversation runs as a sandboxed Actor on Agent Substrate that suspends between turns. The single 0.x `Agent` resource is replaced by an AgentTemplate, a Harness, and a new `Agent` that pairs them. `ToolServer` is replaced by {{< gloss "RemoteMCPServer" >}}RemoteMCPServer{{< /gloss >}}. The API group moves from `kagent.dev/v1alpha2` to `api.kagent.dev/v1alpha3`.
 
-1.0 has no in-place upgrade path. An existing 0.10.x installation has no migration bridge to 1.0, so moving to 1.0 means standing up a new installation and recreating your resources on it. For the procedure, see [Upgrade from 0.x]({{< link path="operations/upgrade-from-0x" >}}). [Version support]({{< link path="reference/versions#release-support-and-compatibility" >}}) records which upgrade paths are supported{{% upstream %}}, and the [release notes]({{< link path="reference/release-notes/1.0#removed-and-replaced-resources" >}}) list the breaking changes{{% /upstream %}}.
+1.0 has no in-place upgrade path. An existing 0.10.x installation has no migration bridge to 1.0, so moving to 1.0 means standing up a new installation and recreating your resources on it. For the procedure, see [Upgrade from 0.x]({{< link path="operations/run-and-maintain/upgrade-from-0x" >}}). [Version support]({{< link path="reference/versions#release-support-and-compatibility" >}}) records which upgrade paths are supported{{% upstream %}}, and the [release notes]({{< link path="release-notes/1.0#removed-and-replaced-resources" >}}) list the breaking changes{{% /upstream %}}.
 
 ## How do I report a bug or request a feature?
 
-Open an issue on the [kagent GitHub repository](https://github.com/kagent-dev/kagent/issues). For a bug, include your kagent version, the resources that reproduce it, and the controller logs. [Debug]({{< link path="operations/debug#collect-logs" >}}) covers how to collect those.
+Open an issue on the [kagent GitHub repository](https://github.com/kagent-dev/kagent/issues). For a bug, include your kagent version, the resources that reproduce it, and the controller logs. [Debug]({{< link path="operations/run-and-maintain/debug#collect-logs" >}}) covers how to collect those.
 
 ## How do I contribute to kagent?
 

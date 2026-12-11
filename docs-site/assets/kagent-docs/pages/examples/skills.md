@@ -1,63 +1,21 @@
+## About this tutorial
+
 A {{< gloss "Skill" >}}skill{{< /gloss >}} packages know-how that an agent picks up at run time. A skill consists of a `SKILL.md` file of instructions, together with the scripts and reference files that those instructions depend on. This example builds a skill that turns raw commit subjects into release notes, publishes it as an Open Container Initiative (OCI) image, and attaches it to an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}.
 
-For the fields that attach a skill and the rules that govern their names, see [Skills]({{< link path="skills-and-mcp/skills" >}}). For the format of a plugin, see [Plugins]({{< link path="skills-and-mcp/plugins" >}}).
+For the fields that attach a skill, how a skill loads at run time, and the tools that it adds, see [Skills]({{< link path="features/skills-and-mcp/skills" >}}). For the format of a plugin, see [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}).
 
-## About skills at run time
+> [!NOTE]
+> **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-kagent does not fetch a skill when you apply an AgentTemplate. The compiled revision records the source of each skill, and the skill arrives when the agent starts. For an `oci` source, Agent Substrate pulls the image from the Worker and mounts it as read-only into the {{< gloss "Actor" >}}Actor{{< /gloss >}} before the runtime starts. For a `git` or `bucket` source, the Actor fetches the files itself. The runtime then copies each enabled skill into the directory that its Harness reads, which is `/skills/<skill-name>` on a `kagent` Harness.
+For how a skill fits into an agent, see [Core concepts]({{< link path="about/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
 
-Because kagent fetches a skill this late, review the following considerations.
-
-* **A wrong source still compiles.** kagent validates skill names before it accepts an AgentTemplate, but it never checks that the artifact exists or that it contains a `SKILL.md` file. A bad digest produces a revision that reports `Ready`, and the agent then fails to start.
-* **A private registry needs Worker credentials.** Agent Substrate pulls an `oci` source with the registry credentials that the Worker uses for workload images. Kubernetes `imagePullSecrets` on a pod do not configure that pull.
-* **Each Actor mounts up to 29 distinct skill images.** Images shared by several skills or plugins count once. A revision that needs more fails when kagent builds its ActorTemplate.
-* **Scripts run in the runtime image.** A skill's scripts get whatever the Harness image provides. The kagent runtime image is Alpine Linux with `bash`, `git`, and the standard Alpine utilities, and it does **not** include Python.
-
-### Skill tools and built-in tools
-
-On a `kagent` Harness, every agent has kagent's built-in tools, even without a skill. A skill runs its scripts with the built-in `bash` tool. Attaching a skill also adds the skill tools, which read skills. The `claude` and `codex` Harness runtimes also take skills. They expose the skills through their own coding agent's tools.
-
-| Tool | Availability | What it does |
-| ---- | ------------ | ------------ |
-| `list_skills` | With a skill | Lists the attached skills with their names and descriptions. |
-| `load_skill` | With a skill | Reads a skill's full `SKILL.md` instructions. |
-| `load_skill_resource` | With a skill | Reads one file inside a skill directory, such as a reference document. |
-| `read_file` | Built-in | Reads a file, with line numbers. |
-| `write_file` | Built-in | Writes a file, and creates its parent directories. |
-| `edit_file` | Built-in | Replaces an exact string in a file. The edit fails when the string occurs more than once, unless the agent asks to replace every occurrence. |
-| `list_files` | Built-in | Lists the contents of a directory. |
-| `grep_file` | Built-in | Searches a file, or a directory recursively, for a regular expression. |
-| `bash` | Built-in | Runs a command in a new shell. A command stops after 60 seconds by default. The agent can raise that limit to 600 seconds for one call. The tool combines standard output and standard error, and truncates the result at 64 KiB. When the call returns, the tool stops every process that the command started. |
-
-The built-in tools accept an absolute path or a path relative to the workspace, `/data/workspace`. The root agent and its subagents share the workspace. The workspace files survive when the Actor is [suspended and resumed]({{< link path="about/substrate-runtime/suspend-and-resume#what-a-snapshot-captures" >}}). A command that is still running does not survive.{{% version include-if="1.0.x" %}} The workspace starts empty.{{% /version %}}{{% version exclude-if="1.0.x" %}} The workspace starts empty, or with a Git checkout when the Agent [prepares a repository workspace]({{< link path="agents/agent-harness#prepare-a-repository-workspace" >}}).{{% /version %}}
-
-A Harness does not have a per-agent setting for the built-in tools. The `config.runtimeDefaults.builtinTools` Helm values change the built-in tools for every agent in the installation.
-
-```yaml
-config:
-  runtimeDefaults:
-    builtinTools:
-      disableFileSearch: true
-      disableBash: true
-```
-
-| Value | Description |
-| ----- | ----------- |
-| `disableFileSearch` | Set to `true` to remove `list_files` and `grep_file` from the root agent and from every subagent. Defaults to `false`. This value replaces `skillTools.fileSearchTools` from earlier releases, with the opposite meaning. |
-| `disableBash` | Set to `true` to remove the `bash` tool from the root agent and from every subagent. The agent keeps the file tools, and still loads skills. Defaults to `false`. |
-| `disableAskUser` | Set to `true` to remove the `ask_user` tool. Defaults to `false`. For more information, see [Disable questions]({{< link path="agents/human-in-the-loop#disable-questions" >}}). |
-| `bashVenvPath` | The path to a Python virtual environment in the Harness image. The `bash` tool adds the environment's `bin` directory to the start of `PATH`, and sets `VIRTUAL_ENV`. The kagent runtime image does not include Python. To use this value, build a Harness image that includes the environment. Defaults to empty. |
-
-When you attach a skill, the runtime appends the name and description of each attached skill to the model request, together with an instruction to call `load_skill` before the agent acts on a skill. The model therefore sees each skill before the agent calls any tool.
-
-> [!IMPORTANT]
-> The `bash` tool gives the agent shell access inside its own Actor sandbox, and the sandbox is the boundary that contains the agent. The file tools are not limited to the workspace. They read and write anywhere in the sandbox, including `/skills`, so one skill's instructions can change another skill's files. Review a skill before you attach it, and treat the [egress]({{< link path="about/substrate-runtime/sandboxing" >}}) that you grant the Actor as the reach that the skill has.
+**Time:** about 30 minutes.
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}).
+1. [Install kagent]({{< link path="setup" >}}).
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have a Harness and an AgentTemplate to attach a skill to.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have a Harness and an AgentTemplate to attach a skill to.
 
 3. Install [Docker](https://docs.docker.com/get-docker/) to build the skill image.
 
@@ -68,6 +26,8 @@ When you attach a skill, the runtime appends the name and description of each at
 
    > [!WARNING]
    > Agent Substrate pulls a skill image on the Worker. API version v1alpha3 does not have an option to skip certificate verification. kagent 0.x accepted an `insecureSkipVerify` flag for a local registry, but that field does not exist in 1.x. A `localhost` registry that only the host can reach fails at agent startup.
+
+{{% steps %}}
 
 ## Build the skill
 
@@ -164,9 +124,10 @@ Agent Substrate mounts an `oci` source as a container image. The image must cont
    EOF
    ```
 
-2. Build and push the image. Build for the architecture that your worker nodes run, because kagent pulls the `linux/amd64` or `linux/arm64` manifest that matches the node.
+2. Build and push the image for the architecture that your worker nodes run, because kagent pulls the `linux/amd64` or `linux/arm64` manifest that matches the node. The first command reads the architecture from your cluster.
    ```bash
-   docker buildx build --push --platform linux/amd64 -t "$SKILL_REPO:1.0.0" .
+   export NODE_ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$SKILL_REPO:1.0.0" .
    ```
 
 3. Read the image digest and save the pinned reference. An `oci` source must be pinned to a digest, and a tag alone is rejected.
@@ -238,7 +199,7 @@ To give an agent the skill, reference the skill image from the AgentTemplate tha
    echo $SESSION_ID
    ```
 
-## Ask the agent to use the skill
+## Verify that the agent uses the skill
 
 Send requests to the Session that you created, and check that the agent runs the skill's script.
 
@@ -267,6 +228,8 @@ Send requests to the Session that you created, and check that the agent runs the
    kagent agent invoke --session $SESSION_ID --task "What skills do you have?"
    ```
 
+{{% /steps %}}
+
 ## Publish a new version of the skill
 
 A source is immutable. To change a skill, publish new content under a new digest.
@@ -275,7 +238,7 @@ A source is immutable. To change a skill, publish new content under a new digest
 
 2. Build and push the skill under a new tag and read the new digest.
    ```bash
-   docker buildx build --push --platform linux/amd64 -t "$SKILL_REPO:1.1.0" .
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$SKILL_REPO:1.1.0" .
    export SKILL_OCI="$SKILL_REPO@$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$SKILL_REPO:1.1.0")"
    ```
 
@@ -285,7 +248,7 @@ A source is immutable. To change a skill, publish new content under a new digest
 
 ## Bundle the skill in a plugin
 
-While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< /gloss >}} contains multiple skills. An AgentTemplate attaches the plugin once and lists the skills that it wants. To ship a set of skills together, or to have the same artifact contribute [Model Context Protocol (MCP) servers]({{< link path="skills-and-mcp/plugins#mcp-servers" >}}) as well, use a plugin.
+While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< /gloss >}} contains multiple skills. An AgentTemplate attaches the plugin once and lists the skills that it wants. To ship a set of skills together, or to have the same artifact contribute [Model Context Protocol (MCP) servers]({{< link path="features/skills-and-mcp/plugins#mcp-servers" >}}) as well, use a plugin.
 
 1. Restructure the directory so that each skill sits under `skills/`, and add the manifest that makes it a plugin.
    ```bash
@@ -308,7 +271,7 @@ While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< 
    ```bash
    export PLUGIN_REPO=ghcr.io/<your-org>/release-tools
    mv skills/release-notes/Dockerfile .
-   docker buildx build --push --platform linux/amd64 -t "$PLUGIN_REPO:1.0.0" .
+   docker buildx build --push --platform "linux/$NODE_ARCH" -t "$PLUGIN_REPO:1.0.0" .
    export PLUGIN_OCI="$PLUGIN_REPO@$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$PLUGIN_REPO:1.0.0")"
    ```
 
@@ -334,7 +297,7 @@ While a standalone source contains one skill, a {{< gloss "Plugin" >}}plugin{{< 
    ```
 
    > [!IMPORTANT]
-   > A plugin enables only the skills that you list. If you omit `plugins[].skills`, or leave it empty, the agent does not get any of the skills, and kagent accepts the empty list without an error. For why an explicit list is the safer default, see [Plugins]({{< link path="skills-and-mcp/plugins#skill-allowlist" >}}).
+   > A plugin enables only the skills that you list. If you omit `plugins[].skills`, or leave it empty, the agent does not get any of the skills, and kagent accepts the empty list without an error. For why an explicit list is the safer default, see [Plugins]({{< link path="features/skills-and-mcp/plugins#skill-allowlist" >}}).
 
 4. Create a Session on the new revision, and confirm that the agent still has the skill. The `$SESSION_ID` Session is pinned to the revision that included the standalone skill.
    ```bash
@@ -384,13 +347,24 @@ A skill that kagent cannot fetch stops the agent from starting at all, rather th
    | ------- | ----- |
    | `pull <image>: ... 401 Unauthorized` | The registry needs credentials that the cluster does not have. |
    | `pull <image>: ... x509` or a Transport Layer Security (TLS) error | The registry does not serve HTTPS with a certificate that the runtime trusts. |
-   | `materialize skill "<name>": exit status 128`, after `Could not resolve host` | The source is `git`, which the Actor that builds the golden snapshot cannot download. Use an `oci` source, as described in [Every source is immutable]({{< link path="skills-and-mcp/skills#every-source-is-immutable" >}}). |
+   | `materialize skill "<name>": exit status 128`, after `Could not resolve host` | The source is `git`, which the Actor that builds the golden snapshot cannot download. Use an `oci` source, as described in [Every source is immutable]({{< link path="features/skills-and-mcp/skills#every-source-is-immutable" >}}). |
    | `SKILL.md is required` | The artifact was fetched, but the root that `source.path` selects does not contain a `SKILL.md` file. |
    | `symlink "..." escapes artifact root` | A symlink in the artifact points outside it. |
    | `artifact contains more than 10000 filesystem entries`, or `artifact exceeds 104857600 bytes` | The artifact exceeds one of the plugin limits. |
 
 > [!TIP]
 > Build the skill image with `--platform` set to the architecture of your worker nodes. kagent asks the registry for the `linux/amd64` or `linux/arm64` manifest that matches the node it runs on, so an image published for one architecture alone fails on the other.
+
+## What you built
+
+A skill, published as a digest-pinned image, that an agent loads at run time, and optionally the same skill bundled in a plugin. Along the way, you used these features:
+
+| Feature | What you did | Read more |
+| --- | --- | --- |
+| Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="features/skills-and-mcp/skills" >}}) |
+| Revisions and Sessions | Confirmed that the Agent compiled, and started a Session on the new revision | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="features/skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
+| Plugins | Bundled the skill in a plugin and enabled it by name | [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}) |
 
 ## Clean up
 
@@ -417,7 +391,7 @@ A skill that kagent cannot fetch stops the agent from starting at all, rather th
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="skills-and-mcp/plugins" >}}` title="Plugins" subtitle="Bundle skills and MCP servers into one plugin that an AgentTemplate attaches at once." >}}
-  {{< card link=`{{< link path="skills-and-mcp/skills" >}}` title="Skills" subtitle="Read the full set of skill fields, source kinds, and naming rules." >}}
-  {{< card link=`{{< link path="get-started/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Give the same agent a tool from an MCP server alongside its skills." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/plugins" >}}` title="Plugins" subtitle="Bundle skills and MCP servers into one plugin that an AgentTemplate attaches at once." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Read the full set of skill fields, source kinds, and naming rules." >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Give the same agent a tool from an MCP server alongside its skills." >}}
 {{< /cards >}}

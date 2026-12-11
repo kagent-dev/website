@@ -24,7 +24,7 @@ The lifecycle methods follow these rules.
 
 ## Before you begin
 
-1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
+1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="features/sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
 
 2. Confirm that your installation sets `config.server.grpcReflection=true`. Reflection lets grpcurl discover the controller's methods without a local copy of kagent's protocol buffer definitions.
 
@@ -296,6 +296,6 @@ A deleted Sandbox stays deleted. Replaying the original `CreateSandbox` request 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="sandboxes/about" >}}` title="About sandboxes" subtitle="Review the lifecycle, storage, and network rules that apply to every Sandbox." >}}
-  {{< upstream >}}{{< card link=`{{< link path="about/substrate-runtime/identity" >}}` title="Identity" subtitle="Choose how the controller authenticates the applications that call it." >}}{{< /upstream >}}
+  {{< card link=`{{< link path="features/sandboxes/about" >}}` title="About sandboxes" subtitle="Review the lifecycle, storage, and network rules that apply to every Sandbox." >}}
+  {{< upstream >}}{{< card link=`{{< link path="operations/runtime/identity" >}}` title="Identity" subtitle="Choose how the controller authenticates the applications that call it." >}}{{< /upstream >}}
 {{< /cards >}}

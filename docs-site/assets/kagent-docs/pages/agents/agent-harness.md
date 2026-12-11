@@ -77,23 +77,23 @@ A Harness resource names exactly one of the following four harnesses, and that c
 
 | Harness | What it runs | When to use it |
 | ------- | ------------ | ----------- |
-| `kagent` | kagent's built-in Go engine | You want to define the agentic loop through configuration, with a system prompt, skills, plugins, and MCP servers. This harness also supports the widest set of features. For more information, see [Declarative agents]({{< link path="agents/declarative-agents" >}}). |
+| `kagent` | kagent's built-in Go engine | You want to define the agentic loop through configuration, with a system prompt, skills, plugins, and MCP servers. This harness also supports the widest set of features. For more information, see [Declarative agents]({{< link path="features/agents/declarative-agents" >}}). |
 | `codex` | Codex | You want Codex to do the work, and your model is OpenAI or an OpenAI-compatible Bedrock deployment. |
 | `claude` | Claude | You want Claude to do the work, with Anthropic or Bedrock as the model. |
-| `byo` | A container image of your own that implements kagent's A2A contract | You already have an agent that is built with an agent framework, and you want to run that agent in kagent. For more information, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}). |
+| `byo` | A container image of your own that implements kagent's A2A contract | You already have an agent that is built with an agent framework, and you want to run that agent in kagent. For more information, see [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}). |
 
 The harnesses accept different model providers, which [Model provider support](#model-provider-support) lists, and they accept different AgentTemplate features, which [Tool and skill support](#tool-and-skill-support) lists.
 
 {{% version include-if="1.0.x" %}}
-The agent chat in the kagent UI offers file attachments only on the `kagent` harness. An agent on a `byo`, `codex`, or `claude` Harness cannot attach files in the chat. For the file types and size limits that the UI enforces, see [Attach files to a message]({{< link path="ui/launch-ui#attach-files-to-a-message" >}}).
+The agent chat in the kagent UI offers file attachments only on the `kagent` harness. An agent on a `byo`, `codex`, or `claude` Harness cannot attach files in the chat. For the file types and size limits that the UI enforces, see [Attach files to a message]({{< link path="features/ui/launch-ui#attach-files-to-a-message" >}}).
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-In the kagent UI, the conversation view offers file attachments only for agents on the `kagent` harness. For an agent on a `byo`, `codex`, or `claude` Harness, you cannot attach files to a message. For the file types and size limits that the UI enforces, see [Attach files to a message]({{< link path="ui/launch-ui#attach-files-to-a-message" >}}).
+In the kagent UI, the conversation view offers file attachments only for agents on the `kagent` harness. For an agent on a `byo`, `codex`, or `claude` Harness, you cannot attach files to a message. For the file types and size limits that the UI enforces, see [Attach files to a message]({{< link path="features/ui/launch-ui#attach-files-to-a-message" >}}).
 {{% /version %}}
 
 ### kagent harness
 
-The `kagent` harness runs kagent's built-in Go engine, which reads the agent configuration and runs the agentic loop from it. Choose the `kagent` harness to build an agent from a system prompt, tools, skills, and plugins. Its own settings live in `spec.kagent`, which takes a long-term memory block and a context compaction block. For those settings, a complete example, and how this route compares with a BYO image, see [Declarative agents]({{< link path="agents/declarative-agents" >}}).
+The `kagent` harness runs kagent's built-in Go engine, which reads the agent configuration and runs the agentic loop from it. Choose the `kagent` harness to build an agent from a system prompt, tools, skills, and plugins. Its own settings live in `spec.kagent`, which takes a long-term memory block and a context compaction block. For those settings, a complete example, and how this route compares with a BYO image, see [Declarative agents]({{< link path="features/agents/declarative-agents" >}}).
 
 ### Codex harness
 
@@ -218,7 +218,7 @@ EOF
 
 The `byo` harness runs an agent that you built with an agent framework of your own, packaged as a container image. The harness block is empty, and `workload.command` is required, because kagent cannot infer the entrypoint of an image that it does not build.
 
-An image that reads the agent configuration accepts the same model providers as the `kagent` harness, and kagent rejects structured output on a `byo` Harness. An image that ignores the configuration decides everything itself, and its AgentTemplate needs only a name. For the contract that the image must implement, how to read the configuration, and the known limitations, see [Bring your own agent]({{< link path="agents/bring-your-own-agent" >}}).
+An image that reads the agent configuration accepts the same model providers as the `kagent` harness, and kagent rejects structured output on a `byo` Harness. An image that ignores the configuration decides everything itself, and its AgentTemplate needs only a name. For the contract that the image must implement, how to read the configuration, and the known limitations, see [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}).
 
 Save your image, pinned by its `sha256` digest, in an environment variable.
 
@@ -375,7 +375,7 @@ The `kagent` harness accepts every AgentTemplate feature. Codex and Claude run a
 | A RemoteMCPServer that sets `tokenPassthrough` is rejected. | `codex`, `claude` |
 | Structured output is rejected, with `Harness runtime "<name>" does not support structured output`. | `codex`, `claude`, `byo` |
 
-For more information about what an AgentTemplate can bind, see [About tools]({{< link path="skills-and-mcp/about-tools" >}}).
+For more information about what an AgentTemplate can bind, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
 
 ## Telemetry content settings
 
@@ -394,14 +394,14 @@ Each setting reaches a different set of harnesses, and `maxCaptureBytes` bounds 
 
 | Setting | What it includes | Applies to |
 | ------- | ---------------- | ---------- |{{% version include-if="1.0.x" %}}
-| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call. That runtime records a tool call's arguments and reply on the span for the tool call instead, regardless of this setting. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call, and a tool call's arguments and result appear on the span for the tool call. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}
+| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call. That runtime records a tool call's arguments and reply on the span for the tool call instead, regardless of this setting. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="operations/observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `config.runtimeDefaults.telemetry.captureContent` | Prompts and assistant replies. On the `kagent` runtime, the content appears in the span for each model call, and a tool call's arguments and result appear on the span for the tool call. On the `codex` and `claude` runtimes, prompts and replies appear on the `invoke_agent` span, and tool arguments and successful results appear on the `execute_tool` span. Claude Code and Codex also record content in their own telemetry. For each location, see [Content capture by harness]({{< link path="operations/observability/audit-prompts#content-capture-by-harness" >}}). | `kagent`, `codex`, `claude` |{{% /version %}}
 | `config.runtimeDefaults.telemetry.captureRawApiBodies` | The complete provider API request and response bodies. This setting returns more than `captureContent` does, and it takes effect only when you set the logs endpoint. | `claude` |
 | `config.runtimeDefaults.telemetry.maxCaptureBytes` | The budget for each captured prompt, reply, tool argument, or tool result, in bytes. Defaults to `16384`, with a maximum of `65536`. | `codex`, `claude` |
 
 These settings are the installation's default. To change the capture decision for one Harness, set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` in that Harness's `spec.env` field. The `kagent`, `codex`, and `claude` harnesses all read the variable and apply it in place of the installation default. Set `SPAN_ONLY` to put prompts and replies on spans, or `NO_CONTENT` to turn capture off.
 
-A `byo` image receives the same variable whenever any signal is enabled, but whether the image acts on it depends on its own instrumentation. An image that exports to its own backend continues to do so. For more information, see [Tracing]({{< link path="observability/tracing#about-trace-coverage" >}}).
+A `byo` image receives the same variable whenever any signal is enabled, but whether the image acts on it depends on its own instrumentation. An image that exports to its own backend continues to do so. For more information, see [Tracing]({{< link path="operations/observability/tracing#about-trace-coverage" >}}).
 
 {{% version exclude-if="1.0.x" %}}
 When a Harness omits `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN` from its `spec.env` field, the `kagent` runtime sets the variable to `otel_semconv_1_44`. With this schema, the runtime records model messages and tool calls as structured span attributes. To restore the legacy schema for one Harness, set the variable to `otel_semconv_1_36` in that Harness's `spec.env` field.
@@ -487,12 +487,12 @@ The following conditions report the three stages that an Agent passes through.
 | `Compatible` | Whether the harness accepts the resolved configuration. A rejected model provider, a reserved environment variable, and an unsupported AgentTemplate feature all fail here. |
 | `Ready` | Whether Agent Substrate finished preparing the agent's capacity. |
 
-An Agent can also reconcile and still report a non-blocking decision in `status.warnings`, such as Claude binding every tool on an MCP server. For the conditions in full, see [Your first agent]({{< link path="get-started/your-first-agent" >}}).
+An Agent can also reconcile and still report a non-blocking decision in `status.warnings`, such as Claude binding every tool on an MCP server. For the conditions in full, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="get-started/your-first-agent" >}}` title="Your first agent" subtitle="Apply a Harness, an AgentTemplate, and an Agent, then start a conversation with it." >}}
-  {{< card link=`{{< link path="agents/agent-memory" >}}` title="Agent memory" subtitle="Give agents on this Harness memory that outlasts a single conversation." >}}
+  {{< card link=`{{< link path="tutorials/build-and-configure/your-first-agent" >}}` title="Your first agent" subtitle="Apply a Harness, an AgentTemplate, and an Agent, then start a conversation with it." >}}
+  {{< card link=`{{< link path="features/agents/agent-memory" >}}` title="Agent memory" subtitle="Give agents on this Harness memory that outlasts a single conversation." >}}
   {{< card link=`{{< link path="setup/model-providers/about-model-providers" >}}` title="About model providers" subtitle="Understand how a ModelConfig reaches a running agent." >}}
 {{< /cards >}}
