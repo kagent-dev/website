@@ -258,7 +258,7 @@ app = KAgentApp(
 ).build()
 ```
 
-In kagent 1.0.2 and later, the `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each provide a `KAgentApp` helper that serves A2A over gRPC. Each helper takes the framework object, the agent card, and the `KAgentConfig`. Start the server with `app.build().run()`. A LangGraph graph needs a checkpointer, because an approval pauses the graph and a later request resumes it. In kagent 1.0.0 and 1.0.1, these helpers serve only A2A JSON-RPC and cannot run under a `byo` Harness.
+In kagent 1.0.2 and later, the `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each provide a `KAgentApp` helper that serves A2A over gRPC. Each helper takes the framework object, the agent card, and the `KAgentConfig`. Start the server with `app.build().run()`. An entry point that passes `app.build()` to Uvicorn, which was required in kagent 1.0.0 and 1.0.1, does not serve gRPC. A LangGraph graph needs a checkpointer, because an approval pauses the graph and a later request resumes it. In kagent 1.0.0 and 1.0.1, these helpers serve only A2A JSON-RPC and cannot run under a `byo` Harness.
 
 ```python
 import json

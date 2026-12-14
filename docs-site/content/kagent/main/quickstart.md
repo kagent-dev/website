@@ -134,7 +134,7 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
    kagent dashboard
    ```
 
-   The command forwards the UI to `http://localhost:8082` and opens it in your browser. When the command cannot open a browser, open `http://localhost:8082` yourself.
+   The command forwards the UI to `http://localhost:8082` and opens it in your browser. Leave it running while you work. When the command cannot open a browser, open `http://localhost:8082` yourself.
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 
