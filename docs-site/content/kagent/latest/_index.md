@@ -22,7 +22,7 @@ sidebar:
         page: quickstart
       - title: Build your first agent
         page: build-your-first-agent
-      - title: Skills for AI assistants
+      - title: Plugin for AI assistants
         page: ai-assistants
   - group: Documentation
     items:

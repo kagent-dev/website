@@ -76,9 +76,9 @@ def main() -> None:
         "The upstream skills that `plugins/kagent/` was adapted from have changed.",
         *sections,
         "To update: compare each change with our skill in `plugins/kagent/skills/`, carry over "
-        "what applies to people who run kagent, move the commit in the `adaptedFrom` URL in "
-        "`plugins/kagent/catalog.json` forward to the head shown above, and run "
-        "`python3 scripts/package-agent-skills.py`. See `plugins/kagent/README.md`.",
+        "what applies to people who run kagent, and move the commit in the `adaptedFrom` URL in "
+        "`plugins/kagent/catalog.json` forward to the head shown above. See "
+        "`plugins/kagent/README.md`.",
     ]) + "\n"
     print(report)
     if args.output:

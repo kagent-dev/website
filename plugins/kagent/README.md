@@ -1,25 +1,23 @@
-# kagent plugin and agent skills
+# kagent plugin
 
-This folder is the source of the skills that kagent.dev publishes for AI coding
-assistants, such as Claude Code, Codex, GitHub Copilot, and Grok Build. It is
-also the `kagent` plugin that the repository's marketplace,
-`.claude-plugin/marketplace.json`, lists for Claude Code and GitHub Copilot.
+This folder is the `kagent` plugin for AI coding assistants. The repository's
+marketplace, `.claude-plugin/marketplace.json`, lists it for Claude Code and
+GitHub Copilot. The plugin bundles two skills:
 
 | Skill | What it does |
 | --- | --- |
 | `kagent` | Install, configure, use, and troubleshoot kagent: agents, Sessions, tools, and sandboxes. |
 | `agent-substrate-troubleshoot` | Read-only troubleshooting of the Agent Substrate runtime under kagent, with a root-cause report. |
 
-The docs page "Skills for AI assistants" (`docs-site/content/kagent/*/ai-assistants.md`)
-walks readers through installing them.
+The docs page "Plugin for AI assistants" (`docs-site/content/kagent/*/ai-assistants.md`)
+walks readers through installing it.
 
-## How readers install them
+## How readers install it
 
-| Channel | Command | Built from |
-| --- | --- | --- |
-| Skills installer, any assistant | `npx skills add https://kagent.dev --skill kagent --agent claude-code` | `public/.well-known/agent-skills/`, generated from `skills/` here |
-| Claude Code plugin | `/plugin marketplace add kagent-dev/website`, then `/plugin install kagent@kagent-dev` | this folder, through `.claude-plugin/marketplace.json` |
-| GitHub Copilot CLI plugin | `copilot plugin marketplace add kagent-dev/website`, then `copilot plugin install kagent@kagent-dev` | the same marketplace and folder |
+| Assistant | Command |
+| --- | --- |
+| Claude Code | `/plugin marketplace add kagent-dev/website`, then `/plugin install kagent@kagent-dev` |
+| GitHub Copilot CLI | `copilot plugin marketplace add kagent-dev/website`, then `copilot plugin install kagent@kagent-dev` |
 
 Copilot CLI reads the `.claude-plugin/` marketplace and plugin manifest, so one
 marketplace serves both assistants. The plugin manifest,
@@ -49,26 +47,16 @@ bold, update the skill.
 1. Edit the skill under `skills/`. Keep `name` in `SKILL.md` equal to the folder
    name.
 2. To add a skill, add its folder under `skills/` and an entry in `catalog.json`.
-3. Regenerate the published archives, and commit them with the source change:
-
-   ```sh
-   python3 scripts/package-agent-skills.py
-   ```
-
-4. Check the plugin and the marketplace:
+3. Check the plugin and the marketplace:
 
    ```sh
    claude plugin validate ./.claude-plugin/marketplace.json
    claude plugin validate ./plugins/kagent
    ```
 
-CI runs `python3 scripts/package-agent-skills.py --check`, which fails when the
-published archives do not match `skills/`. It also installs every skill with the
-skills installer, validates the plugin with Claude Code, and installs the plugin
-with Copilot CLI. To try a change before you publish it, install from your
-checkout:
+CI runs the same validation, and installs the plugin with Copilot CLI. To try a
+change before you publish it, add the marketplace from your checkout:
 
 ```sh
-npx skills add ./plugins/kagent/skills --skill kagent --agent claude-code
 claude plugin marketplace add ./       # then: claude plugin install kagent@kagent-dev
 ```
