@@ -166,6 +166,7 @@ On the kagent harness, the conversation view in the kagent UI shows images from 
 
 A `subAgent` binding references another AgentTemplate in the same namespace so that one agent can route work to another agent. The model reads the `description` when it decides whether to route work here. A description that states plainly what the bound agent is for therefore matters more than the detail of its configuration.
 
+{{% version include-if="1.0.x" %}}
 ```yaml
 tools:
   - subAgent:
@@ -174,6 +175,18 @@ tools:
       templateRef:
         name: log-search-agent
 ```
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+```yaml
+tools:
+  - subAgent:
+      name: log-searcher
+      description: Search application logs for a time range and a query string.
+      templateRef:
+        name: log-search-agent
+      mode: Handoff
+```
+{{% /version %}}
 
 {{% version include-if="1.0.x" %}}Every field is required.{{% /version %}}{{% version exclude-if="1.0.x" %}}Every field except `mode` is required.{{% /version %}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#subagenttoolbinding" >}}).
 
@@ -193,7 +206,7 @@ kagent compiles the bound template into the parent agent's own configuration and
 {{% version exclude-if="1.0.x" %}}
 By default, a subagent binding hands over the conversation rather than returning an answer. The parent's model transfers the turn to the bound agent, which then answers it and keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output. For a worked example, see [Agent delegation]({{< link path="tutorials/connect-agents/agent-delegation" >}}).
 
-To have the parent collect results instead, set `mode` to `AsTool`. Each call then runs the bound agent in a fresh in-memory session inside the parent's Actor and returns its result to the parent, which can summarize it or combine it with another agent's result. The bound agent does not see the parent's conversation history, and it cannot ask a person for input or approval. The `kagent` harness implements `AsTool`. A BYO image must implement the binding itself. In the UI, `AsTool` appears as **Return result to parent**.
+To have the parent collect results instead, set `mode` to `AsTool`. Each call then runs the bound agent inside the parent's Actor with no history from the parent's conversation, and returns its result to the parent. The parent can summarize that result or combine it with another agent's result. The bound agent cannot ask a person for input or approval. The `kagent` harness implements `AsTool`. A BYO image must implement the binding itself. In the UI, `AsTool` appears as **Return result to parent**.
 {{% /version %}}
 
 > [!NOTE]
