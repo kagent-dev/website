@@ -11,7 +11,7 @@ import InstallCommand from "@/components/home/install-command";
 import { ADOPTERS } from "@/components/home/adopters";
 import { SandboxVisual, ToolsVisual, TeamVisual } from "@/components/home/bento-visuals";
 import { AgentVisual, HarnessVisual, TemplateVisual } from "@/components/home/how-visuals";
-import { DOCS, GITHUB, HomeFooter, HomeHeader, START, SUBSTRATE, geistMono, geistSans } from "@/components/home/chrome";
+import { DOCS, GITHUB, HomeFooter, HomeHeader, QUICKSTART, START, SUBSTRATE, geistMono, geistSans } from "@/components/home/chrome";
 
 export const metadata: Metadata = {
   title: "kagent | Secure platform for managing AI agents on Kubernetes",
@@ -131,7 +131,7 @@ export default function Home() {
         </div>
         <HeroHeadline />
         <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <BtnWhite href={START}>Run your first agent</BtnWhite>
+          <BtnWhite href={QUICKSTART}>Quick Start</BtnWhite>
           <BtnDark href={GITHUB}>View on GitHub</BtnDark>
         </div>
         <div className="mt-12">

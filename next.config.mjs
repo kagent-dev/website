@@ -21,6 +21,14 @@ const nextConfig = {
           'https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent',
         permanent: false,
       },
+      // The same for Windows, from PowerShell:
+      //   irm https://kagent.dev/install.ps1 | iex
+      {
+        source: '/install.ps1',
+        destination:
+          'https://raw.githubusercontent.com/kagent-dev/kagent/refs/heads/main/scripts/get-kagent.ps1',
+        permanent: false,
+      },
       // Order matters: Next applies the first matching redirect. These two name
       // a page that also moved section, so the catch-all below would send them
       // to a 0.x path that does not exist (there is no 0.x/getting-started/
