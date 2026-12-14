@@ -15,7 +15,7 @@ The new model separates what an agent can do from how it is allowed to run, and 
 - A [**Session**](#session) is a running conversation with an Agent.
 - An [**Actor**](#actor) is the sandboxed process, provided by Substrate, that a Session runs on.
 
-Agents do not run as Kubernetes Deployments. kagent runs every Session on [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}), a compute layer that starts capacity in advance and places sandboxed workloads onto it. An idle Actor is suspended to a {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} and restored when the next message arrives, and a caller never sees the pause.
+Agents do not run as Kubernetes Deployments. kagent runs every Session on [Agent Substrate]({{< link path="overview/agent-substrate-architecture" >}}), a compute layer that starts capacity in advance and places sandboxed workloads onto it. An idle Actor is suspended to a {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} and restored when the next message arrives, and a caller never sees the pause.
 
 Agent Substrate needs its own definition of the workload to run, so the kagent controller compiles each Agent into an **{{< gloss "ActorTemplate" >}}ActorTemplate{{< /gloss >}}**, the Substrate resource that an Actor is created from.
 
@@ -59,7 +59,7 @@ A **Harness** in kagent is a Kubernetes custom resource that applies that idea t
 - **Execution**: What runs the agent. A Harness selects exactly one of `kagent`, `codex`, `claude`, or `byo`. `kagent` runs kagent's own agent engine, `codex` runs Codex, `claude` runs Claude, and `byo` runs any image that exposes kagent's A2A contract. Each accepts different model providers and different AgentTemplate features.
 - **Workload**: The container image, command, and arguments that the agent process runs as.
 - **Environment**: Literal environment values for the agent process, set in `spec.env`.
-- **Substrate policy**: The capacity that the agent runs on, and where its state is kept when it goes idle. The Harness names a [WorkerPool]({{< link path="about/agent-substrate-architecture#workers-and-workerpools" >}}) to schedule onto and the storage location that snapshots write to.
+- **Substrate policy**: The capacity that the agent runs on, and where its state is kept when it goes idle. The Harness names a [WorkerPool]({{< link path="overview/agent-substrate-architecture#workers-and-workerpools" >}}) to schedule onto and the storage location that snapshots write to.
 
 A Harness and an AgentTemplate do not reference each other. An [Agent](#agent) references both, and nothing pairs them implicitly. Applying a Harness runs nothing on its own. It registers a runtime and policy that an Agent can select.
 
@@ -133,9 +133,9 @@ To delete a Session yourself, run `kagent agent session delete <session-id>`. ka
 
 ## Actor
 
-An **Actor** is the sandboxed unit of compute, provided by [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}), that _runs a Session's conversation loop_. Every Session is backed by an Actor.
+An **Actor** is the sandboxed unit of compute, provided by [Agent Substrate]({{< link path="overview/agent-substrate-architecture" >}}), that _runs a Session's conversation loop_. Every Session is backed by an Actor.
 
-An Actor lets a Session suspend and resume cheaply instead of staying resident. To understand the {{< gloss "Worker" >}}Workers{{< /gloss >}} and {{< gloss "WorkerPool" >}}WorkerPools{{< /gloss >}} that Actors run on, see [Agent Substrate architecture]({{< link path="about/agent-substrate-architecture" >}}).
+An Actor lets a Session suspend and resume cheaply instead of staying resident. To understand the {{< gloss "Worker" >}}Workers{{< /gloss >}} and {{< gloss "WorkerPool" >}}WorkerPools{{< /gloss >}} that Actors run on, see [Agent Substrate architecture]({{< link path="overview/agent-substrate-architecture" >}}).
 
 ## Compute, identity, and isolation
 

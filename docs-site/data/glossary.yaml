@@ -32,23 +32,23 @@
 
 Actor:
   short: "The sandboxed unit of compute, provided by Agent Substrate, that runs a Session's conversation loop. Every Session is backed by one."
-  link: "/docs/kagent/latest/about/core-concepts/#actor"
+  link: "/docs/kagent/latest/overview/core-concepts/#actor"
 
 Atespace:
   short: "The isolation boundary that an Actor belongs to, and the first half of its identity. Global-scoped in Agent Substrate, not a Kubernetes namespace."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/#atespaces"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/#atespaces"
 
 Agent Substrate:
   short: "The runtime that kagent runs agents on. It multiplexes many sandboxed Actors onto a smaller pool of pre-started Workers, suspending idle ones to snapshots."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/"
 
 ActorTemplate:
   short: "The compiled, immutable definition that the kagent controller produces from an Agent. Every Actor is created from one."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/#actortemplate"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/#actortemplate"
 
 Agent:
   short: "A Kubernetes custom resource that pairs one AgentTemplate with one Harness. Each side takes either an inline spec or a reference to an existing resource, and the controller compiles the pair into a revision."
-  link: "/docs/kagent/latest/about/core-concepts/#agent"
+  link: "/docs/kagent/latest/overview/core-concepts/#agent"
 
 Sandbox:
   short: "A kagent runtime that provides an isolated scratch environment for running commands and working with files. Created from a SandboxTemplate, it belongs to its caller, expires on a timer, and has no outbound network access unless an EgressPolicy allows it."
@@ -60,7 +60,7 @@ SandboxTemplate:
 
 Session:
   short: "A running conversation with one Agent. Unlike the resources it is built from, a Session is not a Kubernetes resource: kagent's gRPC API creates it and its PostgreSQL database tracks it."
-  link: "/docs/kagent/latest/about/core-concepts/#session"
+  link: "/docs/kagent/latest/overview/core-concepts/#session"
 
 Checkpoint:
   short: "A durable pin on the snapshot that a Session most recently suspended to, and a record of how far its transcript had advanced. Not a new state: tagging copies the snapshot so that Agent Substrate does not collect it, and a second Session can be forked from it."
@@ -68,19 +68,19 @@ Checkpoint:
 
 AgentTemplate:
   short: "A Kubernetes custom resource defining what an agent does: its model, system prompt, tools, skills, and plugins. It runs only once an Agent pairs it with a Harness."
-  link: "/docs/kagent/latest/about/core-concepts/#agenttemplate"
+  link: "/docs/kagent/latest/overview/core-concepts/#agenttemplate"
 
 Harness:
   short: "A Kubernetes custom resource defining how an agent is allowed to run: which harness executes the agent, its workload image, and its WorkerPool and snapshot storage. An Agent pairs it with the AgentTemplate that it runs."
-  link: "/docs/kagent/latest/about/core-concepts/#harness"
+  link: "/docs/kagent/latest/overview/core-concepts/#harness"
 
 Worker:
   short: "A pre-started, sandboxed pod that hosts at most one Actor at a time. Actors are multiplexed across a pool of Workers over time."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/#workers-and-workerpools"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/#workers-and-workerpools"
 
 WorkerPool:
   short: "A Kubernetes custom resource declaring how many Workers to keep running and which sandbox class they use. An operator must provision one before any Agent can compile."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/#workers-and-workerpools"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/#workers-and-workerpools"
 
 
 # Added when the glossary widened from Substrate and Harness-model vocabulary to
@@ -103,7 +103,7 @@ Snapshot:
 
 Tag:
   short: "An Agent Substrate resource that gives one snapshot a stable, human-meaningful name, so callers do not need to track Substrate's internal snapshot identity. It also acts as a retention pin: Agent Substrate does not collect a snapshot while a tag names it, and only the tag's visibility scope can change afterward."
-  link: "/docs/kagent/latest/about/agent-substrate-architecture/#suspend-snapshot-and-resume"
+  link: "/docs/kagent/latest/overview/agent-substrate-architecture/#suspend-snapshot-and-resume"
 
 Fork:
   short: "A second Session created from a checkpoint, continuing the conversation from the point that the checkpoint pinned. A fork inherits the checkpoint's revision, so later edits to the Agent do not change what it runs, and new turns append only to the fork, leaving the original's history untouched."

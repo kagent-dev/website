@@ -1,6 +1,6 @@
 ## About this tutorial
 
-[Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend and resume, pins its conversation with a checkpoint, and forks that checkpoint into a second Session. For how a Session maps to an Actor, see [Core concepts]({{< link path="about/core-concepts" >}}).
+[Agent Substrate]({{< link path="overview/agent-substrate-architecture" >}}) runs every agent as an Actor: a sandboxed unit of compute that holds a {{< gloss "Worker" >}}Worker{{< /gloss >}} only while a turn is in progress. This example follows one agent through suspend and resume, pins its conversation with a checkpoint, and forks that checkpoint into a second Session. For how a Session maps to an Actor, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 The Actor that these steps follow is also the isolation boundary. Every Actor runs in its own {{< gloss "gVisor" >}}gVisor{{< /gloss >}} sandbox rather than sharing one with its neighbors. This isolation allows a model to safely run tools and execute commands. For what the sandbox blocks, see [Sandboxing]({{< link path="operations/runtime/sandboxing" >}}).
 

@@ -10,7 +10,7 @@ For the binding fields and the rules that constrain a tree, see [About tools]({{
 > [!IMPORTANT]
 > **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For the reason and for the binding fields, see [Subagents as tools]({{< link path="features/skills-and-mcp/about-tools#subagents-as-tools" >}}).
 
-Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own. For how Agents, AgentTemplates, and Harnesses fit together, see [Core concepts]({{< link path="about/core-concepts" >}}).
+Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own. For how Agents, AgentTemplates, and Harnesses fit together, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 **Time:** about 15 minutes.
 
@@ -173,7 +173,7 @@ A front-line incident agent that hands a conversation to one of two specialists.
 | --- | --- | --- |
 | Subagent bindings | Bound two AgentTemplates to a coordinator under `tools[].subAgent` | [Subagents as tools]({{< link path="features/skills-and-mcp/about-tools#subagents-as-tools" >}}) |
 | AgentTemplate and Agent | Gave only the coordinator an Agent, and ran the whole tree on one Harness | [About agents]({{< link path="features/agents/about" >}}), [Agent harness]({{< link path="features/agents/agent-harness" >}}) |
-| Sessions | Watched the specialist keep the conversation across turns | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Sessions | Watched the specialist keep the conversation across turns | [Core concepts]({{< link path="overview/core-concepts" >}}) |
 
 ## Clean up
 

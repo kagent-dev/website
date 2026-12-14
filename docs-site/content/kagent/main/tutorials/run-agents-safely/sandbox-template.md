@@ -13,7 +13,7 @@ aliases:
 
 A Sandbox is an isolated scratch environment that a person, a script, or an agent creates to run commands. A **sandbox template** says what every Sandbox of one kind starts with: the container image that holds its programs, and the worker pool that runs it.
 
-In this tutorial, you create a template for Python, start a Sandbox from it, and run a command in it. The kagent UI has no page for sandbox templates, so you work from the command line. For what a Sandbox is and what isolates it, see [Sandboxes]({{< link path="features/sandboxes" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+In this tutorial, you create a template for Python, start a Sandbox from it, and run a command in it. The kagent UI has no page for sandbox templates, so you work from the command line. For what a Sandbox is and what isolates it, see [Sandboxes]({{< link path="features/sandboxes" >}}) and [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 {{< reuse-image src="img/kagent-sandbox-template.gif" alt="A terminal creating the python sandbox template, waiting for it to be ready, creating a Sandbox from it, running python --version in it, and deleting it" caption="Figure: Creating the template and running a command in a Sandbox" >}}
 

@@ -20,7 +20,7 @@ const keyComponents = [
   {
     title: "Framework",
     icon: Code,
-    link: "/docs/kagent/latest/about",
+    link: "/docs/kagent/latest/overview",
     description: "Simple CLI and UI interface to run agents, with full extensibility for custom solutions",
   },
 ];

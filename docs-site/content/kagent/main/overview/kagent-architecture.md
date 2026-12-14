@@ -4,6 +4,7 @@ description: See how a Harness and AgentTemplate become a running conversation, 
 weight: 40
 author: kagent.dev
 aliases:
+  - /kagent/main/about/kagent-architecture/
   - /kagent/main/about/architecture/kagent/
 ---
 

@@ -2,7 +2,7 @@
 
 Every {{< gloss "Agent" >}}Agent{{< /gloss >}} is reachable over the {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) protocol through the kagent controller. This example calls that service directly to read an Agent's card, send it a message, stream a reply, and answer the agent when it pauses for a person.
 
-In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="features/mcp-server/agents" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="about/core-concepts" >}}).
+In {{< reuse "kagent-docs/snippets/name-product.md" >}}, agent traffic runs over A2A. The CLI and the [Model Context Protocol (MCP) server]({{< link path="features/mcp-server/agents" >}}) reach an Agent through the same service. For how an Agent, its Sessions, and their tasks relate, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 This example uses [grpcurl](https://github.com/fullstorydev/grpcurl) to show the requests and replies directly. Real callers use an A2A client library rather than assembling requests by hand.
 
@@ -567,7 +567,7 @@ A caller that talks to an Agent over A2A without the kagent CLI: it reads the ca
 | Feature | What you did | Read more |
 | --- | --- | --- |
 | A2A service | Called `lf.a2a.v1.A2AService` on the controller, over gRPC and HTTP/JSON-RPC | [Bring your own agent]({{< link path="features/agents/bring-your-own-agent" >}}) |
-| Sessions and tasks | Started Sessions with `contextId`, and read and listed their tasks | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Sessions and tasks | Started Sessions with `contextId`, and read and listed their tasks | [Core concepts]({{< link path="overview/core-concepts" >}}) |
 | Human in the loop | Answered an agent that paused with `TASK_STATE_INPUT_REQUIRED` | [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}) |
 
 ## Clean up

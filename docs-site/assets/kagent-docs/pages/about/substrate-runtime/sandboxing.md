@@ -2,7 +2,7 @@
 
 An agent runs an **agentic loop**. A model proposes the next step, the agent carries it out by running a command or calling a tool, and the result feeds the model's next decision. The loop repeats until the task finishes or the agent stops to wait on input from a person.
 
-kagent runs an agent's loop inside an **Actor**, a unit of compute that [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}) creates and manages. An Actor is not an ordinary container process. Each Actor runs inside its own **sandbox**, and one {{< gloss "Worker" >}}Worker{{< /gloss >}} hosts many of those sandboxed Actors at the same time.
+kagent runs an agent's loop inside an **Actor**, a unit of compute that [Agent Substrate]({{< link path="overview/agent-substrate-architecture" >}}) creates and manages. An Actor is not an ordinary container process. Each Actor runs inside its own **sandbox**, and one {{< gloss "Worker" >}}Worker{{< /gloss >}} hosts many of those sandboxed Actors at the same time.
 
 This page explains what selects a sandbox, what the sandbox separates, and how traffic reaches an Actor through it. The same boundary isolates a standalone {{< gloss "Sandbox" >}}Sandbox{{< /gloss >}}, the scratch environment that a person, an application, or an agent creates to run commands. To create one, see [Sandboxes]({{< link path="features/sandboxes" >}}).
 </br></br>

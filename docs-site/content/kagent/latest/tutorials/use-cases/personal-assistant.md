@@ -27,7 +27,7 @@ aliases:
 
 Build an assistant of your own from start to finish in the kagent UI. You give it a personality, a weather tool so that it can do more than talk, and a morning routine that runs without you asking.
 
-By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning. Under the hood, that agent is an inline AgentTemplate (its model, prompt, and tools) paired with the `kagent-default` Harness (where it runs). For how these pieces fit, see [About agents]({{< link path="features/agents/about" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+By the end, you have one agent, `personal-assistant`, that answers in your style, looks up the weather, and leaves a plan for your day in a conversation every morning. Under the hood, that agent is an inline AgentTemplate (its model, prompt, and tools) paired with the `kagent-default` Harness (where it runs). For how these pieces fit, see [About agents]({{< link path="features/agents/about" >}}) and [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 **Time:** about 15 minutes.
 

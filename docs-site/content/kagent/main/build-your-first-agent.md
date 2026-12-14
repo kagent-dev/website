@@ -294,9 +294,9 @@ Two agents: a personal assistant that keeps its behavior inline and runs on a mo
 | Feature | What you did | Read more |
 | --- | --- | --- |
 | Agents and inline templates | Created an agent whose model and prompt live in the Agent itself | [About agents]({{< link path="features/agents/about" >}}) |
-| Sessions | Talked to the agent, in the UI or with the kagent CLI | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Sessions | Talked to the agent, in the UI or with the kagent CLI | [Core concepts]({{< link path="overview/core-concepts" >}}) |
 | Model configurations | Added a ModelConfig for a second provider, with its API key in a Secret, and moved the agent to it | [Configure models]({{< link path="setup/model-providers" >}}) |
-| Shared AgentTemplates | Moved the behavior into a template that several agents reference | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Shared AgentTemplates | Moved the behavior into a template that several agents reference | [Core concepts]({{< link path="overview/core-concepts" >}}) |
 | Harnesses | Ran both agents on the `kagent-default` harness | [Agent harness]({{< link path="features/agents/agent-harness" >}}) |
 
 ## Clean up

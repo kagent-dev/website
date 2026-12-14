@@ -14,7 +14,7 @@ A guard can live in two places, and the choice follows the routing that you alre
 - **On the `AgentgatewayModel`**, under `spec.policies.promptGuard`. The guard applies to that one model, and no other resource is involved. This example uses this form, because [agentgateway model routing]({{< link path="setup/model-providers/byo-agentgateway#set-up-agentgateway-model-routing" >}}) attaches models straight to a `Gateway` listener.
 - **On an `AgentgatewayPolicy`** that targets an `HTTPRoute`. An `AgentgatewayPolicy` cannot name an `AgentgatewayModel` in its `targetRefs`, so this form requires the model to attach to an HTTPRoute rather than to the listener. For more information about this variant, see [Attach the guard to a route instead](#attach-the-guard-to-a-route-instead).
 
-For how an agent reaches its model through a ModelConfig, see [Core concepts]({{< link path="about/core-concepts" >}}).
+For how an agent reaches its model through a ModelConfig, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 **Time:** about 20 minutes.
 

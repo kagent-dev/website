@@ -17,7 +17,7 @@ aliases:
 
 An agent runs in a sandbox that cannot reach arbitrary hosts. It can always reach its model and its registered MCP servers. For any other HTTP or HTTPS host, you list the host in an egress policy, and attach the policy to the agent. In this tutorial, you allow an agent to reach the GitHub API, as you would for an agent that reads issues or pull requests.
 
-For how the egress gateway enforces a policy, see [Egress policies]({{< link path="features/policies" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+For how the egress gateway enforces a policy, see [Egress policies]({{< link path="features/policies" >}}) and [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 **Time:** about 5 minutes.
 

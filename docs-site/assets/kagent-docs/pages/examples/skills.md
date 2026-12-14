@@ -7,7 +7,7 @@ For the fields that attach a skill, how a skill loads at run time, and the tools
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
-For how a skill fits into an agent, see [Core concepts]({{< link path="about/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
+For how a skill fits into an agent, see [Core concepts]({{< link path="overview/core-concepts" >}}). For the short version of this guide in the kagent UI, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
 
 **Time:** about 30 minutes.
 
@@ -362,7 +362,7 @@ A skill, published as a digest-pinned image, that an agent loads at run time, an
 | Feature | What you did | Read more |
 | --- | --- | --- |
 | Skills | Wrote a `SKILL.md` with a script, and attached it to an AgentTemplate | [Skills]({{< link path="features/skills-and-mcp/skills" >}}) |
-| Revisions and Sessions | Confirmed that the Agent compiled, and started a Session on the new revision | [Core concepts]({{< link path="about/core-concepts" >}}) |
+| Revisions and Sessions | Confirmed that the Agent compiled, and started a Session on the new revision | [Core concepts]({{< link path="overview/core-concepts" >}}) |
 | Built-in tools | The agent ran the skill's script with its `bash` tool | [Skill tools and built-in tools]({{< link path="features/skills-and-mcp/skills#skill-tools-and-built-in-tools" >}}) |
 | Plugins | Bundled the skill in a plugin and enabled it by name | [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}) |
 

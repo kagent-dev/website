@@ -17,7 +17,7 @@ aliases:
 
 A system prompt tells an agent how to behave. Tools tell it what it can do. In this tutorial, you register a weather {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) server in the kagent UI, and give its tool to the personal assistant from [Build your first agent]({{< link path="build-your-first-agent" >}}).
 
-A registered server is a RemoteMCPServer resource. kagent connects to it, reads its tool list, and lets any agent in the namespace bind those tools, without an egress policy. For how agents use tools, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+A registered server is a RemoteMCPServer resource. kagent connects to it, reads its tool list, and lets any agent in the namespace bind those tools, without an egress policy. For how agents use tools, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}) and [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 To bind a tool from YAML instead, see [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}).
 

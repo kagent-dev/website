@@ -4,11 +4,11 @@ Install {{< reuse "kagent-docs/snippets/name-product.md" >}} first, with a {{< g
 
 ## What makes kagent different from other agent frameworks?
 
-kagent is declarative and Kubernetes-native. You author an agent's runtime and behavior as custom resources and let the controller reconcile them, rather than writing code that drives a model through each step. Those resources are then governed by the same role-based access control (RBAC), GitOps, and observability as your other workloads. [What is kagent?]({{< link path="about/what-is-kagent" >}}) covers the platform in full.
+kagent is declarative and Kubernetes-native. You author an agent's runtime and behavior as custom resources and let the controller reconcile them, rather than writing code that drives a model through each step. Those resources are then governed by the same role-based access control (RBAC), GitOps, and observability as your other workloads. [What is kagent?]({{< link path="overview/what-is-kagent" >}}) covers the platform in full.
 
 ## What is the difference between a Harness and an AgentTemplate?
 
-A {{< gloss "Harness" >}}Harness{{< /gloss >}} defines how an agent is allowed to run: its runtime, workload image, {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}}, snapshot storage, and which templates it accepts. An {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} defines what an agent does: its model, system prompt, tools, skills, and plugins. Separating the two lets a platform team own the runtime while an application team owns the behavior. Neither resource runs anything on its own, because an agent exists only once a Harness accepts a template. For the full definition of each resource and the fields that it carries, see [Core concepts]({{< link path="about/core-concepts#harness" >}}).
+A {{< gloss "Harness" >}}Harness{{< /gloss >}} defines how an agent is allowed to run: its runtime, workload image, {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}}, snapshot storage, and which templates it accepts. An {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} defines what an agent does: its model, system prompt, tools, skills, and plugins. Separating the two lets a platform team own the runtime while an application team owns the behavior. Neither resource runs anything on its own, because an agent exists only once a Harness accepts a template. For the full definition of each resource and the fields that it carries, see [Core concepts]({{< link path="overview/core-concepts#harness" >}}).
 
 ## Is a Harness the same as 0.x's AgentHarness?
 

@@ -1,6 +1,6 @@
 An agent is a model that works in a loop. It reads a request, decides what to do, calls tools to act or to find things out, reads the results, and repeats until it can answer. The model supplies the reasoning, and everything around it, the prompt, the tools, and the loop that runs them, makes it an agent.
 
-In {{< reuse "kagent-docs/snippets/name-product.md" >}}, an agent is a set of Kubernetes resources. You describe the agent, and kagent runs every conversation with it in its own sandbox on [Agent Substrate]({{< link path="about/agent-substrate-architecture" >}}).
+In {{< reuse "kagent-docs/snippets/name-product.md" >}}, an agent is a set of Kubernetes resources. You describe the agent, and kagent runs every conversation with it in its own sandbox on [Agent Substrate]({{< link path="overview/agent-substrate-architecture" >}}).
 
 ## What an agent is made of
 
@@ -14,7 +14,7 @@ kagent splits an agent into what it does and how it runs, and then pairs the two
 
 The split lets you reuse each half. Many Agents can share one AgentTemplate, so a change to the template reaches all of them. An Agent can also carry its template inline, which is the shortest path to a first agent. `kagent install` creates a `kagent-default` Harness, so a first agent needs only the template half.
 
-For the full model, including the Session and the Actor that a conversation runs on, see [Core concepts]({{< link path="about/core-concepts" >}}).
+For the full model, including the Session and the Actor that a conversation runs on, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 ## Who runs the loop
 
@@ -67,5 +67,5 @@ A Session keeps the revision that it started on. A change to the agent reaches o
 {{< cards >}}
   {{< card link=`{{< link path="build-your-first-agent" >}}` title="Build your first agent" subtitle="Create an agent in the kagent UI or as YAML, talk to it, and share its behavior in a template." >}}
   {{< card link=`{{< link path="features/agents/agent-harness" >}}` title="Agent harness" subtitle="Configure what executes an agent and what it runs on." >}}
-  {{< card link=`{{< link path="about/core-concepts" >}}` title="Core concepts" subtitle="Read the full Harness, AgentTemplate, Agent, Session, and Actor model." >}}
+  {{< card link=`{{< link path="overview/core-concepts" >}}` title="Core concepts" subtitle="Read the full Harness, AgentTemplate, Agent, Session, and Actor model." >}}
 {{< /cards >}}

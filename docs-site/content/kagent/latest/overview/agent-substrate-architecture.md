@@ -4,8 +4,9 @@ description: See how Agent Substrate runs, suspends, and resumes the Actors behi
 weight: 30
 author: kagent.dev
 aliases:
-  - /kagent/main/about/architecture/agent-substrate/
-  - /kagent/main/about/agent-substrate/
+  - /kagent/latest/about/agent-substrate-architecture/
+  - /kagent/latest/about/architecture/agent-substrate/
+  - /kagent/latest/about/agent-substrate/
 ---
 
 {{< reuse "kagent-docs/pages/about/architecture/agent-substrate.md" >}}

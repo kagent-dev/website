@@ -9,7 +9,7 @@ export const metadata = {
 
 # How to Troubleshoot Agent Substrate with kagent: A Field Guide
 
-When you troubleshoot Agent Substrate with kagent, the first problem is usually finding the error at all. In kagent 1.x, every agent runs on [Agent Substrate](https://kagent.dev/docs/kagent/latest/about/architecture/agent-substrate/). Agent Substrate runs each conversation as an Actor inside a gVisor or micro-VM sandbox. It suspends that Actor to object storage between turns, and it blocks all outbound traffic unless a policy allows it. These defaults make agents safe to run, but they also hide failures. Some failures look healthy, and others look like a different problem entirely.
+When you troubleshoot Agent Substrate with kagent, the first problem is usually finding the error at all. In kagent 1.x, every agent runs on [Agent Substrate](https://kagent.dev/docs/kagent/latest/overview/agent-substrate-architecture/). Agent Substrate runs each conversation as an Actor inside a gVisor or micro-VM sandbox. It suspends that Actor to object storage between turns, and it blocks all outbound traffic unless a policy allows it. These defaults make agents safe to run, but they also hide failures. Some failures look healthy, and others look like a different problem entirely.
 
 Here are four failures that confuse people the first time they see them:
 

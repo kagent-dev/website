@@ -27,7 +27,7 @@ sidebar:
   - group: Documentation
     items:
       - title: Overview
-        page: about
+        page: overview
         tree: true
       - title: Setup
         page: setup
@@ -130,7 +130,7 @@ sidebar:
 {{< landing-split figure="kagent/substrate-diagram.html" >}}
 kagent and Agent Substrate run AI agents on Kubernetes together. Agent Substrate is the runtime: it gives every agent its own sandbox, puts it to sleep while it waits, and wakes it in less than 500 milliseconds. kagent is the control plane on top, so platform teams get one place to deploy, manage, and govern the agents that Agent Substrate runs.
 
-[Learn more →]({{< link path="about/what-is-kagent" >}})
+[Learn more →]({{< link path="overview/what-is-kagent" >}})
 {{< /landing-split >}}
 
 ## Get started

@@ -13,7 +13,7 @@ aliases:
 
 A {{< gloss "Plugin" >}}plugin{{< /gloss >}} is a bundle of skills that you publish and attach as one unit. An agent attaches the plugin once, and lists the skills that it wants from it. Use a plugin to ship a set of skills together, or to share the same set across several agents.
 
-In this tutorial, you turn the skill from [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}) into a plugin, publish it, and switch the agent to it. The kagent UI has no page for plugins, so you work from the command line. For what a plugin can contain, see [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}) and [Core concepts]({{< link path="about/core-concepts" >}}).
+In this tutorial, you turn the skill from [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}) into a plugin, publish it, and switch the agent to it. The kagent UI has no page for plugins, so you work from the command line. For what a plugin can contain, see [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}) and [Core concepts]({{< link path="overview/core-concepts" >}}).
 
 **Time:** about 10 minutes.
 

@@ -76,7 +76,7 @@ const HOW = [
     body: "Joins one template to one harness. Callers reach it over A2A or MCP, and every chat becomes a sandboxed Session.",
     Visual: AgentVisual,
     link: "Core concepts",
-    href: `${DOCS}/about/core-concepts#agent`,
+    href: `${DOCS}/overview/core-concepts#agent`,
   },
 ];
 
@@ -243,7 +243,7 @@ export default function Home() {
               Three resources, applied with kubectl or GitOps. kagent compiles them; Agent Substrate runs them, with the Kubernetes API off the request path.
             </p>
           </div>
-          <a href={`${DOCS}/about/core-concepts`} className="group flex items-center gap-1.5 text-sm text-violet-300 hover:text-violet-200">
+          <a href={`${DOCS}/overview/core-concepts`} className="group flex items-center gap-1.5 text-sm text-violet-300 hover:text-violet-200">
             Read the core concepts <span className="transition group-hover:translate-x-0.5">→</span>
           </a>
         </div>

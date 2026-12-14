@@ -294,7 +294,7 @@ Keep the database backup after the uninstall. The backup is the only remaining c
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="about/core-concepts" >}}` title="Core concepts" subtitle="Learn the Harness, AgentTemplate, Agent, and Session model that replaces the 0.x Agent resource." >}}
+  {{< card link=`{{< link path="overview/core-concepts" >}}` title="Core concepts" subtitle="Learn the Harness, AgentTemplate, Agent, and Session model that replaces the 0.x Agent resource." >}}
   {{< card link=`{{< link path="reference/versions#release-support-and-compatibility" >}}` title="Version support" subtitle="Check which upgrade paths kagent supports from 1.0 onward." >}}
   {{< card link=`{{< link path="operations/run-and-maintain/operational-considerations" >}}` title="Operational considerations" subtitle="Replace the evaluation defaults before the new installation serves production traffic." >}}
 {{< /cards >}}
