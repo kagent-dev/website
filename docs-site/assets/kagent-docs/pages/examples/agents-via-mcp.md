@@ -233,7 +233,7 @@ Each request in this section is a blocking `tools/call`. The reply returns after
 
 Declaring the `io.modelcontextprotocol/tasks` extension changes the same tool's result. Rather than blocking, `invoke_agent` returns immediately with a task to poll, which keeps a long agent run from holding a request open. Because the handler is stateless, every request, including each poll, repeats the declaration in its `_meta`. The `tasks/cancel` method stops a run that is still working, and the `tasks/update` method answers an agent that is waiting on a person.
 
-1. Invoke the agent with the extension declared in `params._meta`. If you omit the declaration, the tool blocks, as in [List and invoke an agent by using curl](#list-and-invoke-an-agent-by-using-curl).
+1. Invoke the agent with the extension declared in `params._meta`. If you omit the declaration, the tool blocks, as in [List and invoke an agent by using curl](#list-and-invoke-an-agent-by-using-curl). {{% version exclude-if="1.0.x" %}}If the agent waits at an `AUTH_REQUIRED` URL elicitation, a blocking call cannot answer the agent. Use the tasks extension for agents that might ask a person to open a URL.{{% /version %}}
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      -H 'Content-Type: application/json' \
@@ -295,7 +295,7 @@ Declaring the `io.modelcontextprotocol/tasks` extension changes the same tool's 
      }'
    ```
 
-4. If the `status` reports `working`, send the `tasks/get` request again after the interval that `pollIntervalMs` suggests. On a `working` task, `statusMessage` contains the raw task record, because the agent has not produced text yet, so do not present it as progress text. A status of `input_required` means the agent is waiting on a person. To answer it, see [Answer an agent's question by using curl](#answer-an-agents-question-by-using-curl). A status of `cancelled` means that a `tasks/cancel` call stopped the run, so stop polling.
+4. If the `status` reports `working`, send the `tasks/get` request again after the interval that `pollIntervalMs` suggests. On a `working` task, `statusMessage` contains the raw task record, because the agent has not produced text yet, so do not present it as progress text. A status of `input_required` means the agent is waiting on a person. {{% version exclude-if="1.0.x" %}}If an A2A task waits at `AUTH_REQUIRED` for a URL elicitation, an MCP client that declares task support sees `input_required`.{{% /version %}} To answer it, see [Answer an agent's question by using curl](#answer-an-agents-question-by-using-curl). A status of `cancelled` means that a `tasks/cancel` call stopped the run, so stop polling.
 
 5. When the `status` reads `completed`, stop polling. Read `status`, not `resultType`, to decide that a run is over, because a paused task reports `resultType` as `complete` while its `status` is still `input_required`. The `result` field contains the same `content` and `structuredContent` that a blocking call returns. A run that fails also reports `completed`, so read `structuredContent.state` to tell success from failure. Example output:
    ```json
@@ -324,7 +324,7 @@ Declaring the `io.modelcontextprotocol/tasks` extension changes the same tool's 
 
 ### Answer an agent's question by using curl
 
-When an agent pauses to ask something, the task's status becomes `input_required` and `tasks/get` returns an `inputRequests` object describing what the agent needs. kagent builds the request as an MCP elicitation. To answer it, send a `tasks/update` call.
+When an agent pauses to ask something, the task's status becomes `input_required` and `tasks/get` returns an `inputRequests` object describing what the agent needs. kagent builds the request as an MCP elicitation. {{% version exclude-if="1.0.x" %}}A URL elicitation appears in `inputRequests` as a URL-mode elicitation, not as a form schema.{{% /version %}} To answer it, send a `tasks/update` call.
 
 1. Poll the paused task and read `inputRequests`. `inputRequests` is keyed by request ID, and each entry is an `elicitation/create` call whose `requestedSchema` is the schema that kagent built for the pause. Note the key, because the `tasks/update` call requires it. Example output:
    ```json
@@ -358,6 +358,7 @@ When an agent pauses to ask something, the task's status becomes `input_required
    The schema's shape depends on what the agent asked for.
    - **A question** becomes one string field per question, named `response` when the agent asks one question and `response_1`, `response_2`, and so on when it asks more than one. A question with a fixed set of choices restricts the field to those values with `enum`, and one that accepts more than one answer takes an array.
    - **A tool approval** becomes one boolean field per tool, named `approve_1`, `approve_2`, and so on. A response must decide every tool in the request.
+   {{% version exclude-if="1.0.x" %}}For a URL elicitation, the input request has `mode: "url"`, the message to show the person, and the URL to open. The request also has the MCP server's `elicitationID` when the server sent one. Send `tasks/update` with `action` set to `accept`, `decline`, or `cancel`, and omit `content`.{{% /version %}}
 
 2. Save the request ID that keys the entry.
    ```bash
