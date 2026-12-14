@@ -1,6 +1,5 @@
 ---
-title: About kagent
-linkTitle: About
+title: Overview
 description: Learn the core concepts and architecture behind kagent 1.0.
 weight: 7
 author: kagent.dev

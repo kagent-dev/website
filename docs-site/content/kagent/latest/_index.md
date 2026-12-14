@@ -26,7 +26,7 @@ sidebar:
         page: ai-assistants
   - group: Documentation
     items:
-      - title: About
+      - title: Overview
         page: about
         tree: true
       - title: Setup
