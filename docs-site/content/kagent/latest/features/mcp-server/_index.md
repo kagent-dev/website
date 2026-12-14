@@ -2,6 +2,8 @@
 title: kagent MCP server
 linkTitle: MCP server
 description: Work with kagent from Claude Code, Codex, Cursor, or any other MCP client. The controller serves an MCP server that discovers and invokes agents, manages Sessions and checkpoints, and runs work in Sandboxes.
+# The page lays out its own cards, so skip the auto-generated child grid.
+disableCards: true
 weight: 36
 author: kagent.dev
 aliases:

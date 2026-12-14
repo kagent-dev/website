@@ -1,6 +1,8 @@
 ---
 title: Features
 description: Configure what your agents can do and where they run, from the agent itself to its tools, sandboxes, schedules, policies, and models.
+# The page lays out its own cards, so skip the auto-generated child grid.
+disableCards: true
 weight: 35
 author: kagent.dev
 sidebarHidden: true

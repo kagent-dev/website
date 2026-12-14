@@ -1,6 +1,8 @@
 ---
 title: Operations
 description: Run kagent day to day, from the runtime that hosts your agents to observability, upgrades, and moving off 0.x.
+# The page lays out its own cards, so skip the auto-generated child grid.
+disableCards: true
 weight: 85
 author: kagent.dev
 aliases:

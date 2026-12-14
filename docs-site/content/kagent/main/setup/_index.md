@@ -2,6 +2,8 @@
 title: Install kagent
 linkTitle: Setup
 description: Install kagent and Agent Substrate, on a local kind cluster or on a Kubernetes cluster that you already run, with the kagent CLI or with Helm, then connect your model providers.
+# The page lays out its own cards, so skip the auto-generated child grid.
+disableCards: true
 weight: 4
 author: kagent.dev
 aliases:
