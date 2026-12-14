@@ -156,16 +156,16 @@ The bell icon on the latest message of a task opens **Task notifications**. Use 
 The UI renders an agent's replies as markdown. A fenced code block whose language is `mermaid` appears as a diagram, in the light or dark theme that the UI uses. While a diagram loads, or when its source does not parse, the UI shows the source in a code block, so a reply never loses content.
 {{% version exclude-if="1.0.x" %}}
 
-Agent replies appear directly on the conversation background, not inside a card. Tool calls appear in a collapsible tool group. Each tool row opens to show the tool's arguments and result as JSON. When the tool comes from a Model Context Protocol (MCP) server, the opened row also shows the tool description and links to that MCP server.
+Tool calls appear in a collapsible group. Each row opens to show the arguments and result as JSON, and for an MCP tool, the tool description and a link to its server.
 
 When the agent asks to run a tool that requires approval, the UI shows an approval prompt.
 
 - For one tool, select **Approve** or **Reject**. After **Reject**, enter an optional reason in **Deny reason**, and then select **Send rejection**.
 - For several tools, select **Allow** or **Deny** on each row, or select **Allow all** or **Deny all**. A denied row has a **Deny reason** field. After every row has a decision, select **Submit decisions**.
 
-After you send your decision, a record replaces the prompt. The record shows which tools you allowed and which you denied.
+After you send your decision, a record of the allowed and denied tools replaces the prompt.
 
-On chat pages, select **Keyboard shortcuts** in the sidebar, or press `?`, to open the shortcuts dialog. In the dialog, you can change or clear each configurable shortcut, reset one shortcut, or restore all shortcuts to their defaults. The following table lists the default shortcuts. On macOS, `Cmd` replaces `Ctrl`.
+On chat pages, select **Keyboard shortcuts** in the sidebar, or press `?`, to open the shortcuts dialog. In the dialog, you can change, clear, or reset each configurable shortcut, or restore all defaults. On macOS, `Cmd` replaces `Ctrl` in the following defaults.
 
 | Action | Default shortcut | Configurable |
 | ------ | ---------------- | ------------ |
@@ -188,7 +188,7 @@ While the agent replies, the **Send** button becomes **Queue**. A queued message
 
 **Stop** also moves the queue into the message box without sending it. The queue stays in place when you leave the conversation and return, but reloading the page discards it.
 
-To dictate a message, select the microphone button beside the message box, then speak. The UI adds the words after any text that you typed, in your browser's language. Typing, pasting, pressing Backspace, or pressing Delete stops dictation and leaves your edit in the message box. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
+To dictate a message, select the microphone button beside the message box, and then speak. The UI adds the words after any text that you typed, in your browser's language. Any edit to the message box, such as typing, pasting, or deleting, stops dictation. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
 {{% /version %}}
 
 ## Attach files to a message
