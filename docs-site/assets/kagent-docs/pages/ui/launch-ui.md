@@ -156,6 +156,10 @@ The bell icon on the latest message of a task opens **Task notifications**. Use 
 The UI renders an agent's replies as markdown. A fenced code block whose language is `mermaid` appears as a diagram, in the light or dark theme that the UI uses. While a diagram loads, or when its source does not parse, the UI shows the source in a code block, so a reply never loses content.
 {{% version exclude-if="1.0.x" %}}
 
+Agent replies appear as plain text on the conversation background. Tool calls appear in a collapsible tool group, and each tool row opens its arguments and result as JSON. When a tool asks for approval, the prompt shows each pending tool with **Allow** and **Deny** choices. After you decide, the prompt is replaced by a record that shows which tools were allowed or denied. For a tool from a Model Context Protocol (MCP) server that the agent uses, the opened row links to that MCP server. The row also shows the tool description.
+
+On chat pages, select **Keyboard shortcuts** in the sidebar, or press `?`, to open the shortcuts dialog. The dialog lists the message box, dictation, and conversation shortcuts. You can change, clear, reset, or restore all configurable shortcuts. By default, the send shortcut uses `Cmd+Enter` on macOS and `Ctrl+Enter` on other systems. Dictation uses `Ctrl+Shift+Space`, the message box uses `/`, and the latest message uses `End`.
+
 While the agent replies, the **Send** button becomes **Queue**. A queued message appears in the **Queued** list above the message box, and the UI sends queued messages one at a time, each after the agent finishes its turn. When a turn fails, the UI stops sending the queue.
 
 - To change a queued message, select it. The message returns to the message box, together with every message that was queued after it.
@@ -165,7 +169,7 @@ While the agent replies, the **Send** button becomes **Queue**. A queued message
 
 **Stop** also moves the queue into the message box without sending it. The queue stays in place when you leave the conversation and return, but reloading the page discards it.
 
-To dictate a message, select the microphone button beside the message box, and then speak. The UI adds the words after any text that you typed, in your browser's language. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
+To dictate a message, select the microphone button beside the message box, then speak. The UI adds the words after any text that you typed, in your browser's language. Typing, pasting, pressing Backspace, or pressing Delete stops dictation and leaves your edit in the message box. The button appears only in a browser that supports the Web Speech API, such as Chrome. The browser performs the speech recognition, and Chrome does so by sending the audio to a Google service.
 {{% /version %}}
 
 ## Attach files to a message
