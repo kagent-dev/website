@@ -130,23 +130,11 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
 2. Open the kagent dashboard. The dashboard lists your agents, models, MCP servers, and the tools that kagent discovered.
 
-   {{< tabs >}}
-   {{% tab name="macOS" %}}
    ```bash
    kagent dashboard
    ```
 
-   The command forwards the UI to `http://localhost:8082` and opens it in your browser.
-   {{% /tab %}}
-
-   {{% tab name="Linux and Windows" %}}
-   ```bash
-   kubectl port-forward -n kagent svc/kagent-ui 8082:8080
-   ```
-
-   Open `http://localhost:8082` in your browser. On these platforms, `kagent dashboard` only prints this command.
-   {{% /tab %}}
-   {{< /tabs >}}
+   The command forwards the UI to `http://localhost:8082` and opens it in your browser. When the command cannot open a browser, open `http://localhost:8082` yourself.
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 

@@ -7,8 +7,14 @@ For the binding fields and the rules that constrain a tree, see [About tools]({{
 > [!NOTE]
 > **Command line only.** This guide runs entirely from a terminal and has no steps in the kagent UI.
 
+{{% version include-if="1.0.x" %}}
 > [!IMPORTANT]
 > **A subagent binding hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For the reason and for the binding fields, see [Subagents as tools]({{< link path="features/skills-and-mcp/about-tools#subagents-as-tools" >}}).
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+> [!IMPORTANT]
+> **This tutorial uses the default `Handoff` mode, which hands over the conversation rather than returning an answer.** Once the front-line agent transfers a turn, the specialist answers that turn and the turns that follow in the same conversation. To have a parent collect a specialist's result instead, set the binding's `mode` to `AsTool`. For the binding fields, see [Subagents as tools]({{< link path="features/skills-and-mcp/about-tools#subagents-as-tools" >}}).
+{{% /version %}}
 
 Only the front-line template needs an {{< gloss "Agent" >}}Agent{{< /gloss >}}. The specialists compile under its Agent and its Harness, so they need neither of their own. For how Agents, AgentTemplates, and Harnesses fit together, see [Core concepts]({{< link path="overview/core-concepts" >}}).
 

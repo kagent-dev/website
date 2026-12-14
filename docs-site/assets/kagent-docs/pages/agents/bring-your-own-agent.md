@@ -257,6 +257,25 @@ app = KAgentApp(
     app_name=config.app_name,
 ).build()
 ```
+
+In kagent 1.0.2 and later, the `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each provide a `KAgentApp` helper that serves A2A over gRPC. Each helper takes the framework object, the agent card, and the `KAgentConfig`. Start the server with `app.build().run()`. A LangGraph graph needs a checkpointer, because an approval pauses the graph and a later request resumes it. In kagent 1.0.0 and 1.0.1, these helpers serve only A2A JSON-RPC and cannot run under a `byo` Harness.
+
+```python
+import json
+from pathlib import Path
+
+from kagent.core import KAgentConfig, materialize_from_bootstrap
+from kagent.langgraph import KAgentApp
+
+materialize_from_bootstrap("/config")
+
+app = KAgentApp(
+    graph=graph,
+    agent_card=json.loads(Path("/config/agent-card.json").read_text()),
+    config=KAgentConfig.from_file(),
+)
+app.build().run()
+```
 {{% /version %}}
 {{% version exclude-if="1.0.x" %}}
 The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each provide a `KAgentApp` helper that serves A2A in the same way. With every helper, start the server with `app.build().run()`. An entry point that passes `app.build()` to Uvicorn, as earlier releases required, does not serve gRPC.
@@ -387,7 +406,7 @@ The kagent helpers also save the bundle to `/data/kagent/bootstrap/bundle.pb`, a
 ## Known limitations
 
 - **The A2A interface is fixed.** kagent advertises `http://127.0.0.1:80` over gRPC, and `spec.byo` does not take a field that changes the address, the port, or the protocol. An image that serves A2A over only HTTP JSON-RPC cannot run on this harness.{{% version include-if="1.0.x" %}}
-- **The LangGraph, CrewAI, and OpenAI adapters do not satisfy the contract.** The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages each build a FastAPI application with A2A JSON-RPC routes, without a gRPC server. Running LangGraph, CrewAI, or the OpenAI Agents SDK under `byo` means serving A2A over gRPC yourself, as the **Any other language** tab in [Build the image](#build-the-image) describes.{{% /version %}}
+- **In kagent 1.0.0 and 1.0.1, the LangGraph, CrewAI, and OpenAI adapters do not satisfy the contract.** The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages in those releases each build a FastAPI application with A2A JSON-RPC routes, without a gRPC server. Upgrade to kagent 1.0.2 or later, or serve A2A over gRPC yourself, as the **Any other language** tab in [Build the image](#build-the-image) describes.{{% /version %}}
 - **Skills load only when the image reads them.** kagent mounts each skill and plugin that an AgentTemplate attaches, and describes them in the agent configuration. The Go helper reads that description. The Python helper does not yet read it, so a Python image runs without its skills.
 - **Long-term memory is unavailable.** Memory is configured under `spec.kagent.memory`, and only the `kagent` harness wires it up. A `byo` Harness does not take an equivalent setting. For what a BYO image would need to replace, see [Agent memory]({{< link path="features/agents/agent-memory" >}}).
 - **A broken port mapping looks like a healthy agent.** For the failure and what avoids it, see [The A2A contract](#the-a2a-contract).
