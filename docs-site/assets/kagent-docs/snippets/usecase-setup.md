@@ -11,10 +11,30 @@ If kagent already runs in your cluster, skip these steps.
 
    {{< tabs >}}
    {{% tab name="OpenAI" %}}
+   {{% version include-if="1.0.x" %}}
+   OpenAI retired `gpt-5-mini`, the model that `kagent install` sets up for OpenAI in kagent 1.0.2 and earlier, so the following commands set `gpt-6.1-terra` in a Helm values file. For more information, see [Install with CLI]({{< link path="quickstart#install-kagent" >}}).
+
+   ```bash
+   export OPENAI_API_KEY="your-api-key-here"
+   cat > kagent-values.yaml <<EOF
+   providers:
+     openAI:
+       model: gpt-6.1-terra
+   EOF
+   cat > kagent-config.yaml <<EOF
+   install:
+     kagent:
+       valuesFiles: [kagent-values.yaml]
+   EOF
+   curl -sL https://kagent.dev/install | bash && kagent --config kagent-config.yaml install
+   ```
+   {{% /version %}}
+   {{% version exclude-if="1.0.x" %}}
    ```bash
    export OPENAI_API_KEY="your-api-key-here"
    curl -sL https://kagent.dev/install | bash && kagent install
    ```
+   {{% /version %}}
    {{% /tab %}}
 
    {{% tab name="Anthropic" %}}

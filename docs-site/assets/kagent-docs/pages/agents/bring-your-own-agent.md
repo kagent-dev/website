@@ -342,7 +342,7 @@ def delete_pod(name: str, namespace: str) -> str:
 
 
 graph = create_agent(
-    model="openai:gpt-5-mini",
+    model="openai:gpt-6.1-terra",
     tools=[delete_pod],
     middleware=[
         HumanInTheLoopMiddleware(

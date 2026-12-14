@@ -85,8 +85,20 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
    {{< tabs >}}
    {{% tab name="OpenAI" %}}
+   OpenAI retired `gpt-5-mini`, the model that `kagent install` sets up for OpenAI in kagent 1.0.2 and earlier. The following commands save a Helm values file that sets `gpt-6.1-terra` instead, and a CLI configuration file that passes the values file to `kagent install`. Keep both files. You need them to [export the installation to Helm]({{< link path="operations/run-and-maintain/export-to-helm" >}}) later.
+
    ```bash
-   curl -sL https://kagent.dev/install | bash && kagent install
+   cat > kagent-values.yaml <<EOF
+   providers:
+     openAI:
+       model: gpt-6.1-terra
+   EOF
+   cat > kagent-config.yaml <<EOF
+   install:
+     kagent:
+       valuesFiles: [kagent-values.yaml]
+   EOF
+   curl -sL https://kagent.dev/install | bash && kagent --config kagent-config.yaml install
    ```
    {{% /tab %}}
 

@@ -2,8 +2,15 @@ A ModelConfig is a Kubernetes custom resource that names one model at one provid
 
 The kagent installation creates a `default-model-config` ModelConfig from the provider API key that you supply at install time, so a first agent does not need extra setup. To use a different provider, a different model, or a different set of credentials, create additional ModelConfigs.
 
+{{% version include-if="1.0.x" %}}
+For the `OpenAI` provider, which is the default, `kagent install` sets `default-model-config` to the `gpt-5-mini` model with the Responses API. To install with a current model, follow the OpenAI steps in [Install with CLI]({{< link path="quickstart#install-kagent" >}}). To fix an existing installation, set the model in `default-model-config`.
+
+```bash
+kubectl patch modelconfig default-model-config -n kagent --type merge -p '{"spec":{"model":"gpt-6.1-terra"}}'
+```
+{{% /version %}}
 {{% version exclude-if="1.0.x" %}}
-For the `OpenAI` provider, which is the default, `default-model-config` uses the `gpt-5-mini` model with the Responses API. To change the model, set the `providers.openAI.model` Helm value. To change the API format, or to point the default at an endpoint that serves only the Chat Completions API, see [Choose an API format]({{< link path="setup/model-providers/byo-openai#choose-an-api-format" >}}).
+For the `OpenAI` provider, which is the default, `default-model-config` uses the `gpt-6.1-terra` model with the Responses API. To change the model, set the `providers.openAI.model` Helm value. To change the API format, or to point the default at an endpoint that serves only the Chat Completions API, see [Choose an API format]({{< link path="setup/model-providers/byo-openai#choose-an-api-format" >}}).
 {{% /version %}}
 
 ## Configure a ModelConfig {#how-a-modelconfig-reaches-an-agent}
