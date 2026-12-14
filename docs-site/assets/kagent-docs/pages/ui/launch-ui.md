@@ -156,9 +156,28 @@ The bell icon on the latest message of a task opens **Task notifications**. Use 
 The UI renders an agent's replies as markdown. A fenced code block whose language is `mermaid` appears as a diagram, in the light or dark theme that the UI uses. While a diagram loads, or when its source does not parse, the UI shows the source in a code block, so a reply never loses content.
 {{% version exclude-if="1.0.x" %}}
 
-Agent replies appear directly on the conversation background, not inside a card. Tool calls appear in a collapsible tool group, and each tool row opens its arguments and result as JSON. When a tool asks for approval, the prompt shows each pending tool with **Allow** and **Deny** choices. After you decide, the prompt is replaced by a record that shows which tools were allowed or denied. For a tool from a Model Context Protocol (MCP) server that the agent uses, the opened row links to that MCP server. The row also shows the tool description.
+Agent replies appear directly on the conversation background, not inside a card. Tool calls appear in a collapsible tool group. Each tool row opens to show the tool's arguments and result as JSON. When the tool comes from a Model Context Protocol (MCP) server, the opened row also shows the tool description and links to that MCP server.
 
-On chat pages, select **Keyboard shortcuts** in the sidebar, or press `?`, to open the shortcuts dialog. The dialog lists the message box, dictation, and conversation shortcuts. You can change, clear, reset, or restore all configurable shortcuts. `Enter` sends a message. By default, the alternate send shortcut is `Cmd+Enter` on macOS and `Ctrl+Enter` on other systems, and dictation is `Cmd+Shift+Space` on macOS and `Ctrl+Shift+Space` on other systems. The message box shortcut is `/`, and the latest message shortcut is `End`.
+When the agent asks to run a tool that requires approval, the UI shows an approval prompt.
+
+- For one tool, select **Approve** or **Reject**. After **Reject**, enter an optional reason in **Deny reason**, and then select **Send rejection**.
+- For several tools, select **Allow** or **Deny** on each row, or select **Allow all** or **Deny all**. A denied row has a **Deny reason** field. After every row has a decision, select **Submit decisions**.
+
+After you send your decision, a record replaces the prompt. The record shows which tools you allowed and which you denied.
+
+On chat pages, select **Keyboard shortcuts** in the sidebar, or press `?`, to open the shortcuts dialog. In the dialog, you can change or clear each configurable shortcut, reset one shortcut, or restore all shortcuts to their defaults. The following table lists the default shortcuts. On macOS, `Cmd` replaces `Ctrl`.
+
+| Action | Default shortcut | Configurable |
+| ------ | ---------------- | ------------ |
+| Send a message | `Enter` | No |
+| Add a new line | `Shift+Enter` | No |
+| Send a message (alternate) | `Ctrl+Enter` | Yes |
+| Go to the message box | `/` | Yes |
+| Start or stop dictation | `Ctrl+Shift+Space` | Yes |
+| Stop dictation | `Esc` | No |
+| Jump to the latest message | `End` | Yes |
+| Show shortcuts | `?` | Yes |
+| Show shortcuts while you type | `Ctrl+/` | Yes |
 
 While the agent replies, the **Send** button becomes **Queue**. A queued message appears in the **Queued** list above the message box, and the UI sends queued messages one at a time, each after the agent finishes its turn. When a turn fails, the UI stops sending the queue.
 
