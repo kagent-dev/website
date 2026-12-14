@@ -1,8 +1,0 @@
----
-title: Call an agent over A2A
-description: Use the A2A service that the kagent controller serves to read an Agent's card, send it a message, and stream a reply.
-weight: 30
-author: kagent.dev
----
-
-{{< reuse "kagent-docs/pages/examples/a2a-agents.md" >}}

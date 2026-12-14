@@ -12,9 +12,9 @@ Review the following table of kagent tools. Bind only the tools that the agent n
 
 ## Before you begin
 
-1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
+1. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="features/sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
 
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that your installation has a Harness on kagent's native runtime and a `default-model-config` ModelConfig. The steps in this guide use the `kagent-default` Harness that `kagent install` creates. If you created a Harness yourself, use its name instead.
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that your installation has a Harness on kagent's native runtime and a `default-model-config` ModelConfig. The steps in this guide use the `kagent-default` Harness that `kagent install` creates. If you created a Harness yourself, use its name instead.
 
 3. Confirm that the `kagent-api` MCP server is accepted.
    ```bash
@@ -124,10 +124,7 @@ Review the following table of kagent tools. Bind only the tools that the agent n
    Exit code: 0
    ```
 
-2. [Launch the kagent UI]({{< link path="ui/launch-ui" >}}) to check which tools the agent called. Leave the following command running, then open [http://localhost:8082](http://localhost:8082).
-   ```bash
-   kagent dashboard
-   ```
+2. [Launch the kagent UI]({{< link path="features/ui/launch-ui" >}}) to check which tools the agent called.
 
    Open the `code-runner` agent's Session. The conversation view shows each tool call and its result. Check that the program exited successfully and that the agent deleted its Sandbox.
 
@@ -147,7 +144,7 @@ Review the following table of kagent tools. Bind only the tools that the agent n
 
 An agent owns the Sandboxes that it creates under the identity that its MCP connection authenticated, not under the identity of the person that the agent is talking to. A {{< gloss "Session" >}}Session{{< /gloss >}} share token does not grant access to a Sandbox. Use the identity of the MCP connection to list or delete those Sandboxes.
 
-To have the agent create Sandboxes as the person who invoked it, turn on token propagation, as described in the next section. To create Sandboxes under your own identity without an agent, connect an authenticated client as described in [Use sandboxes from an MCP client]({{< link path="sandboxes/mcp-clients" >}}).
+To have the agent create Sandboxes as the person who invoked it, turn on token propagation, as described in the next section. To create Sandboxes under your own identity without an agent, connect an authenticated client as described in [Use sandboxes from an MCP client]({{< link path="features/mcp-server/sandboxes" >}}).
 
 ## Create Sandboxes as the invoking user
 
@@ -185,6 +182,6 @@ kubectl delete agenttemplate code-runner -n kagent
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="sandboxes/mcp-clients" >}}` title="Use sandboxes from an MCP client" subtitle="Give Claude Code or Cursor the same sandbox tools." >}}
-  {{< card link=`{{< link path="sandboxes/about" >}}` title="About sandboxes" subtitle="Review the lifecycle, storage, and network rules that apply to every Sandbox." >}}
+  {{< card link=`{{< link path="features/mcp-server/sandboxes" >}}` title="Use sandboxes from an MCP client" subtitle="Give Claude Code or Cursor the same sandbox tools." >}}
+  {{< card link=`{{< link path="features/sandboxes/about" >}}` title="About sandboxes" subtitle="Review the lifecycle, storage, and network rules that apply to every Sandbox." >}}
 {{< /cards >}}

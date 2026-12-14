@@ -1,1 +1,1 @@
-The [OTel stack]({{< link path="observability/otel-stack" >}}) sends traces to Tempo, and the [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack" >}}) sends traces to Jaeger. Both guides turn on tracing.
+The [OTel stack]({{< link path="operations/observability/otel-stack" >}}) sends traces to Tempo, and the [Lightweight OTel stack]({{< link path="operations/observability/lightweight-otel-stack" >}}) sends traces to Jaeger. Both guides turn on tracing.

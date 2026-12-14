@@ -1,0 +1,53 @@
+# Weekly check that the upstream skills behind plugins/kagent/ have not moved on.
+#
+# plugins/kagent/catalog.json pins, for each published skill, the commit of the
+# kagent or Agent Substrate contributor skill that it was adapted from.
+# scripts/check-upstream-skills.py lists what changed in those upstream folders
+# since the pinned commits. When something changed, this workflow opens an issue
+# with the report, or updates the open one, so a maintainer can carry the change
+# over and move the pins forward. See plugins/kagent/README.md.
+
+name: Upstream agent skills
+
+on:
+  schedule:
+    - cron: '37 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare the upstream skills with the pinned commits
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python3 scripts/check-upstream-skills.py --output report.md
+          rc=$?
+          set -e
+          if [ "$rc" -eq 2 ]; then exit 1; fi
+          echo "changed=$([ "$rc" -eq 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the tracking issue
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: Upstream agent skills changed
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "in:title \"$TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file report.md
+            echo "Updated issue #$number"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file report.md
+          fi

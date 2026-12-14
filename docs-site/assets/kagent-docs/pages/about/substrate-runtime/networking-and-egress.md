@@ -1,9 +1,11 @@
-An agent reaches the network only through Agent Substrate's egress gateway, and the gateway authorizes every connection against a policy attached to that {{< gloss "Actor" >}}Actor{{< /gloss >}}. The policy is default-deny. An Actor can attempt any request, and the gateway denies the ones that no rule allows. kagent derives the policy from the AgentTemplate, so a documented agent works without any egress configuration of its own. An Agent can also select EgressPolicy resources, which grant destinations that the AgentTemplate does not name. For more information, see [Egress policies]({{< link path="agents/egress-policies" >}}). A standalone Sandbox has no derived destinations, so its policy allows only what the EgressPolicy resources of its SandboxTemplate grant. For more information, see [Grant network access]({{< link path="sandboxes/templates#grant-network-access" >}}).
+{{< tutorial-banner >}}
+
+An agent reaches the network only through Agent Substrate's egress gateway, and the gateway authorizes every connection against a policy attached to that {{< gloss "Actor" >}}Actor{{< /gloss >}}. The policy is default-deny. An Actor can attempt any request, and the gateway denies the ones that no rule allows. kagent derives the policy from the AgentTemplate, so a documented agent works without any egress configuration of its own. An Agent can also select EgressPolicy resources, which grant destinations that the AgentTemplate does not name. For more information, see [Egress policies]({{< link path="features/policies" >}}). A standalone Sandbox has no derived destinations, so its policy allows only what the EgressPolicy resources of its SandboxTemplate grant. For more information, see [Grant network access]({{< link path="features/sandboxes/templates#grant-network-access" >}}).
 
 > [!NOTE]
 > The gateway terminates TLS, so hostname rules constrain encrypted traffic as well as cleartext. An HTTPS request is decrypted at the gateway, matched against the policy's hostnames, and re-originated to the destination. A TLS passthrough rule is the exception, because the gateway forwards this connection without decrypting it. For details, see [Traffic types](#traffic-types).
 
-For the inbound half of the picture, and for the NetworkPolicy that protects Workers, see [Sandboxing]({{< link path="about/substrate-runtime/sandboxing#default-network-posture" >}}).
+For the inbound half of the picture, and for the NetworkPolicy that protects Workers, see [Sandboxing]({{< link path="operations/runtime/sandboxing#default-network-posture" >}}).
 
 ## How the gateway authorizes a connection
 
@@ -62,16 +64,16 @@ kagent compiles this host set into the Actor's policy when it creates the Actor.
 
 kagent fixes the inferred host set when it compiles the revision. An agent also reaches the destinations of every EgressPolicy that its Agent selects, in its `spec.egressPolicyRefs` field. The gateway denies every other destination, including a web page that a model decides to fetch partway through a Session.
 
-When kagent applies the policy to an Actor, it merges the inferred destinations with the EgressPolicy grants. An EgressPolicy can only add destinations. For the same origin and header, an inferred credential takes precedence over a credential from an EgressPolicy. For how to grant a destination, see [Grant access to a destination]({{< link path="agents/egress-policies#grant-access-to-a-destination" >}}).
+When kagent applies the policy to an Actor, it merges the inferred destinations with the EgressPolicy grants. An EgressPolicy can only add destinations. For the same origin and header, an inferred credential takes precedence over a credential from an EgressPolicy. For how to grant a destination, see [Grant access to a destination]({{< link path="features/policies#grant-access-to-a-destination" >}}).
 
-An agent also needs a route to the OpenTelemetry collector, or its traces never leave the sandbox and the kagent UI shows nothing for this Session. kagent adds the collector host for agents on every harness, `byo` included. A `byo` image that exports to a telemetry backend of its own, through a Harness `spec.env` entry, has no route to that backend, because the AgentTemplate never named it. For more information, see [Harness coverage]({{< link path="observability/tracing#harness-coverage" >}}).
+An agent also needs a route to the OpenTelemetry collector, or its traces never leave the sandbox and the kagent UI shows nothing for this Session. kagent adds the collector host for agents on every harness, `byo` included. A `byo` image that exports to a telemetry backend of its own, through a Harness `spec.env` entry, has no route to that backend, because the AgentTemplate never named it. For more information, see [Harness coverage]({{< link path="operations/observability/tracing#harness-coverage" >}}).
 
 ## Policy changes
 
 The gateway caches each Actor's policy rather than fetching it per request, so policy changes are eventually consistent. The cache holds an entry for 10 seconds by default, so a policy that is created, updated, or deleted reaches new requests within that window. Deleting a policy produces denials rather than an absence of enforcement, because the gateway caches the absence too.
 
 > [!IMPORTANT]
-> A Session pins the revision it was created from, so editing an AgentTemplate does not move an existing Session onto a new set of inferred destinations. To pick up a changed model or tool destination,{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session. EgressPolicy grants are the exception. kagent applies a change to an Agent's `egressPolicyRefs`, or to a selected EgressPolicy, to the running and suspended Actors of existing Sessions as well.
+> A Session pins the revision it was created from, so editing an AgentTemplate does not move an existing Session onto a new set of inferred destinations. To pick up a changed model or tool destination,{{% version exclude-if="1.0.x" %}} [upgrade the Session]({{< link path="operations/run-and-maintain/operational-considerations#upgrade-a-session" >}}) or{{% /version %}} create a new Session. EgressPolicy grants are the exception. kagent applies a change to an Agent's `egressPolicyRefs`, or to a selected EgressPolicy, to the running and suspended Actors of existing Sessions as well.
 
 ## Diagnose a denied request
 
@@ -95,7 +97,7 @@ A `503` means that the gateway could not reach the control plane or a credential
 
 An allowed request is logged the same way, with its status, the `http.host` and `http.path` it matched on, and the `substrate.connect.authority` address the Actor originally dialed. The log is therefore the quickest way to see what an agent actually reaches.
 
-The compiled policy is not readable through `kubectl` or `kagent`. Treat the AgentTemplate and the Agent's selected EgressPolicy resources as the source of truth for what an agent is meant to reach. A destination that is missing from the log is missing from both. To check whether kagent admitted the Agent's EgressPolicy grants, read the Agent's `EgressPoliciesApplied` condition. For the reasons that this condition reports, see [Troubleshoot a grant]({{< link path="agents/egress-policies#troubleshoot-a-grant" >}}).
+The compiled policy is not readable through `kubectl` or `kagent`. Treat the AgentTemplate and the Agent's selected EgressPolicy resources as the source of truth for what an agent is meant to reach. A destination that is missing from the log is missing from both. To check whether kagent admitted the Agent's EgressPolicy grants, read the Agent's `EgressPoliciesApplied` condition. For the reasons that this condition reports, see [Troubleshoot a grant]({{< link path="features/policies#troubleshoot-a-grant" >}}).
 
 ## Credential injection
 

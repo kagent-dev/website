@@ -1,0 +1,17 @@
+{
+  "name": "kagent-dev",
+  "description": "Plugins from the kagent project.",
+  "owner": {
+    "name": "kagent",
+    "url": "https://kagent.dev"
+  },
+  "plugins": [
+    {
+      "name": "kagent",
+      "source": "./plugins/kagent",
+      "description": "Skills that teach your AI coding assistant to install, use, and troubleshoot kagent and the Agent Substrate runtime under it.",
+      "category": "development",
+      "tags": ["kubernetes", "agents"]
+    }
+  ]
+}

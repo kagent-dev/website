@@ -1,8 +1,8 @@
 An agent's prompt grows with the conversation: every message, tool call, and tool result accumulates, and long sessions eventually exceed the model's context window or degrade answer quality. Context compaction solves that by summarizing older session events so the prompt stays bounded while the agent keeps enough recent context to stay coherent.
 
-This page applies to [declarative agents]({{< link path="agents/declarative-agents" >}}), which run on the `kagent` harness. Compaction is a `spec.kagent` setting, so a Harness that selects `codex`, `claude`, or `byo` does not take compaction settings. Omitting the `compaction` block leaves the history uncompacted.
+This page applies to [declarative agents]({{< link path="features/agents/declarative-agents" >}}), which run on the `kagent` harness. Compaction is a `spec.kagent` setting, so a Harness that selects `codex`, `claude`, or `byo` does not take compaction settings. Omitting the `compaction` block leaves the history uncompacted.
 
-Compaction is configured on the {{< gloss "Harness" >}}Harness{{< /gloss >}}, not on the {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. The setting belongs to the runner that drives the root agent, so the same AgentTemplate compacts differently on two Harnesses that set different values. An AgentTemplate cannot enable, disable, or tune compaction on its own. [Agent memory]({{< link path="agents/agent-memory" >}}) follows the same Harness-versus-AgentTemplate split.
+Compaction is configured on the {{< gloss "Harness" >}}Harness{{< /gloss >}}, not on the {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. The setting belongs to the runner that drives the root agent, so the same AgentTemplate compacts differently on two Harnesses that set different values. An AgentTemplate cannot enable, disable, or tune compaction on its own. [Agent memory]({{< link path="features/agents/agent-memory" >}}) follows the same Harness-versus-AgentTemplate split.
 
 Two strategies ship, and both are configured on the same field:
 
@@ -50,7 +50,7 @@ spec:
       location: s3://ate-snapshots/kagent/
 ```
 
-`Harness.spec.kagent.compaction` is the only field this page owns. The generated [API reference]({{< link path="reference/api-ref#kagentharnesscompaction" >}}) carries the field-by-field schema, with types, defaults, and validation rules. [Agent harness]({{< link path="agents/agent-harness" >}}) carries the complete Harness schema, including `workload`, `substrate`, and the harness selection.
+`Harness.spec.kagent.compaction` is the only field this page owns. The generated [API reference]({{< link path="reference/api-ref#kagentharnesscompaction" >}}) carries the field-by-field schema, with types, defaults, and validation rules. [Agent harness]({{< link path="features/agents/agent-harness" >}}) carries the complete Harness schema, including `workload`, `substrate`, and the harness selection.
 
 The table below lists the compaction fields and their requirements:
 
@@ -92,12 +92,12 @@ kagent agent get <agent-name>
 kubectl get agent <agent-name> -n kagent -o jsonpath='{.status.conditions}' | jq
 ```
 
-For more information, see [Your first agent]({{< link path="get-started/your-first-agent" >}}).
+For more information, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="agents/declarative-agents" >}}` title="Declarative agents" subtitle="Configure the rest of the kagent harness that compaction is enabled on." >}}
-  {{< card link=`{{< link path="agents/agent-memory" >}}` title="Agent memory" subtitle="Give agents on this Harness memory that outlasts a single conversation." >}}
+  {{< card link=`{{< link path="features/agents/declarative-agents" >}}` title="Declarative agents" subtitle="Configure the rest of the kagent harness that compaction is enabled on." >}}
+  {{< card link=`{{< link path="features/agents/agent-memory" >}}` title="Agent memory" subtitle="Give agents on this Harness memory that outlasts a single conversation." >}}
   {{< card link=`{{< link path="reference/api-ref#kagentharnesscompaction" >}}` title="API reference" subtitle="Field-by-field schema for Harness.spec.kagent.compaction." >}}
 {{< /cards >}}

@@ -2,7 +2,7 @@ A declarative agent is an agent that you describe rather than build. In an {{< g
 
 ## Declarative agents and BYO agents
 
-kagent runs an agent in one of two ways depending on who owns the agentic loop. A declarative agent hands the loop to kagent. A [BYO agent]({{< link path="agents/bring-your-own-agent" >}}) keeps the loop inside a container image that you build and maintain, and kagent runs the image instead.
+kagent runs an agent in one of two ways depending on who owns the agentic loop. A declarative agent hands the loop to kagent. A [BYO agent]({{< link path="features/agents/bring-your-own-agent" >}}) keeps the loop inside a container image that you build and maintain, and kagent runs the image instead.
 
 | | Declarative agent | BYO agent |
 | --- | --- | --- |
@@ -10,11 +10,11 @@ kagent runs an agent in one of two ways depending on who owns the agentic loop. 
 | What executes the agent | kagent's built-in Go engine | The container image that you build |
 | Where the behavior is defined | The AgentTemplate | The image, which might read the AgentTemplate |
 | Changing the behavior | Edit the AgentTemplate | Rebuild the image, unless the image reads the configuration that kagent delivers |
-| [Structured output]({{< link path="agents/structured-output" >}}), [long-term memory]({{< link path="agents/agent-memory" >}}), and UI file attachments | Supported | Unsupported |
+| [Structured output]({{< link path="features/agents/structured-output" >}}), [long-term memory]({{< link path="features/agents/agent-memory" >}}), and UI file attachments | Supported | Unsupported |
 
-Both routes receive the same resolved agent configuration, run in the same sandbox, follow the same snapshot policy, and route through the same gateway. For how a BYO image reads that configuration, and what its agent card leaves out, see [Compare BYO and declarative agents]({{< link path="agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
+Both routes receive the same resolved agent configuration, run in the same sandbox, follow the same snapshot policy, and route through the same gateway. For how a BYO image reads that configuration, and what its agent card leaves out, see [Compare BYO and declarative agents]({{< link path="features/agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
 
-The `codex` and `claude` harnesses provide a third route, in which a coding agent owns the loop and takes its configuration from the AgentTemplate. To compare all options side by side, see [Choose a harness]({{< link path="agents/agent-harness#choose-a-harness" >}}).
+The `codex` and `claude` harnesses provide a third route, in which a coding agent owns the loop and takes its configuration from the AgentTemplate. To compare all options side by side, see [Choose a harness]({{< link path="features/agents/agent-harness#choose-a-harness" >}}).
 
 ## Configure the kagent harness
 
@@ -32,11 +32,11 @@ spec:
       eventRetentionSize: 20
 ```
 
-Compaction offers two strategies. Tail retention summarizes the older history once the prompt passes a token count, while a sliding window summarizes each group of completed invocations as the conversation goes. Setting `compaction` requires at least one of these two strategies, and setting both is valid. For the rules that the API server enforces, see [Context management]({{< link path="agents/context-management" >}}).
+Compaction offers two strategies. Tail retention summarizes the older history once the prompt passes a token count, while a sliding window summarizes each group of completed invocations as the conversation goes. Setting `compaction` requires at least one of these two strategies, and setting both is valid. For the rules that the API server enforces, see [Context management]({{< link path="features/agents/context-management" >}}).
 
 | Field | Description |
 | ----- | ----------- |
-| `memory.modelConfigRef.name` | The {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that supplies the embedding model. Required when `memory` is set. To use a ModelConfig outside the Harness's namespace, also set `memory.modelConfigRef.namespace`. That ModelConfig must admit the Harness's namespace, as described in [Share a ModelConfig across namespaces]({{< link path="setup/model-providers/about-model-providers#share-a-modelconfig-across-namespaces" >}}). Setting `memory` gives every agent on this Harness memory that persists across conversations. For how agents store and retrieve it, see [Agent memory]({{< link path="agents/agent-memory" >}}). |
+| `memory.modelConfigRef.name` | The {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} that supplies the embedding model. Required when `memory` is set. To use a ModelConfig outside the Harness's namespace, also set `memory.modelConfigRef.namespace`. That ModelConfig must admit the Harness's namespace, as described in [Share a ModelConfig across namespaces]({{< link path="setup/model-providers/about-model-providers#share-a-modelconfig-across-namespaces" >}}). Setting `memory` gives every agent on this Harness memory that persists across conversations. For how agents store and retrieve it, see [Agent memory]({{< link path="features/agents/agent-memory" >}}). |
 | `memory.ttlDays` | How many days a stored memory entry stays valid. Minimum 1. When omitted, the server applies a default of 15 days. |
 | `compaction.tokenThreshold` | Tail retention. The prompt token count that triggers a summary. Once the prompt passes this count, kagent summarizes the older history before the next model call. Requires `compaction.eventRetentionSize`. |
 | `compaction.eventRetentionSize` | Tail retention. The number of most recent events that kagent leaves out of that summary, so the latest exchanges reach the model in full. Requires `compaction.tokenThreshold`. |
@@ -44,7 +44,7 @@ Compaction offers two strategies. Tail retention summarizes the older history on
 | `compaction.overlapSize` | Sliding window. The number of already-summarized invocations that kagent includes in the next summary, so that consecutive summaries overlap and carry context forward. Requires `compaction.compactionInterval`. |
 | `compaction.summarizer` | Both strategies. The ModelConfig and prompt template that write the summaries. When omitted, kagent summarizes with the agent's own model and the engine's default prompt. |
 
-For the fields that every Harness shares, such as the workload image and the Agent Substrate placement, see [Configure a Harness]({{< link path="agents/agent-harness#configure-a-harness" >}}).
+For the fields that every Harness shares, such as the workload image and the Agent Substrate placement, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
 
 ## Apply a complete declarative agent
 
@@ -109,13 +109,13 @@ To confirm that the Agent is ready, run the following command. In the output, `R
 kagent agent get my-agent
 ```
 
-A `READY` value of `False` immediately after you apply the Agent is expected, because kagent builds a snapshot of the agent before it reports the Agent ready. If `READY` stays `False`, read the conditions on the Agent to find the stage that failed, asdescribed in [Your first agent]({{< link path="get-started/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}). To start a conversation with the agent, see [Create a Session]({{< link path="get-started/your-first-agent#create-a-session" >}}).
+A `READY` value of `False` immediately after you apply the Agent is expected, because kagent builds a snapshot of the agent before it reports the Agent ready. If `READY` stays `False`, read the conditions on the Agent to find the stage that failed, asdescribed in [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}). To start a conversation with the agent, see [Create a Session]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-session" >}}).
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="agents/system-prompts" >}}` title="System prompts" subtitle="Write the instruction that shapes what a declarative agent does." >}}
-  {{< card link=`{{< link path="skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind the tools that the agent can call." >}}
-  {{< card link=`{{< link path="agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the kagent harness against the other three." >}}
-  {{< card link=`{{< link path="agents/bring-your-own-agent" >}}` title="Bring your own agent" subtitle="Run an agent that you built yourself, on your own container image." >}}
+  {{< card link=`{{< link path="features/agents/system-prompts" >}}` title="System prompts" subtitle="Write the instruction that shapes what a declarative agent does." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind the tools that the agent can call." >}}
+  {{< card link=`{{< link path="features/agents/agent-harness" >}}` title="Agent harness" subtitle="Compare the kagent harness against the other three." >}}
+  {{< card link=`{{< link path="features/agents/bring-your-own-agent" >}}` title="Bring your own agent" subtitle="Run an agent that you built yourself, on your own container image." >}}
 {{< /cards >}}

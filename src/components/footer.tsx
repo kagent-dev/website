@@ -23,17 +23,17 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/get-started" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/tutorials" className="text-sm text-muted-foreground hover:text-primary">
                   Quick Start
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/get-started/your-first-agent" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/tutorials/build-and-configure/your-first-agent" className="text-sm text-muted-foreground hover:text-primary">
                   First Agent Guide
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/get-started/your-first-mcp-tool" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/tutorials/add-tools-and-skills/your-first-mcp-tool" className="text-sm text-muted-foreground hover:text-primary">
                   First MCP Tool
                 </Link>
               </li>
@@ -45,17 +45,17 @@ export default function Footer() {
             <h3 className="text-sm font-semibold mb-4">Documentation</h3>
             <ul className="space-y-3">
               <li>
-                <Link href="/docs/kagent/latest/about/what-is-kagent" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/overview/what-is-kagent" className="text-sm text-muted-foreground hover:text-primary">
                   What is kagent
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/about/architecture" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/overview/kagent-architecture" className="text-sm text-muted-foreground hover:text-primary">
                   Architecture
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/about" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/overview" className="text-sm text-muted-foreground hover:text-primary">
                   Core Concepts
                 </Link>
               </li>
@@ -82,12 +82,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/examples/a2a-agents" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/tutorials/connect-agents/a2a-agents" className="text-sm text-muted-foreground hover:text-primary">
                   A2A Agents
                 </Link>
               </li>
               <li>
-                <Link href="/docs/kagent/latest/examples/documentation-agent" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/docs/kagent/latest/tutorials/use-cases/documentation-agent" className="text-sm text-muted-foreground hover:text-primary">
                   Documentation Agent
                 </Link>
               </li>

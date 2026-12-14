@@ -1,0 +1,43 @@
+# Checks the kagent plugin for AI coding assistants: plugins/kagent/, which
+# .claude-plugin/marketplace.json lists for Claude Code and GitHub Copilot.
+# It validates the marketplace and the plugin with Claude Code, and installs
+# the plugin from the marketplace with GitHub Copilot CLI. Neither needs a
+# login. See plugins/kagent/README.md.
+
+name: Agent plugin
+
+on:
+  pull_request:
+    paths:
+      - 'plugins/**'
+      - '.claude-plugin/**'
+      - '.github/workflows/agent-skills.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The Claude Code and Copilot CLIs need a current Node.js.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # The missing `version` warning is expected; see plugins/kagent/README.md.
+      - name: Validate the plugin and marketplace with Claude Code
+        run: |
+          npx -y @anthropic-ai/claude-code plugin validate ./.claude-plugin/marketplace.json
+          npx -y @anthropic-ai/claude-code plugin validate ./plugins/kagent
+
+      - name: Install the plugin with GitHub Copilot CLI
+        run: |
+          set -euo pipefail
+          export HOME=$(mktemp -d)
+          npx -y @github/copilot plugin marketplace add "$GITHUB_WORKSPACE"
+          npx -y @github/copilot plugin install kagent@kagent-dev | tee install.log
+          grep -q "installed successfully" install.log || { echo "::error::Copilot CLI did not install the kagent plugin"; exit 1; }

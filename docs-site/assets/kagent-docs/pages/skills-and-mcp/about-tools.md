@@ -27,13 +27,13 @@ tools:
 | `mcp.server.name` | Required. The server's name. |
 | `mcp.server.namespace` | Optional. The server's namespace. Defaults to the AgentTemplate's namespace. For the conditions that a server in another namespace must meet, see [Share an MCP server across namespaces](#share-an-mcp-server-across-namespaces). |
 | `mcp.tools` | Optional. The names of the tools to bind, up to 50. Duplicates are collapsed. Omit the list, or leave it empty, to expose every tool on the server. On the Claude {{< gloss "Harness" >}}Harness{{< /gloss >}}, a list does not narrow the server. See [Tool selection on the Claude harness](#tool-selection-on-the-claude-harness). |
-| `mcp.requireApproval` | Optional. Pauses the agent for a person's approval before each call to a tool that this binding exposes. On the Claude harness, the pause covers every tool on the server, because Claude approves one server at a time rather than one tool at a time. Omit the field to run the bound tools without approval. For more information, see [Human in the loop]({{< link path="agents/human-in-the-loop#require-approval-for-a-tool" >}}). |
+| `mcp.requireApproval` | Optional. Pauses the agent for a person's approval before each call to a tool that this binding exposes. On the Claude harness, the pause covers every tool on the server, because Claude approves one server at a time rather than one tool at a time. Omit the field to run the bound tools without approval. For more information, see [Human in the loop]({{< link path="features/agents/human-in-the-loop#require-approval-for-a-tool" >}}). |
 
 ### Runtime tool discovery {#runtime-tool-discovery}
 
 On the kagent harness, an agent discovers MCP tools when it prepares an invocation. Startup, readiness checks, and Session resume do not wait for HTTP or Server-Sent Events (SSE) connections. These paths do not start `stdio` MCP processes.
 
-Runtime discovery applies the `mcp.tools` list before the model sees the catalog. If one server's catalog cannot be listed, that server's tools are omitted for the current Agent2Agent (A2A) execution. Tools from other MCP servers remain available. The next execution retries the omitted server, and the agent logs a warning each time it omits one. To find a server that the agent skipped, see [An agent is missing tools from an MCP server]({{< link path="operations/debug#missing-mcp-tools" >}}). When the server publishes cache metadata, the cached catalog stays filtered. The cached catalog is refreshed when the server's cache expires or when the server sends a tool-list change notification.
+Runtime discovery applies the `mcp.tools` list before the model sees the catalog. If one server's catalog cannot be listed, that server's tools are omitted for the current Agent2Agent (A2A) execution. Tools from other MCP servers remain available. The next execution retries the omitted server, and the agent logs a warning each time it omits one. To find a server that the agent skipped, see [An agent is missing tools from an MCP server]({{< link path="operations/run-and-maintain/debug#missing-mcp-tools" >}}). When the server publishes cache metadata, the cached catalog stays filtered. The cached catalog is refreshed when the server's cache expires or when the server sends a tool-list change notification.
 
 This runtime discovery is separate from controller-side discovery. Controller-side discovery records `status.discoveredTools` on the RemoteMCPServer and fills UI tool pickers, as described in [Tools ecosystem]({{< link path="reference/tools-ecosystem#read-the-tools-that-a-server-serves" >}}).
 
@@ -71,7 +71,7 @@ spec:
 | Field | Description |
 | ----- | ----------- |
 | `kagent.dev/discovery` label | The controller does not have a caller token, so controller-side tool discovery against this server fails. Set the label to `disabled` to turn discovery off. For more information, see [Turn tool discovery off for a server]({{< link path="reference/tools-ecosystem#turn-tool-discovery-off-for-a-server" >}}). |
-| `tokenPassthrough` | Sends the caller's bearer token as `Authorization: Bearer <token>`. The RemoteMCPServer cannot also set an `Authorization` header in `headersFrom`. The `codex` and `claude` harnesses reject a RemoteMCPServer that sets this field. For more information, see [Tool and skill support]({{< link path="agents/agent-harness#tool-and-skill-support" >}}). |
+| `tokenPassthrough` | Sends the caller's bearer token as `Authorization: Bearer <token>`. The RemoteMCPServer cannot also set an `Authorization` header in `headersFrom`. The `codex` and `claude` harnesses reject a RemoteMCPServer that sets this field. For more information, see [Tool and skill support]({{< link path="features/agents/agent-harness#tool-and-skill-support" >}}). |
 
 Every model and MCP server that an agent reaches at the server's origin must also forward the caller's token. Otherwise, the Agent reports the `Compatible` condition as `False`. For more information, see [Forward the caller's token]({{< link path="setup/model-providers/about-model-providers#forward-the-callers-token" >}}).
 
@@ -96,7 +96,7 @@ spec:
     expirationSeconds: 900
 ```
 
-The following fields set the token that the server receives.{{% upstream %}} For the token's claims and how the server validates it, see [Actor tokens for other services]({{< link path="about/substrate-runtime/identity#actor-tokens-for-other-services" >}}).{{% /upstream %}}
+The following fields set the token that the server receives.{{% upstream %}} For the token's claims and how the server validates it, see [Actor tokens for other services]({{< link path="operations/runtime/identity#actor-tokens-for-other-services" >}}).{{% /upstream %}}
 
 | Field | Description |
 | ----- | ----------- |
@@ -152,7 +152,7 @@ The following fields control which namespaces can bind the server.
 | Field | Description |
 | ----- | ----------- |
 | `allowedNamespaces.from` | `Same` admits the server's own namespace and is the default. `All` admits every namespace that the controller watches. `Selector` admits the namespaces whose labels match `selector`. Admission lets a namespace bind the server. It does not let users in that namespace list, read, or edit the RemoteMCPServer. |
-| `allowedNamespaces.selector` | A label selector over namespaces, with `matchLabels` and `matchExpressions`. Required when `from` is set to `Selector`. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
+| `allowedNamespaces.selector` | A label selector over namespaces, with `matchLabels` and `matchExpressions`. Required when `from` is set to `Selector`. On an installation that you restrict to specific namespaces, `Selector` requires a Namespace grant for the controller. For more information, see [Grant Namespace access for selector-based sharing]({{< link path="operations/run-and-maintain/multiple-namespaces#grant-namespace-access-for-selector-based-sharing" >}}). |
 
 For the bundled `kagent-tool-server`, see [Reach kagent-tool-server from another namespace]({{< link path="reference/tools-ecosystem#reach-kagent-tool-server-from-another-namespace" >}}).
 
@@ -184,6 +184,9 @@ Every field is required. For the complete schema, see the [API reference]({{< li
 | `subAgent.templateRef.name` | The AgentTemplate to bind, in the same namespace. |
 
 kagent compiles the bound template into the parent agent's own configuration and runs it inside the parent's {{< gloss "Actor" >}}Actor{{< /gloss >}}, so the two agents share one sandbox. A bound template is not an MCP server and does not have an endpoint of its own. A bound template also does not need an {{< gloss "Agent" >}}Agent{{< /gloss >}} resource because the parent's Agent runs it.
+
+> [!IMPORTANT]
+> **A subagent binding hands over the conversation rather than returning an answer.** The parent's model transfers the turn to the bound agent, which then answers it and keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output and cannot summarize it or combine it with a second agent's. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For a worked example, see [Agent delegation]({{< link path="tutorials/connect-agents/agent-delegation" >}}).
 
 > [!NOTE]
 > Dedicated subagents, which would give a bound agent its own Harness, Session, and Actor, are not part of the served API. The `subAgent.agentRef` field that would select one is unavailable, so `templateRef` is the only binding that you can write.

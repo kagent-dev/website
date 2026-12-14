@@ -4,14 +4,14 @@ kagent stores schedules in its database, not as Kubernetes resources. You manage
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}). If you call the `ScheduledRunService` API with grpcurl rather than the UI, note the following. {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
-2. Create an Agent that answers a prompt, such as the one in [Your first agent]({{< link path="get-started/your-first-agent" >}}).
+1. [Install kagent]({{< link path="setup" >}}). If you call the `ScheduledRunService` API with grpcurl rather than the UI, note the following. {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+2. Create an Agent that answers a prompt, such as the one in [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}).
 
 ## Create a schedule in the UI
 
 The kagent UI builds the cron expression from a form, so the UI is the simplest way to create a schedule.
 
-1. [Open the kagent UI]({{< link path="ui/launch-ui" >}}).
+1. [Open the kagent UI]({{< link path="features/ui/launch-ui" >}}).
 {{% version include-if="1.0.x" %}}
 2. In the navigation, click **Schedules**, and then click **New Schedule**. If the agent has no schedules yet, you can also click **Create a schedule** on the **Schedules** card of the **Agent Details** page.
    - In the **Agent** list, select the agent to run.
@@ -216,14 +216,14 @@ The `ScheduledRunConfig` message contains the settings that you can change after
 
 ## Schedule ownership
 
-A schedule belongs to the user who creates it, by the same [creator ownership]({{< link path="about/substrate-runtime/identity#creator-ownership" >}}) rules that apply to Sessions. Only the creator can see, change, trigger, or delete the schedule. A call from any other user returns `NotFound`, not a permission error. The Sessions that a schedule creates belong to the same creator. A [session share]({{< link path="agents/share-a-session" >}}) never grants access to a schedule.
+A schedule belongs to the user who creates it, by the same [creator ownership]({{< link path="operations/runtime/identity#creator-ownership" >}}) rules that apply to Sessions. Only the creator can see, change, trigger, or delete the schedule. A call from any other user returns `NotFound`, not a permission error. The Sessions that a schedule creates belong to the same creator. A [session share]({{< link path="features/agents/share-a-session" >}}) never grants access to a schedule.
 
 The creator's identity does not select credentials for the model or for tool calls. Each execution uses the credentials that are configured on the Agent.
 
-To create schedules from unattended automation, call the API as a Kubernetes ServiceAccount. For how the controller turns a ServiceAccount into a creator, see [Service account callers]({{< link path="about/substrate-runtime/identity#service-account-callers" >}}).
+To create schedules from unattended automation, call the API as a Kubernetes ServiceAccount. For how the controller turns a ServiceAccount into a creator, see [Service account callers]({{< link path="operations/runtime/identity#service-account-callers" >}}).
 
 > [!WARNING]
-> **Creator ownership protects a schedule only when every call reaches the controller through an authenticating boundary.** `config.server.auth.mode` defaults to `insecure`. In this mode, the caller supplies its own identity in the `X-User-Id` header, and a call without that header runs as `admin@kagent.dev`. Any caller can therefore claim to be a schedule's creator and see, change, trigger, or delete the schedule. In `trusted-proxy` mode, the controller does not verify the token, so a caller that reaches port `8083` directly can also claim any creator. For more information, see [Creator ownership]({{< link path="about/substrate-runtime/identity#creator-ownership" >}}). For the modes themselves, see [Controller authentication modes]({{< link path="about/substrate-runtime/identity#controller-authentication-modes" >}}).
+> **Creator ownership protects a schedule only when every call reaches the controller through an authenticating boundary.** `config.server.auth.mode` defaults to `insecure`. In this mode, the caller supplies its own identity in the `X-User-Id` header, and a call without that header runs as `admin@kagent.dev`. Any caller can therefore claim to be a schedule's creator and see, change, trigger, or delete the schedule. In `trusted-proxy` mode, the controller does not verify the token, so a caller that reaches port `8083` directly can also claim any creator. For more information, see [Creator ownership]({{< link path="operations/runtime/identity#creator-ownership" >}}). For the modes themselves, see [Controller authentication modes]({{< link path="operations/runtime/identity#controller-authentication-modes" >}}).
 
 ## Execution behavior
 
@@ -237,7 +237,7 @@ An execution moves through these states.
 | `RUNNING` | kagent sent the prompt to the agent. |
 | `SUCCEEDED` | The agent's task completed. |
 | `FAILED` | The agent's task ended in a state other than completed, or the Session was deleted before the task finished. The `failure_reason` field states the cause. |
-| `TIMED_OUT` | The execution timeout elapsed before the agent's task ended. The `failure_reason` field is `Execution deadline elapsed`. kagent cancels a running task. A task that waits for [human approval]({{< link path="agents/human-in-the-loop" >}}) is not cancelled, and stays in the Session. A task that completes after the deadline also ends as `TIMED_OUT`. |
+| `TIMED_OUT` | The execution timeout elapsed before the agent's task ended. The `failure_reason` field is `Execution deadline elapsed`. kagent cancels a running task. A task that waits for [human approval]({{< link path="features/agents/human-in-the-loop" >}}) is not cancelled, and stays in the Session. A task that completes after the deadline also ends as `TIMED_OUT`. |
 
 The following rules control when an execution runs and what its record stores.
 
@@ -250,6 +250,6 @@ The following rules control when an execution runs and what its record stores.
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="about/substrate-runtime/identity" >}}` title="Controller identity" subtitle="How the controller resolves the creator that owns a schedule." >}}
-  {{< card link=`{{< link path="agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Approval requests during an agent's task." >}}
+  {{< card link=`{{< link path="operations/runtime/identity" >}}` title="Controller identity" subtitle="How the controller resolves the creator that owns a schedule." >}}
+  {{< card link=`{{< link path="features/agents/human-in-the-loop" >}}` title="Human in the loop" subtitle="Approval requests during an agent's task." >}}
 {{< /cards >}}

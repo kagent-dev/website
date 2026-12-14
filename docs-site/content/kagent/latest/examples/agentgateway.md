@@ -1,8 +1,0 @@
----
-title: Block PII in an agent's model requests
-description: Add a prompt guard to an agentgateway model so that a prompt carrying personally identifiable information never reaches the provider.
-weight: 80
-author: kagent.dev
----
-
-{{< reuse "kagent-docs/pages/examples/agentgateway.md" >}}

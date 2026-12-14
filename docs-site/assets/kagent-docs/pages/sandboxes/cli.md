@@ -4,7 +4,7 @@ The `kagent sandbox` commands give a person or a script a scratch environment on
 
 1. {{< reuse "kagent-docs/snippets/install-cli.md" >}}
 
-2. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
+2. Create a SandboxTemplate whose image includes Python, as described in [Set up sandbox templates]({{< link path="features/sandboxes/templates" >}}). The steps in this guide use the `python` template in the `kagent` namespace.
 
 3. To read the Sandbox ID from the CLI's JSON output, install [`jq`](https://jqlang.org/download/).
 
@@ -268,6 +268,6 @@ If you do not delete a Sandbox, kagent deletes it when it expires.
 
 {{< cards >}}
   {{< reuse "kagent-docs/snippets/sandbox-agent-card.md" >}}
-  {{< card link=`{{< link path="sandboxes/grpc" >}}` title="Use sandboxes with the gRPC API" subtitle="Call the same service from your own application." >}}
+  {{< card link=`{{< link path="features/sandboxes/grpc" >}}` title="Use sandboxes with the gRPC API" subtitle="Call the same service from your own application." >}}
   {{< card link=`{{< link path="reference/cli/kagent-sandbox" >}}` title="kagent sandbox" subtitle="Look up every flag that the sandbox commands take." >}}
 {{< /cards >}}

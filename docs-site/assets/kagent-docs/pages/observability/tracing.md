@@ -40,7 +40,7 @@ Each hop sends its spans under a separate OpenTelemetry (OTel) service name. A t
 
 ### Harness coverage
 
-The controller passes its tracing configuration to every harness, and adds the collector to the Actor's egress allowlist. Which spans a harness then sends depends on its own instrumentation. For the available harnesses, see [Choose a harness]({{< link path="agents/agent-harness#choose-a-harness" >}}). For how the allowlist is built, see [Egress control]({{< link path="about/substrate-runtime/networking-and-egress#policy-generation" >}}).
+The controller passes its tracing configuration to every harness, and adds the collector to the Actor's egress allowlist. Which spans a harness then sends depends on its own instrumentation. For the available harnesses, see [Choose a harness]({{< link path="features/agents/agent-harness#choose-a-harness" >}}). For how the allowlist is built, see [Egress control]({{< link path="operations/runtime/networking-and-egress#policy-generation" >}}).
 
 | Harness | What the trace shows |
 | ------- | -------------------- |
@@ -82,15 +82,15 @@ The runtime also adds each scalar value in the A2A message's metadata as an `a2a
 > [!WARNING]
 > When the `config.runtimeDefaults.telemetry.captureContent` Helm setting is `true`, prompts and replies reach your tracing backend. On the `kagent` runtime, the `generate_content` span of each model call then carries the conversation as the `gen_ai.input.messages` and `gen_ai.output.messages` attributes, and the Agent's system prompt as `gen_ai.system_instructions`. The setting defaults to `false`, which omits all three.
 >
-> {{% version include-if="1.0.x" %}}On the `kagent` runtime, the setting does not govern tool content. An `execute_tool` span records the call's arguments and the tool's reply in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response` whether the setting is `true` or `false`. A tool that returns sensitive data sends it to your tracing backend on the default settings. On the `codex` and `claude` runtimes, content capture controls tool arguments and successful results. Turn tracing off for an agent whose tools return data that must not leave the cluster.{{% /version %}}{{% version exclude-if="1.0.x" %}}When the setting is `true`, every runtime also records each tool call's arguments and successful result on its `execute_tool` span, in `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. A Harness that sets `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN` to `otel_semconv_1_36` records the call's arguments and the tool's reply in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response` whether the setting is `true` or `false`.{{% /version %}} For how to use this content as an audit record, see [Audit prompts]({{< link path="observability/audit-prompts" >}}).
+> {{% version include-if="1.0.x" %}}On the `kagent` runtime, the setting does not govern tool content. An `execute_tool` span records the call's arguments and the tool's reply in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response` whether the setting is `true` or `false`. A tool that returns sensitive data sends it to your tracing backend on the default settings. On the `codex` and `claude` runtimes, content capture controls tool arguments and successful results. Turn tracing off for an agent whose tools return data that must not leave the cluster.{{% /version %}}{{% version exclude-if="1.0.x" %}}When the setting is `true`, every runtime also records each tool call's arguments and successful result on its `execute_tool` span, in `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`. A Harness that sets `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN` to `otel_semconv_1_36` records the call's arguments and the tool's reply in `gcp.vertex.agent.tool_call_args` and `gcp.vertex.agent.tool_response` whether the setting is `true` or `false`.{{% /version %}} For how to use this content as an audit record, see [Audit prompts]({{< link path="operations/observability/audit-prompts" >}}).
 
 ## Before you begin
 
-1. [Install kagent]({{< link path="setup/installation" >}}).
-2. [Create your first agent]({{< link path="get-started/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send a request to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
+1. [Install kagent]({{< link path="setup" >}}).
+2. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have an {{< gloss "Agent" >}}Agent{{< /gloss >}} to send a request to. That guide also installs the kagent CLI. The steps on this page need the {{< reuse "kagent-docs/versions/kagent.md" >}} CLI, because the CLIs of other releases, newer ones included, do not have the Session commands that these steps use. To check your version, run `kagent version`.
 3. Set up a tracing backend.
 
-   The [OTel stack]({{< link path="observability/otel-stack" >}}) sends traces to Tempo, and the [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack" >}}) sends traces to Jaeger. Both guides turn on tracing, so you can skip to [Review a trace](#review-a-trace).
+   The [OTel stack]({{< link path="operations/observability/otel-stack" >}}) sends traces to Tempo, and the [Lightweight OTel stack]({{< link path="operations/observability/lightweight-otel-stack" >}}) sends traces to Jaeger. Both guides turn on tracing, so you can skip to [Review a trace](#review-a-trace).
 
 ## Enable tracing
 
@@ -195,7 +195,7 @@ Send a request to a new Session, then find its trace in the backend that you set
       ```bash
       kubectl port-forward -n telemetry svc/kube-prometheus-stack-grafana 3000:80
       ```
-   2. In your browser, open Grafana at [http://localhost:3000](http://localhost:3000), and log in. For the password, see [Explore the telemetry in Grafana]({{< link path="observability/otel-stack#explore-the-telemetry-in-grafana" >}}).
+   2. In your browser, open Grafana at [http://localhost:3000](http://localhost:3000), and log in. For the password, see [Explore the telemetry in Grafana]({{< link path="operations/observability/otel-stack#explore-the-telemetry-in-grafana" >}}).
    3. Open **Explore**, select the **Tempo** data source, and select the **Search** query type.
    4. From the **Service Name** list, select `my-first-agent`, and run the query. Selecting `kagent-controller` instead returns the same traces from the controller's side.
    5. Click a trace to open it.
@@ -229,7 +229,7 @@ Send a request to a new Session, then find its trace in the backend that you set
 
 ## Agent Substrate traces
 
-Agent Substrate records traces for its own work, such as scheduling an Actor onto a Worker and restoring it from a snapshot. These traces are separate from the agent request trace, and do not share its ID. The router's `agentgateway` spans are the exception, and join the request trace. The `POST /*` span covers the whole request at the router, including any wait for the Actor to resume, but does not show which step of the resume took the time. To investigate a slow start, look up the Agent Substrate traces from the same time window, or read the Actor's [suspend and resume records]({{< link path="observability/substrate-telemetry#suspend-and-resume-records" >}}), which carry the trace ID of each operation.
+Agent Substrate records traces for its own work, such as scheduling an Actor onto a Worker and restoring it from a snapshot. These traces are separate from the agent request trace, and do not share its ID. The router's `agentgateway` spans are the exception, and join the request trace. The `POST /*` span covers the whole request at the router, including any wait for the Actor to resume, but does not show which step of the resume took the time. To investigate a slow start, look up the Agent Substrate traces from the same time window, or read the Actor's [suspend and resume records]({{< link path="operations/observability/substrate-telemetry#suspend-and-resume-records" >}}), which carry the trace ID of each operation.
 
 | Service | Reports |
 | ------- | ------- |
@@ -240,7 +240,7 @@ Agent Substrate records traces for its own work, such as scheduling an Actor ont
 
 Agent Substrate exports traces only when its Helm release sets `otel.endpoint`, and it keeps 1% of its traces by default. To keep more, raise `otel.traces.samplingRatio`.
 
-For the steps, see [Send Agent Substrate telemetry to the collector]({{< link path="observability/otel-stack#send-agent-substrate-telemetry-to-the-collector" >}}).
+For the steps, see [Send Agent Substrate telemetry to the collector]({{< link path="operations/observability/otel-stack#send-agent-substrate-telemetry-to-the-collector" >}}).
 
 ## Traces from a suspended Actor
 
@@ -248,7 +248,7 @@ Agent Substrate {{< gloss "Checkpoint" >}}checkpoints{{< /gloss >}} an Actor as 
 
 To avoid losing them, the `kagent`, `codex`, and `claude` runtimes flush their span buffer after each A2A handler returns, before the response completes. The flush is unconditional and waits up to three seconds, and no setting changes either. An agent on the `byo` harness flushes only if its own image does, so a conversation's last turn can lose its spans there.
 
-The flush lets a kagent trace arrive promptly rather than on the exporter's own schedule. To understand what suspension does to an Actor, see [Suspend and resume]({{< link path="about/substrate-runtime/suspend-and-resume" >}}).
+The flush lets a kagent trace arrive promptly rather than on the exporter's own schedule. To understand what suspension does to an Actor, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume" >}}).
 
 ## Turn tracing off
 
@@ -266,12 +266,12 @@ Turn off the trace exporter, then{{% version exclude-if="1.0.x" %}} upgrade each
 
 2. Create a new Session to pick up the change, because an existing Actor keeps the configuration it started with.
 
-3. To remove the tracing backend, follow the cleanup steps in the [OTel stack]({{< link path="observability/otel-stack#clean-up" >}}) or [Lightweight OTel stack]({{< link path="observability/lightweight-otel-stack#clean-up" >}}) guide.
+3. To remove the tracing backend, follow the cleanup steps in the [OTel stack]({{< link path="operations/observability/otel-stack#clean-up" >}}) or [Lightweight OTel stack]({{< link path="operations/observability/lightweight-otel-stack#clean-up" >}}) guide.
 
 ## Next steps
 
 {{< cards >}}
-  {{< card link=`{{< link path="observability/audit-prompts" >}}` title="Audit prompts" subtitle="Export every prompt and reply as a log event for security and compliance review." >}}
-  {{< card link=`{{< link path="observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
-  {{< card link=`{{< link path="about/substrate-runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Learn what happens to an Actor between the turns of a conversation." >}}
+  {{< card link=`{{< link path="operations/observability/audit-prompts" >}}` title="Audit prompts" subtitle="Export every prompt and reply as a log event for security and compliance review." >}}
+  {{< card link=`{{< link path="operations/observability/metrics" >}}` title="Metrics" subtitle="Review the metrics that kagent and Agent Substrate report." >}}
+  {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Learn what happens to an Actor between the turns of a conversation." >}}
 {{< /cards >}}
