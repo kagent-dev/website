@@ -269,7 +269,7 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
 
 Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can name a registered provider, so the provider must authorize each request by the identity of the calling Actor.
 
-1. Register the provider with the Agent Substrate egress gateway. Save a Substrate values file, and list it in the `install.substrate.valuesFiles` field of your CLI configuration file. For the configuration file, see [Install kagent]({{< link path="setup/installation" >}}).
+1. Register the provider with the Agent Substrate egress gateway. Save a Substrate values file, and list it in the `install.substrate.valuesFiles` field of your CLI configuration file. For the configuration file, see [Pass Helm values to the kagent chart]({{< link path="setup/installation#cli-helm-values" >}}).
    ```bash
    cat > substrate-values.yaml <<EOF
    atenetEgress:
