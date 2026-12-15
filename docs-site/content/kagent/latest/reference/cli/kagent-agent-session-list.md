@@ -11,7 +11,7 @@ kagent agent session list [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for list
+- `-h, --help` - help for list
 - `--page-size int32` - Number of Sessions to return (default 50, maximum 100)
 - `--page-token string` - Token returned by the previous page
 
@@ -26,4 +26,4 @@ kagent agent session list [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

@@ -1,7 +1,7 @@
 ---
 title: kagent apply
 description: Create or update an Agent or AgentTemplate.
-weight: 190
+weight: 180
 ---
 
 Create or update an Agent or AgentTemplate
@@ -12,7 +12,7 @@ kagent apply -f FILE [flags]
 
 **Flags:**
 - `-f, --file string` - Path to Agent or AgentTemplate manifest
-- `-h, --help[=true|false]` - help for apply
+- `-h, --help` - help for apply
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent apply -f FILE [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

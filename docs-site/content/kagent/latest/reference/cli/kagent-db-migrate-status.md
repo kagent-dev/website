@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate status
 description: Show migration status.
-weight: 350
+weight: 340
 ---
 
 Show migration status
@@ -11,7 +11,7 @@ kagent db migrate status [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for status
+- `-h, --help` - help for status
 - `--output string` - Output format: "text" or "json" (default "text")
 
 **Global Flags:**

@@ -48,7 +48,7 @@ Agent is a runnable definition with an explicit template and harness.
 | `kind` _string_ | `Agent` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[AgentSpec](#agentspec)_ |  |  | **Required** <br /> |
 | `status` _[AgentStatus](#agentstatus)_ |  |  |  |
 
@@ -63,10 +63,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `workspace` _[WorkspaceSpec](#workspacespec)_ | Workspace selects the initial repository captured during preparation.<br />Omit it to start with an empty workspace. |  |  |
 | `template` _[AgentTemplateSource](#agenttemplatesource)_ | Template selects the portable behavior this Agent exposes. |  | ExactlyOneOf: [inline ref] <br />**Required** <br /> |
-| `harnessRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#localobjectreference-v1-core)_ | HarnessRef selects the platform-managed runtime configuration that executes<br />the behavior. It is immutable: an existing Session can only be upgraded to<br />a revision that runs on the Harness its conversation was written under. |  | **Required** <br /> |
-| `egressPolicyRefs` _[EgressPolicyReference](#egresspolicyreference) array_ | EgressPolicyRefs grants additional access to the whole runtime, including<br />shared subagents. Policies resolve in this Agent's namespace. Integration<br />access inferred from models and tools is always included. Changes update<br />existing Sessions without a new invocation or runtime restart. Names are<br />unique across kinds. |  | MaxItems: 16 <br /> |
+| `harnessRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core)_ | HarnessRef selects the platform-managed runtime configuration that executes<br />the behavior. |  | **Required** <br /> |
+| `egressPolicyRefs` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core) array_ | EgressPolicyRefs grants additional access to the whole runtime, including<br />shared subagents. Policies resolve in this Agent's namespace. Integration<br />access inferred from models and tools is always included. Changes update<br />existing Sessions without a new invocation or runtime restart. |  | MaxItems: 16 <br /> |
 
 #### AgentStatus
 
@@ -82,7 +81,7 @@ _Appears in:_
 | `latestSuccessfulRevision` _string_ |  |  | MinLength: 1 <br /> |
 | `workloadImage` _string_ | WorkloadImage is the digest-pinned image selected for the desired revision.<br />Existing Sessions may still use an older revision and image. |  | Pattern: `^[^[:space:]@]+@sha256:[a-f0-9]\{64\}$` <br /> |
 | `warnings` _string array_ | Warnings reports non-blocking compatibility decisions made while compiling<br />this Agent. |  | MaxItems: 100 <br /> |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | Conditions report runtime readiness and independent egress grant admission.<br />EgressPoliciesApplied is False for EgressPolicyNotFound, InvalidEgressPolicy,<br />InvalidKind, or EgressGrantConflict; Applied means all grants are admitted.<br />Grant issues do not affect Ready. |  | MaxItems: 5 <br /> |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#condition-v1-meta) array_ | Conditions report runtime readiness and independent egress grant admission.<br />EgressPoliciesApplied is False for EgressPolicyNotFound, InvalidEgressPolicy,<br />or EgressGrantConflict; Applied means all grants are admitted. Grant issues<br />do not affect Ready. |  | MaxItems: 5 <br /> |
 
 #### AgentTemplate
 
@@ -94,7 +93,7 @@ AgentTemplate defines portable agent behavior.
 | `kind` _string_ | `AgentTemplate` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[AgentTemplateSpec](#agenttemplatespec)_ |  |  | AtMostOneOf: [outputSchema outputSchemaFrom] <br />**Required** <br /> |
 
 #### AgentTemplatePromptSource
@@ -145,7 +144,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `inline` _[AgentTemplateSpec](#agenttemplatespec)_ | Inline defines the Agent's portable behavior directly. It cannot be set<br />together with Ref. |  | AtMostOneOf: [outputSchema outputSchemaFrom] <br /> |
-| `ref` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#localobjectreference-v1-core)_ | Ref names an AgentTemplate in the Agent's namespace. It cannot be set<br />together with Inline. |  |  |
+| `ref` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core)_ | Ref names an AgentTemplate in the Agent's namespace. It cannot be set<br />together with Inline. |  |  |
 
 #### AgentTemplateSpec
 
@@ -160,11 +159,11 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `modelConfig` _[ModelConfigReference](#modelconfigreference)_ | ModelConfig is required by managed harnesses and optional for BYO harnesses. |  |  |
+| `modelConfig` _[ObjectReference](#objectreference)_ | ModelConfig is required by managed harnesses and optional for BYO harnesses. |  |  |
 | `description` _string_ |  |  |  |
 | `systemPrompt` _string_ |  |  |  |
 | `systemPromptFrom` _[ConfigMapKeyReference](#configmapkeyreference)_ | SystemPromptFrom references prompt text in a same-namespace ConfigMap. |  |  |
-| `outputSchema` _[JSON](#json)_ | OutputSchema constrains successful terminal output when this template is<br />compiled as the root agent. |  | Type: object <br /> |
+| `outputSchema` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#json-v1-apiextensions-k8s-io)_ | OutputSchema constrains successful terminal output when this template is<br />compiled as the root agent. |  | Type: object <br /> |
 | `outputSchemaFrom` _[ConfigMapKeyReference](#configmapkeyreference)_ | OutputSchemaFrom references a JSON Schema stored as JSON in a<br />same-namespace ConfigMap key. |  |  |
 | `outputSchemaStrict` _boolean_ | OutputSchemaStrict tells OpenAI, Azure OpenAI, and Foundry (openai format)<br />to limit generation to the output schema. kagent then checks the schema<br />against OpenAI's strict mode rules on every provider. |  |  |
 | `promptTemplate` _[AgentTemplatePromptTemplateSpec](#agenttemplateprompttemplatespec)_ |  |  |  |
@@ -188,7 +187,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `from` _[FromNamespaces](#fromnamespaces)_ | From indicates where references to this resource can originate.<br />Possible values are:<br />* All: References from all namespaces are allowed.<br />* Same: Only references from the same namespace are allowed (default).<br />* Selector: References from namespaces matching the selector are allowed. | Same | Enum: [All Same Selector] <br /> |
-| `selector` _[LabelSelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#labelselector-v1-meta)_ | Selector is a label selector for namespaces that are allowed to reference this resource.<br />Only used when From is set to "Selector". |  |  |
+| `selector` _[LabelSelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#labelselector-v1-meta)_ | Selector is a label selector for namespaces that are allowed to reference this resource.<br />Only used when From is set to "Selector". |  |  |
 
 #### AnthropicConfig
 
@@ -252,6 +251,7 @@ _Appears in:_
 | `azureEndpoint` _string_ | Endpoint for the Azure OpenAI API |  | **Required** <br /> |
 | `apiVersion` _string_ | API version for the Azure OpenAI API. Required unless apiFormat is responses. |  |  |
 | `azureDeployment` _string_ | Deployment name for the Azure OpenAI API |  |  |
+| `azureAdToken` _string_ | Azure AD token for authentication |  |  |
 | `temperature` _string_ | Temperature for sampling |  |  |
 | `maxTokens` _integer_ | Maximum tokens to generate |  | Minimum: 1 <br /> |
 | `topP` _string_ | Top-p sampling parameter |  |  |
@@ -289,7 +289,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `region` _string_ | AWS region where the Bedrock model is available (e.g., us-east-1, us-west-2) |  | **Required** <br /> |
-| `additionalModelRequestFields` _[JSON](#json)_ | AdditionalModelRequestFields passes model-specific parameters to Bedrock's<br />additionalModelRequestFields in the Converse API. Use this for provider-specific<br />options that are not part of the standard InferenceConfiguration block, such as<br />Claude extended thinking or top_k. Values are forwarded as-is to the API.<br />Example: \{"top_k": 5, "thinking": \{"type": "enabled", "budget_tokens": 16000\}\} |  | Type: object <br /> |
+| `additionalModelRequestFields` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#json-v1-apiextensions-k8s-io)_ | AdditionalModelRequestFields passes model-specific parameters to Bedrock's<br />additionalModelRequestFields in the Converse API. Use this for provider-specific<br />options that are not part of the standard InferenceConfiguration block, such as<br />Claude extended thinking or top_k. Values are forwarded as-is to the API.<br />Example: \{"top_k": 5, "thinking": \{"type": "enabled", "budget_tokens": 16000\}\} |  | Type: object <br /> |
 | `promptCaching` _boolean_ | PromptCaching enables Bedrock prompt caching by appending a CachePoint<br />block at the end of the Converse request's `system` content array and<br />the end of the `toolConfig.tools` array. Bedrock will cache the prefix up to and<br />including those cache points across requests in the same region for<br />roughly 5 minutes after first use, billing the cached portion at a<br />reduced rate on cache hits.<br />Recommended for tool-using agents that make many Converse calls per<br />task with a stable system prompt and tool set — the per-call input<br />token count can drop by 70-90% on hit. Has no effect on models that<br />don't support caching; the marker is ignored by Bedrock for those.<br />See https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html<br />for the current list of supported models and minimum prefix sizes. | false |  |
 | `cacheTTL` _string_ | CacheTTL controls how long Bedrock retains a cached prefix when<br />PromptCaching is enabled. Only meaningful when PromptCaching is true.<br />  - "5m" (default): Bedrock's standard 5-minute sliding cache. Each cache<br />    hit refreshes the window. Supported by all prompt-caching models.<br />  - "1h": extended-TTL caching, useful for tasks whose Converse calls are<br />    spaced more than 5 minutes apart.<br />NOTE: "1h" is NOT strictly better than "5m". Extended-TTL cache writes are<br />billed at a higher per-token rate than 5-minute writes, and 1h is supported<br />on a narrower set of models. Only choose "1h" when calls are spaced far<br />enough apart that a 5-minute cache would expire between them; otherwise the<br />higher write cost is wasted. See the AWS prompt-caching docs above. | 5m | Enum: [5m 1h] <br /> |
 | `guardrail` _[BedrockGuardrailConfig](#bedrockguardrailconfig)_ |  |  |  |
@@ -361,7 +361,7 @@ _Appears in:_
 EgressAuthentication replaces a request header with a prefix and credential.
 
 _Validation:_
-- ExactlyOneOf: [secretKeyRef actorJwt credentialProvider]
+- ExactlyOneOf: [secretKeyRef actorJwt]
 
 _Appears in:_
 - [EgressDestination](#egressdestination)
@@ -370,25 +370,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `header` _string_ | Header is the request header carrying the credential, for example<br />Authorization or X-API-Key. |  | MaxLength: 256 <br />Pattern: `^[!#$%&'*+.^_\|~0-9A-Za-z-]+$` <br />**Required** <br /> |
 | `prefix` _string_ | Prefix is prepended verbatim to the credential value, for example "Bearer ".<br />Include any separating space. Omitted or empty means no prefix. |  | MaxLength: 256 <br />Pattern: `^[^\x00-\x08\x0a-\x1f\x7f]*$` <br /> |
-| `secretKeyRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | SecretKeyRef selects a required key in the EgressPolicy's namespace. |  |  |
+| `secretKeyRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#secretkeyselector-v1-core)_ | SecretKeyRef selects a required key in the EgressPolicy's namespace. |  |  |
 | `actorJwt` _[ActorJWT](#actorjwt)_ | ActorJWT authenticates as the executing Actor. The gateway mints and injects the token. |  |  |
-| `credentialProvider` _[EgressCredentialProvider](#egresscredentialprovider)_ | CredentialProvider selects a credential served by an external credential<br />provider registered with the egress gateway. Kagent does not check that the<br />provider or the credential exists. |  |  |
-
-#### EgressCredentialProvider
-
-EgressCredentialProvider names one credential of an external credential provider.
-The gateway asks the provider for &lt;name&gt;/&lt;resource namespace&gt;/&lt;path&gt;, where the
-namespace is that of the resource naming the provider, and
-passes the executing Actor's identity, which the provider must authorize.
-
-_Appears in:_
-- [EgressAuthentication](#egressauthentication)
-- [GitWorkspaceSource](#gitworkspacesource)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `name` _string_ | Name is the provider's name as registered with the egress gateway, a<br />lowercase DNS name. k8s.io and kagent.dev names are reserved. |  | MaxLength: 253 <br />Pattern: `^[a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?(\.[a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?)*$` <br />**Required** <br /> |
-| `path` _string_ | Path identifies the credential within the provider, as one or more<br />segments separated by "/". The provider defines its meaning. The<br />namespace of the resource naming the provider always precedes it and<br />cannot be overridden. |  | MaxLength: 512 <br />Pattern: `^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$` <br />**Required** <br /> |
 
 #### EgressDestination
 
@@ -400,7 +383,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `origin` _string_ | Origin is a scheme, DNS hostname, and optional port. A wildcard replaces<br />exactly one leftmost DNS label, for example https://*.example.com. |  | MaxLength: 270 <br />Pattern: `^https?://(\*\.([a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?\.)+\|([a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?\.)*)[a-z]([-a-z0-9]\{0,61\}[a-z0-9])?(:([1-9][0-9]\{0,3\}\|[1-5][0-9]\{4\}\|6[0-4][0-9]\{3\}\|65[0-4][0-9]\{2\}\|655[0-2][0-9]\|6553[0-5]))?$` <br />**Required** <br /> |
-| `authentication` _[EgressAuthentication](#egressauthentication)_ | Authentication replaces a placeholder header at the gateway. Requests<br />must send the header; its credential value is never supplied to the runtime. |  | ExactlyOneOf: [secretKeyRef actorJwt credentialProvider] <br /> |
+| `authentication` _[EgressAuthentication](#egressauthentication)_ | Authentication replaces a placeholder header at the gateway. Requests<br />must send the header; its credential value is never supplied to the runtime. |  | ExactlyOneOf: [secretKeyRef actorJwt] <br /> |
 
 #### EgressPolicy
 
@@ -413,22 +396,8 @@ namespace select it explicitly; changes update their existing runtime Actors.
 | `kind` _string_ | `EgressPolicy` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[EgressPolicySpec](#egresspolicyspec)_ |  |  | **Required** <br /> |
-
-#### EgressPolicyReference
-
-EgressPolicyReference identifies an egress policy in the owner's namespace.
-
-_Appears in:_
-- [AgentSpec](#agentspec)
-- [SandboxTemplateSpec](#sandboxtemplatespec)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `group` _string_ | Group is the referenced API group. It defaults to api.kagent.dev. |  | MaxLength: 253 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br /> |
-| `kind` _string_ | Kind is the referenced kind. It defaults to EgressPolicy. |  | MaxLength: 63 <br />MinLength: 1 <br />Pattern: `^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$` <br /> |
-| `name` _string_ | Name is the referenced policy's name. |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />**Required** <br /> |
 
 #### EgressPolicySpec
 
@@ -471,7 +440,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `endpoint` _string_ | Endpoint is the Foundry or Azure AI Services account endpoint<br />(e.g., https://my-account.cognitiveservices.azure.com/).<br />Mutually exclusive with EndpointFrom. |  |  |
-| `endpointFrom` _[ConfigMapKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#configmapkeyselector-v1-core)_ | EndpointFrom resolves the Foundry endpoint from a ConfigMap key, such as<br />one written by Azure Service Operator. Mutually exclusive with Endpoint.<br />The selector's optional flag only controls how a missing key is handled: when<br />set to true, the missing key is ignored while reading the ConfigMap, but a<br />Foundry endpoint must always be supplied, so an unresolved endpointFrom still<br />leaves the model unusable and the agent fails to start. |  |  |
+| `endpointFrom` _[ConfigMapKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#configmapkeyselector-v1-core)_ | EndpointFrom resolves the Foundry endpoint from a ConfigMap key, such as<br />one written by Azure Service Operator. Mutually exclusive with Endpoint.<br />The selector's optional flag only controls how a missing key is handled: when<br />set to true, the missing key is ignored while reading the ConfigMap, but a<br />Foundry endpoint must always be supplied, so an unresolved endpointFrom still<br />leaves the model unusable and the agent fails to start. |  |  |
 | `deployment` _string_ | Deployment is the Foundry model deployment name. |  | **Required** <br /> |
 | `apiVersion` _string_ | APIVersion is the Foundry OpenAI-compatible data-plane API version.<br />Ignored when APIFormat is Anthropic (the Messages surface is versioned via<br />the anthropic-version header instead). | 2024-10-21 |  |
 | `apiFormat` _[FoundryAPIFormat](#foundryapiformat)_ | APIFormat selects the Foundry API format: "OpenAI" (default, chat<br />completions) or "Anthropic" (Claude models served over the Anthropic<br />Messages API). | OpenAI | Enum: [OpenAI Anthropic] <br /> |
@@ -539,24 +508,6 @@ _Appears in:_
 | `url` _string_ |  |  | MinLength: 1 <br />Pattern: `^https?://[^[:space:]]+$` <br />**Required** <br /> |
 | `commit` _string_ |  |  | Pattern: `^([0-9a-fA-F]\{40\}\|[0-9a-fA-F]\{64\})$` <br />**Required** <br /> |
 
-#### GitWorkspaceSource
-
-GitWorkspaceSource prepares one repository. New instances reuse the prepared
-commit; resumes and forks preserve their saved files without fetching again.
-
-_Validation:_
-- AtMostOneOf: [credentialRef credentialProvider]
-
-_Appears in:_
-- [WorkspaceSpec](#workspacespec)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `url` _string_ | URL is an HTTPS repository URL without embedded credentials or a query. |  | MaxLength: 2048 <br />Pattern: `^https://[^[:space:]@?#]+$` <br />**Required** <br /> |
-| `ref` _string_ | Ref selects a full commit SHA (recommended), branch, or tag.<br />Branches and tags are resolved during preparation; moving them does not<br />update the prepared workspace automatically. Use a SHA for reproducibility. |  | MaxLength: 256 <br />MinLength: 1 <br />Pattern: `^[A-Za-z0-9][A-Za-z0-9._/-]*$` <br />**Required** <br /> |
-| `credentialRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | CredentialRef selects a same-namespace Secret key containing the complete<br />Git HTTPS Authorization value. Only golden preparation receives this grant. |  |  |
-| `credentialProvider` _[EgressCredentialProvider](#egresscredentialprovider)_ | CredentialProvider selects a credential of an external credential provider<br />that returns the complete Git HTTPS Authorization value. The provider<br />must be registered with the egress gateway. Only golden preparation receives this grant. |  |  |
-
 #### Harness
 
 Harness defines a reusable agent runtime and infrastructure policy.
@@ -567,58 +518,12 @@ Harness defines a reusable agent runtime and infrastructure policy.
 | `kind` _string_ | `Harness` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[HarnessSpec](#harnessspec)_ |  |  | ExactlyOneOf: [kagent codex claude byo] <br />**Required** <br /> |
-
-#### HarnessCapabilities
-
-HarnessCapabilities adds and drops Linux capabilities, with the fields of a
-Kubernetes container's securityContext.capabilities. The lists are our own so
-that they can carry the limits Substrate enforces.
-
-_Appears in:_
-- [HarnessSecurityContext](#harnesssecuritycontext)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `add` _[Capability](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#capability-v1-core) array_ | Add lists capabilities granted on top of the actor's default set. Only<br />the names Substrate lets a container add are accepted. |  | MaxItems: 64 <br />items:Enum: [AUDIT_WRITE CHOWN DAC_OVERRIDE FOWNER FSETID KILL NET_BIND_SERVICE SETFCAP SETGID SETPCAP SETUID SYS_CHROOT] <br /> |
-| `drop` _[Capability](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#capability-v1-core) array_ | Drop lists capabilities removed from the actor's default set, named<br />without the CAP_ prefix. ALL removes the whole set. |  | MaxItems: 64 <br /> |
-
-#### HarnessResources
-
-HarnessResources sets the compute limits of each runtime started from a
-Harness. Substrate requires both limits; an omitted limit uses the
-controller's runtimeDefaults value.
-
-_Appears in:_
-- [HarnessSpec](#harnessspec)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `cpu` _[Quantity](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#quantity-resource-api)_ | CPU limits the CPU of each runtime. Omitted uses runtimeDefaults.cpu. |  |  |
-| `memory` _[Quantity](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#quantity-resource-api)_ | Memory limits the memory of each runtime. Omitted uses<br />runtimeDefaults.memory. |  |  |
-
-#### HarnessSecurityContext
-
-HarnessSecurityContext sets the security options of each actor that runs an
-agent on a Harness.
-
-_Appears in:_
-- [HarnessSpec](#harnessspec)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `capabilities` _[HarnessCapabilities](#harnesscapabilities)_ | Capabilities adds and drops Linux capabilities relative to the actor's<br />default set. Drop applies first, so dropping ALL and adding names gives<br />exactly those names.<br />What the runtime's process holds depends on the user its image runs as.<br />A process that runs as root, as a BYO image or a workload image<br />override may, holds the resulting capabilities itself. The built-in<br />runtimes do not run as root, so their process holds none of them: the<br />capabilities bound what a setuid-root program it starts can gain, such<br />as newuidmap for a rootless container engine. The non-root behaviour was<br />verified on the gVisor sandbox class only. |  |  |
 
 #### HarnessSpec
 
 HarnessSpec defines a reusable runtime and its infrastructure policy.
-
-Workload fields that only some adapters support are enforced here, one rule
-per adapter constraint, each written as "if adapter, then workload constraint".
-
-The adapter is immutable. Each adapter keeps a conversation in its own format,
-so a Session written under one cannot continue under another.
 
 _Validation:_
 - ExactlyOneOf: [kagent codex claude byo]
@@ -634,8 +539,6 @@ _Appears in:_
 | `byo` _[BYOHarness](#byoharness)_ |  |  |  |
 | `workload` _[HarnessWorkload](#harnessworkload)_ | Workload overrides the built-in runtime image and its command. BYO requires it. |  |  |
 | `env` _[RuntimeEnvVar](#runtimeenvvar) array_ |  |  | MaxItems: 100 <br /> |
-| `securityContext` _[HarnessSecurityContext](#harnesssecuritycontext)_ | SecurityContext sets the security options of actors started from this Harness. |  |  |
-| `resources` _[HarnessResources](#harnessresources)_ | Resources overrides the controller's runtimeDefaults CPU and memory limits<br />for runtimes started from this Harness. |  |  |
 | `substrate` _[RuntimeSubstratePolicy](#runtimesubstratepolicy)_ |  |  | **Required** <br /> |
 
 #### HarnessWorkload
@@ -647,9 +550,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `image` _string_ | Image overrides the release's built-in runtime image. Supported by all<br />harnesses and required by byo. It must be an OCI image reference pinned<br />by sha256 digest. |  | Pattern: `^[^[:space:]@]+@sha256:[a-f0-9]\{64\}$` <br /> |
-| `command` _string array_ | Command overrides the image entrypoint. Supported by kagent and byo<br />harnesses and required by byo; claude and codex harnesses reject it. |  | MaxItems: 32 <br />MinItems: 1 <br /> |
-| `args` _string array_ | Args overrides the image command arguments. Supported by kagent and byo<br />harnesses; claude and codex harnesses reject it. |  | MaxItems: 64 <br />MinItems: 1 <br /> |
+| `image` _string_ | Image overrides the release's built-in runtime image. BYO requires an image.<br />When set, it must be an OCI image reference pinned by sha256 digest. |  | Pattern: `^[^[:space:]@]+@sha256:[a-f0-9]\{64\}$` <br /> |
+| `command` _string array_ | Command overrides the image entrypoint when set. |  | MaxItems: 32 <br /> |
+| `args` _string array_ | Args overrides the image command arguments when set. |  | MaxItems: 64 <br /> |
 
 #### KagentHarness
 
@@ -695,7 +598,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `modelConfigRef` _[ModelConfigReference](#modelconfigreference)_ | ModelConfigRef references the embedding ModelConfig (defaulting to the Harness namespace). |  | **Required** <br /> |
+| `modelConfigRef` _[ObjectReference](#objectreference)_ | ModelConfigRef references the embedding ModelConfig (defaulting to the Harness namespace). |  | **Required** <br /> |
 | `ttlDays` _integer_ | TTLDays controls how many days a stored memory entry remains valid. |  | Minimum: 1 <br /> |
 
 #### KagentHarnessSummarizer
@@ -707,23 +610,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `modelConfigRef` _[ModelConfigReference](#modelconfigreference)_ | ModelConfigRef references the ModelConfig (defaulting to the Harness namespace) that<br />writes the summaries. Omitted uses the agent's own model. |  |  |
+| `modelConfigRef` _[ObjectReference](#objectreference)_ | ModelConfigRef references the ModelConfig (defaulting to the Harness namespace) that<br />writes the summaries. Omitted uses the agent's own model. |  |  |
 | `promptTemplate` _string_ | PromptTemplate replaces the runtime's default summarization prompt. It<br />must contain \{conversation_history\}, which the runtime replaces with the<br />rendered events. |  | MinLength: 1 <br /> |
-
-#### MCPServerReference
-
-MCPServerReference identifies an MCP server.
-
-_Appears in:_
-- [MCPToolBinding](#mcptoolbinding)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `apiGroup` _string_ | APIGroup is not supported.<br />Deprecated: use Group. |  |  |
-| `group` _string_ | Group is the referenced API group. It defaults to api.kagent.dev. |  | MaxLength: 253 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br /> |
-| `kind` _string_ | Kind is the referenced kind. It defaults to RemoteMCPServer. | RemoteMCPServer | MaxLength: 63 <br />MinLength: 1 <br />Pattern: `^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$` <br /> |
-| `name` _string_ | Name is the referenced server's name. |  | MaxLength: 253 <br />MinLength: 1 <br />**Required** <br /> |
-| `namespace` _string_ | Namespace is the referenced server's namespace. Empty means the owner's namespace. |  | MaxLength: 63 <br /> |
 
 #### MCPTool
 
@@ -744,7 +632,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `server` _[MCPServerReference](#mcpserverreference)_ | Server is the MCP server that provides the tools. |  | **Required** <br /> |
+| `server` _[TypedObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#typedobjectreference-v1-core)_ |  |  | **Required** <br /> |
 | `tools` _string array_ | Tools optionally limits which server tools are exposed. An omitted or empty<br />list exposes every tool. Harnesses that cannot enforce a partial selection<br />may expose the whole server and report a warning. |  | MaxItems: 50 <br />items:MinLength: 1 <br /> |
 | `requireApproval` _boolean_ | RequireApproval pauses before each invocation of a tool exposed by this<br />binding. It applies to the selected tools, or to every server tool when<br />Tools is omitted or empty. |  |  |
 
@@ -775,25 +663,9 @@ ModelConfig is the Schema for the modelconfigs API.
 | `kind` _string_ | `ModelConfig` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[ModelConfigSpec](#modelconfigspec)_ |  |  | AtMostOneOf: [actorJwt apiKeySecret tokenPassthrough] <br /> |
 | `status` _[ModelConfigStatus](#modelconfigstatus)_ |  |  |  |
-
-#### ModelConfigReference
-
-ModelConfigReference identifies a model.
-
-_Appears in:_
-- [AgentTemplateSpec](#agenttemplatespec)
-- [KagentHarnessMemory](#kagentharnessmemory)
-- [KagentHarnessSummarizer](#kagentharnesssummarizer)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `group` _string_ | Group is the referenced API group. It defaults to api.kagent.dev. |  | MaxLength: 253 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br /> |
-| `kind` _string_ | Kind is the referenced kind. It defaults to ModelConfig. |  | MaxLength: 63 <br />MinLength: 1 <br />Pattern: `^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$` <br /> |
-| `name` _string_ | Name is the referenced model's name. |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />**Required** <br /> |
-| `namespace` _string_ | Namespace is the referenced model's namespace. Empty means the owner's namespace. |  | MaxLength: 63 <br />Pattern: `^$\|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` <br /> |
 
 #### ModelConfigSpec
 
@@ -838,7 +710,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ |  |  |  |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#condition-v1-meta) array_ |  |  |  |
 | `observedGeneration` _integer_ |  |  |  |
 | `secretHash` _string_ | The secret hash stores a hash of any secrets required by the model config (i.e. api key, tls cert) to ensure agents referencing this model config detect changes to these secrets and restart if necessary. |  |  |
 
@@ -851,7 +723,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `secretRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | SecretRef selects the discovery Bearer token from a Secret in the<br />ModelProviderConfig's namespace. The selected value must be nonempty. |  | **Required** <br /> |
+| `secretRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#secretkeyselector-v1-core)_ | SecretRef selects the discovery Bearer token from a Secret in the<br />ModelProviderConfig's namespace. The selected value must be nonempty. |  | **Required** <br /> |
 
 #### ModelInvocationAuth
 
@@ -867,7 +739,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `actorJwt` _[ActorJWT](#actorjwt)_ | ActorJWT authenticates as the executing Actor. Substrate mints and injects the token. |  |  |
-| `secretRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | SecretRef selects the invocation API key from a Secret in the<br />ModelProviderConfig and generated ModelConfig namespace. |  |  |
+| `secretRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#secretkeyselector-v1-core)_ | SecretRef selects the invocation API key from a Secret in the<br />ModelProviderConfig and generated ModelConfig namespace. |  |  |
 | `tokenPassthrough` _boolean_ | TokenPassthrough forwards the incoming A2A bearer token to the model provider. |  |  |
 
 #### ModelProvider
@@ -908,7 +780,7 @@ It represents a model provider configuration with automatic model discovery.
 | `kind` _string_ | `ModelProviderConfig` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[ModelProviderConfigSpec](#modelproviderconfigspec)_ |  |  |  |
 | `status` _[ModelProviderConfigStatus](#modelproviderconfigstatus)_ |  |  |  |
 
@@ -936,8 +808,22 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `observedGeneration` _integer_ | ObservedGeneration reflects the generation of the most recently observed ModelProviderConfig spec |  |  |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | Conditions represent the latest available observations of the ModelProviderConfig's state |  |  |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#condition-v1-meta) array_ | Conditions represent the latest available observations of the ModelProviderConfig's state |  |  |
 | `modelCount` _integer_ | ModelCount is the number of discovered models (for kubectl display) |  |  |
+
+#### ObjectReference
+
+ObjectReference identifies a resource; an omitted namespace means the owner's namespace.
+
+_Appears in:_
+- [AgentTemplateSpec](#agenttemplatespec)
+- [KagentHarnessMemory](#kagentharnessmemory)
+- [KagentHarnessSummarizer](#kagentharnesssummarizer)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ |  |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />**Required** <br /> |
+| `namespace` _string_ |  |  | MaxLength: 63 <br />Pattern: `^$\|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` <br /> |
 
 #### OllamaConfig
 
@@ -1031,7 +917,7 @@ RemoteMCPServer is the Schema for the RemoteMCPServers API.
 | `kind` _string_ | `RemoteMCPServer` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[RemoteMCPServerSpec](#remotemcpserverspec)_ |  |  | AtMostOneOf: [actorJwt tokenPassthrough] <br /> |
 | `status` _[RemoteMCPServerStatus](#remotemcpserverstatus)_ |  |  |  |
 
@@ -1068,8 +954,8 @@ _Appears in:_
 | `url` _string_ |  |  | MinLength: 1 <br />**Required** <br /> |
 | `headersFrom` _[ValueRef](#valueref) array_ | HeadersFrom supplies request headers. Secret-backed headers are injected by<br />the egress gateway and cannot use routing, framing, hop-by-hop,<br />proxy-authentication, or Cookie headers. At most 64 headers may be supplied. |  | ExactlyOneOf: [value valueFrom] <br />MaxItems: 64 <br />items:XValidation: \{!has(self.valueFrom) \|\| self.valueFrom.type != 'Secret' \|\| !(self.name.lowerAscii() in ['host', 'connection', 'content-length', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'keep-alive', 'proxy-authorization', 'proxy-authenticate', 'cookie']) this header cannot carry an egress credential   .name &lt;nil&gt;\} <br /> |
 | `tokenPassthrough` _boolean_ | TokenPassthrough forwards the bearer token from the incoming A2A request<br />to this server as its Authorization header. Requests without a caller<br />token fail. Controller tool discovery has no caller token, so servers that<br />require one should disable discovery with the kagent.dev/discovery label. |  |  |
-| `timeout` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#duration-v1-meta)_ |  | 30s |  |
-| `sseReadTimeout` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#duration-v1-meta)_ |  |  |  |
+| `timeout` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#duration-v1-meta)_ |  | 30s |  |
+| `sseReadTimeout` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#duration-v1-meta)_ |  |  |  |
 | `terminateOnClose` _boolean_ |  | true |  |
 | `allowedNamespaces` _[AllowedNamespaces](#allowednamespaces)_ | AllowedNamespaces defines which namespaces are allowed to reference this RemoteMCPServer.<br />This follows the Gateway API pattern for cross-namespace route attachments.<br />If not specified, only Agents in the same namespace can reference this RemoteMCPServer.<br />See: https://gateway-api.sigs.k8s.io/guides/multiple-ns/#cross-namespace-route-attachment |  |  |
 | `tls` _[TLSConfig](#tlsconfig)_ | TLS configuration for the upstream MCP server connection.<br />DisableVerify turns off certificate validation for development or testing.<br />Custom CA bundles are not supported. TLS must be unset for HTTP URLs. |  |  |
@@ -1084,7 +970,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `observedGeneration` _integer_ | INSERT ADDITIONAL STATUS FIELD - define observed state of cluster<br />Important: Run "make" to regenerate code after modifying this file |  |  |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ |  |  |  |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#condition-v1-meta) array_ |  |  |  |
 | `discoveredTools` _[MCPTool](#mcptool) array_ |  |  |  |
 
 #### RuntimeEnvVar
@@ -1121,7 +1007,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `workerPoolRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#localobjectreference-v1-core)_ | WorkerPoolRef references a WorkerPool in the resource's namespace. |  | **Required** <br /> |
+| `workerPoolRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core)_ | WorkerPoolRef references a WorkerPool in the resource's namespace. |  | **Required** <br /> |
 | `snapshotPolicy` _[RuntimeSnapshotPolicy](#runtimesnapshotpolicy)_ | SnapshotPolicy configures runtime snapshot storage. |  | **Required** <br /> |
 
 #### S3Object
@@ -1157,7 +1043,7 @@ allocate a user sandbox. The controller prepares its reusable runtime.
 | `kind` _string_ | `SandboxTemplate` | | |
 | `kind` _string_ | Kind is a string value representing the REST resource this object represents.<br />Servers may infer this from the endpoint the client submits requests to.<br />Cannot be updated.<br />In CamelCase.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds |  |  |
 | `apiVersion` _string_ | APIVersion defines the versioned schema of this representation of an object.<br />Servers should convert recognized schemas to the latest internal value, and<br />may reject unrecognized values.<br />More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources |  |  |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
 | `spec` _[SandboxTemplateSpec](#sandboxtemplatespec)_ |  |  | **Required** <br /> |
 | `status` _[SandboxTemplateStatus](#sandboxtemplatestatus)_ |  |  |  |
 
@@ -1170,11 +1056,10 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `workspace` _[WorkspaceSpec](#workspacespec)_ | Workspace selects the repository captured during preparation. The<br />workload image must include Git when a Git source is configured. |  |  |
 | `workload` _[SandboxTemplateWorkload](#sandboxtemplateworkload)_ | Workload selects the immutable runtime image. |  | **Required** <br /> |
 | `env` _[RuntimeEnvVar](#runtimeenvvar) array_ | Env supplies runtime environment defaults.<br />Credential references do not grant permission to read the referenced Secret. |  | MaxItems: 100 <br /> |
 | `substrate` _[RuntimeSubstratePolicy](#runtimesubstratepolicy)_ | Substrate configures compute placement and snapshot storage. References are<br />resolved in this template's namespace. |  | **Required** <br /> |
-| `egressPolicyRefs` _[EgressPolicyReference](#egresspolicyreference) array_ | EgressPolicyRefs grants additional access in this template's namespace.<br />Changes update the access of existing sandboxes without restarting them.<br />Names are unique across kinds. |  | MaxItems: 16 <br /> |
+| `egressPolicyRefs` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core) array_ | EgressPolicyRefs grants additional access in this template's namespace.<br />Changes update the access of existing sandboxes without restarting them. |  | MaxItems: 16 <br /> |
 
 #### SandboxTemplateStatus
 
@@ -1186,7 +1071,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `observedGeneration` _integer_ | ObservedGeneration is the generation considered by preparation. |  |  |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | Conditions report runtime readiness and independent egress grant admission.<br />EgressPoliciesApplied is False for EgressPolicyNotFound, InvalidEgressPolicy,<br />InvalidKind, or EgressGrantConflict; Applied means all grants are admitted.<br />Grant issues do not affect Ready. |  |  |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#condition-v1-meta) array_ | Conditions report runtime readiness and independent egress grant admission.<br />EgressPoliciesApplied is False for EgressPolicyNotFound, InvalidEgressPolicy,<br />or EgressGrantConflict; Applied means all grants are admitted. Grant issues<br />do not affect Ready. |  |  |
 
 #### SandboxTemplateWorkload
 
@@ -1200,23 +1085,6 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `image` _string_ | Image is an OCI image reference pinned by sha256 digest. |  | Pattern: `^[^[:space:]@]+@sha256:[a-f0-9]\{64\}$` <br />**Required** <br /> |
 
-#### SubAgentMode
-
-_Underlying type:_ _string_
-
-SubAgentMode selects how the parent invokes the subagent.
-
-_Validation:_
-- Enum: [Handoff AsTool]
-
-_Appears in:_
-- [SubAgentToolBinding](#subagenttoolbinding)
-
-| Field | Description |
-| --- | --- |
-| `Handoff` | SubAgentModeHandoff hands the conversation to the subagent in the<br />parent's Session. The parent transfers control and the subagent answers in<br />the same history. It is the default.<br /> |
-| `AsTool` | SubAgentModeAsTool calls the subagent as a tool in an ADK session of its<br />own, seeded with a copy of the parent's state. The subagent never sees the<br />parent's history, parallel calls cannot interfere, its state writes are not<br />copied back, and it cannot pause for human input, so its MCP tools cannot<br />require approval. An MCP URL elicitation fails the call.<br /> |
-
 #### SubAgentToolBinding
 
 SubAgentToolBinding exposes a same-namespace AgentTemplate as a logical tool.
@@ -1228,8 +1096,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ |  |  | MinLength: 1 <br />**Required** <br /> |
 | `description` _string_ | Description tells the parent when to route work to this binding. |  | MinLength: 1 <br />**Required** <br /> |
-| `templateRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#localobjectreference-v1-core)_ | TemplateRef selects a Shared subagent compiled into the parent's runtime using its Harness. |  | **Required** <br /> |
-| `mode` _[SubAgentMode](#subagentmode)_ | Mode selects how the parent runs the subagent. Omitting it selects Handoff.<br />AsTool returns each call's result to the parent from a fresh in-memory ADK<br />session in the same Actor. An MCP request for URL elicitation fails the<br />call. The Go ADK implements this mode. BYO images<br />must implement the binding themselves. |  | Enum: [Handoff AsTool] <br /> |
+| `templateRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#localobjectreference-v1-core)_ | TemplateRef selects a Shared subagent compiled into the parent's runtime using its Harness. |  | **Required** <br /> |
 
 #### TLSConfig
 
@@ -1299,16 +1166,3 @@ _Appears in:_
 | --- | --- |
 | `ConfigMap` |  |
 | `Secret` |  |
-
-#### WorkspaceSpec
-
-WorkspaceSpec selects the initial files captured in the prepared runtime.
-An empty object selects an empty workspace.
-
-_Appears in:_
-- [AgentSpec](#agentspec)
-- [SandboxTemplateSpec](#sandboxtemplatespec)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `repositories` _[GitWorkspaceSource](#gitworkspacesource) array_ | Repositories selects the Git repositories to check out during preparation.<br />Currently, at most one repository is supported. It is checked out directly<br />into /data/workspace. An empty list leaves the workspace empty. |  | AtMostOneOf: [credentialRef credentialProvider] <br />MaxItems: 1 <br /> |

@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox create
 description: Create a sandbox from a prepared template.
-weight: 400
+weight: 390
 ---
 
 Create a sandbox. Retain --request-id and all inputs for retries; each call makes one lifecycle attempt. Activity does not extend the TTL.
@@ -11,7 +11,7 @@ kagent sandbox create TEMPLATE --request-id ID [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for create
+- `-h, --help` - help for create
 - `--name string` - Display name
 - `--request-id string` - Stable idempotency key; reuse with identical inputs for retries
 - `--ttl duration` - Lifetime (omission uses operator policy)
@@ -27,4 +27,4 @@ kagent sandbox create TEMPLATE --request-id ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

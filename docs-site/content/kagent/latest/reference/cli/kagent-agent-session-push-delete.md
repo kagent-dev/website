@@ -11,7 +11,7 @@ kagent agent session push delete SESSION_ID TASK_ID CONFIG_ID [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for delete
+- `-h, --help` - help for delete
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent agent session push delete SESSION_ID TASK_ID CONFIG_ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

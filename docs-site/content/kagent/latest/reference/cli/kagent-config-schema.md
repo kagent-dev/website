@@ -1,7 +1,7 @@
 ---
 title: kagent config schema
 description: Print the protobuf descriptor set, including validation rules.
-weight: 270
+weight: 260
 ---
 
 Print the protobuf descriptor set, including validation rules
@@ -11,7 +11,7 @@ kagent config schema [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for schema
+- `-h, --help` - help for schema
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent config schema [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

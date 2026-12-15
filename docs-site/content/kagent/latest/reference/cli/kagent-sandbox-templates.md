@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox templates
 description: List SandboxTemplates in the selected namespace.
-weight: 500
+weight: 490
 ---
 
 List SandboxTemplates in the selected namespace
@@ -11,7 +11,7 @@ kagent sandbox templates [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for templates
+- `-h, --help` - help for templates
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent sandbox templates [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

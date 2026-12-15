@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate up
 description: Apply all pending migrations.
-weight: 360
+weight: 350
 ---
 
 Apply all pending migrations
@@ -11,7 +11,7 @@ kagent db migrate up [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for up
+- `-h, --help` - help for up
 
 **Global Flags:**
 - `--ca-file string` - CA certificate file for KAgent endpoints
