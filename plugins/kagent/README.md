@@ -20,7 +20,7 @@ walks readers through installing it.
 | Claude Code | `/plugin marketplace add kagent-dev/website`, then `/plugin install kagent@kagent-dev` |
 | GitHub Copilot CLI | `copilot plugin marketplace add kagent-dev/website`, then `copilot plugin install kagent@kagent-dev` |
 | Codex | `codex plugin marketplace add kagent-dev/website`, then `codex plugin add kagent@kagent-dev` |
-| Grok Build | `grok plugin install 'kagent-dev/website#plugins/kagent' --trust` |
+| Grok Build | `grok plugin install 'kagent-dev/website#plugins/kagent'` (add `--trust` to skip the confirmation prompt) |
 | Pi | Sparse-clone `plugins/kagent`, then `pi install <clone>/plugins/kagent` |
 
 Copilot CLI and Codex read the `.claude-plugin/` marketplace and plugin

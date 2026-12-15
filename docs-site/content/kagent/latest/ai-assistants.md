@@ -64,19 +64,19 @@ codex plugin marketplace add kagent-dev/website
 codex plugin add kagent@kagent-dev
 ```
 
-You can also install it in a Codex session: run `/plugins`, open the **kagent-dev** tab, and install `kagent`. Run `codex plugin list` to check that it shows `installed, enabled`.
+You can also install it in a Codex session: run `/plugins`, open the **kagent-dev** tab, and install `kagent`.
 {{% /tab %}}
 
 {{% tab name="Grok Build" %}}
 From a shell, install the plugin folder from the repository:
 
 ```bash
-grok plugin install 'kagent-dev/website#plugins/kagent' --trust
+grok plugin install 'kagent-dev/website#plugins/kagent'
 ```
 
-The `#plugins/kagent` suffix tells Grok Build where the plugin lives in the repository. The `--trust` flag skips the confirmation prompt; leave it out to review the plugin first.
+The `#plugins/kagent` suffix tells Grok Build where the plugin lives in the repository. Grok Build asks you to confirm before it installs the plugin. To skip the prompt, add `--trust`.
 
-Grok Build also reads plugins that you installed in Claude Code. If the plugin is already installed there, Grok Build loads its skills without this step.
+Grok Build also reads plugins that you installed in Claude Code. If the plugin is already installed there, skip this step: Grok Build already loads its skills.
 {{% /tab %}}
 
 {{% tab name="Pi" %}}
@@ -118,7 +118,7 @@ In Copilot CLI, `/skills list` shows the two skills once the plugin is installed
 Use the kagent skill. Check which kagent and Agent Substrate versions run in my current cluster, and list my agents. Do not change anything.
 ```
 
-Run `/skills` to see the two skills, or type `$` to pick one and mention it in your prompt.
+Run `/skills` to see the two skills, or type `$` to pick one and mention it in your prompt. From a shell, `codex plugin list` shows the plugin as `installed, enabled`.
 {{% /tab %}}
 
 {{% tab name="Grok Build" %}}
@@ -193,7 +193,7 @@ The skills teach your assistant to drive kagent through `kubectl` and the kagent
 | GitHub Copilot CLI | `copilot plugin update kagent` | `copilot plugin uninstall kagent` |
 | Codex | `codex plugin marketplace upgrade kagent-dev`, then `codex plugin add kagent@kagent-dev` | `codex plugin remove kagent@kagent-dev` |
 | Grok Build | `grok plugin update kagent` | `grok plugin uninstall kagent` |
-| Pi | `git -C ~/.pi/kagent-website pull` | `pi remove ~/.pi/kagent-website/plugins/kagent` |
+| Pi | `git -C ~/.pi/kagent-website pull`, then start a new session | `pi remove ~/.pi/kagent-website/plugins/kagent`, then `rm -rf ~/.pi/kagent-website` |
 
 Removing the plugin does not change your cluster: agents, Sessions, and sandboxes that the assistant created stay until you delete them.
 
