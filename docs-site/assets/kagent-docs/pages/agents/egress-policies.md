@@ -185,7 +185,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `origin` | The destination. An origin with a credential must be exact, so the API server rejects a wildcard origin. On a cleartext `http` origin, the credential is readable on the path between the gateway and the destination. Use an `http` origin with a credential only for an in-cluster service whose traffic a service mesh encrypts. |
    | `authentication.header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
    | `authentication.prefix` | Optional. Text that the gateway puts before the Secret value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the Secret value. |
-   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. A destination sets exactly one of `secretKeyRef` and `actorJwt`. For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). |
+   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. {{% version include-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef` and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`.{{% /version %}} For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). |
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
    {{< tabs >}}
@@ -277,7 +277,7 @@ The condition message names the affected policies, and the reason identifies the
 | `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
 | `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |
 
-A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource. For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.
+A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
 
 A grant conflict happens in the following cases:
 

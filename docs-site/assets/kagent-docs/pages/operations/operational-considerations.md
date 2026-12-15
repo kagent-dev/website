@@ -459,10 +459,9 @@ Each value applies per controller replica, so installation-wide delivery capacit
 The controller answers its startup probe only after the PostgreSQL connection check and the migrations finish. The default window depends on the chart that you install. For the default thresholds, see `controller.startupProbe` in the [Helm reference]({{< link path="reference/helm" >}}). When migrations need more time, set `controller.startupProbe`. An override replaces the default probe entirely, so include the `httpGet` handler.
 {{% /version %}}
 
-{{% version exclude-if="1.0.x" %}}
 ## Disable the UI {#disable-the-ui}
 
-When an installation uses only the controller API, the CLI, and the Model Context Protocol (MCP) and A2A endpoints, set `ui.enabled` to `false`. The chart then omits every UI resource, including the PodDisruptionBudget, HTTPRoute, and OpenShift Route that `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled` would create.
+{{% version include-if="1.0.x" %}}The `ui.enabled` value is available in kagent 1.0.2 and later. {{% /version %}}When an installation uses only the controller API, the CLI, and the Model Context Protocol (MCP) and A2A endpoints, set `ui.enabled` to `false`. The chart then omits every UI resource, including the PodDisruptionBudget, HTTPRoute, and OpenShift Route that `ui.pdb.enabled`, `ui.httpRoute.enabled`, and `ui.route.enabled` would create.
 
 ```yaml
 ui:
@@ -470,7 +469,6 @@ ui:
 ```
 
 The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is disabled, because oauth2-proxy fronts the UI Service. The `kagent dashboard` command also requires the UI Service. Without the UI, use the [kagent CLI]({{< link path="reference/cli" >}}) or [call agents over A2A]({{< link path="tutorials/connect-agents/a2a-agents" >}}).
-{{% /version %}}
 
 ## Customize UI probes {#customize-ui-probes}
 
