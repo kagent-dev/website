@@ -1,7 +1,7 @@
 ---
 title: kagent agent template
 description: Discover reusable agent templates.
-weight: 150
+weight: 160
 ---
 
 Discover reusable agent templates
@@ -15,7 +15,7 @@ kagent agent template [command]
 - [`kagent agent template list`]({{< link path="reference/cli/kagent-agent-template-list" >}}) - List AgentTemplates
 
 **Flags:**
-- `-h, --help` - help for template
+- `-h, --help[=true|false]` - help for template
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -28,4 +28,4 @@ kagent agent template [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
