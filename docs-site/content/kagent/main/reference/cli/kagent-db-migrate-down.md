@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate down
 description: Roll back the latest N migrations.
-weight: 320
+weight: 330
 ---
 
 Roll back the latest N migrations. A down migration can delete data.
@@ -11,7 +11,7 @@ kagent db migrate down N [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for down
+- `-h, --help[=true|false]` - help for down
 
 **Global Flags:**
 - `--ca-file string` - CA certificate file for KAgent endpoints

@@ -1,7 +1,7 @@
 ---
 title: kagent completion powershell
 description: Generate the autocompletion script for powershell.
-weight: 230
+weight: 240
 ---
 
 Generate the autocompletion script for powershell.
@@ -18,8 +18,8 @@ kagent completion powershell [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for powershell
-- `--no-descriptions` - disable completion descriptions
+- `-h, --help[=true|false]` - help for powershell
+- `--no-descriptions[=true|false]` - disable completion descriptions
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -32,4 +32,4 @@ kagent completion powershell [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
