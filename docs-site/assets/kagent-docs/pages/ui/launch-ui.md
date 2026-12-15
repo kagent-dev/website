@@ -132,19 +132,19 @@ Use the actions menu at the end of a row to create a resource from an existing o
 {{% version exclude-if="1.0.x" %}}
 ## Create the example agents with the Quickstart {#quickstart}
 
-The Quickstart wizard at `/agents/quickstart` creates the example Harness, AgentTemplates, and Agents that the chart ships, including the `platform-agent`. To open it, select **Quickstart** in the header of the dashboard or the **Agents** page. On an installation with no agents and no AgentTemplates, the dashboard and the empty **Agents**, **Templates**, and **Harnesses** tabs also link to it.
+The Quickstart wizard at `/agents/quickstart` creates the example Harness, AgentTemplates, and Agents that the chart ships, including the `platform-agent`. To open it, select **Quickstart** in the header of the dashboard or the **Agents** page. The empty **Agents**, **Templates**, and **Harnesses** tabs also link to it.
 
 1. On the **Harness** step, select an existing Harness, or create the example Harness on the default WorkerPool.
 2. On the **Model** step, select the ModelConfig that the example agents use, or create one.
-3. On the **Templates** step, create the specialist AgentTemplates, such as the Kubernetes, Helm, and Istio specialists. Each template loads a built-in skill from the `kagent-tools` image. When the `examples.enabled` Helm value is `false`, the built-in skills are not installed. The step then shows a `helm upgrade` command to copy instead of a **Create** button.
+3. On the **Templates** step, create the specialist AgentTemplates, such as the Kubernetes, Helm, and Istio specialists. Each template loads a built-in skill from the `kagent-tools` image. When the `examples.enabled` Helm value is `false`, the built-in skills are not installed, and the step shows a `helm upgrade` command to copy in place of a **Create** button.
 4. On the **Agents** step, create the specialist Agents and the `platform-agent`, which passes each question to the specialist for its area. When you finish, the wizard opens the `platform-agent`.
 
-The `helm upgrade` command and the links on the getting-started view assume an installation from the public chart. To change them, set the following environment variables in the `ui.env` Helm value. A variable that is unset or empty keeps its default.
+The `helm upgrade` command and the links on the getting-started view assume an installation from the public chart. To change them, set the following environment variables in the `ui.env` Helm value. A variable that you omit or leave empty keeps its default.
 
 | Variable | Sets | Default |
 | -------- | ---- | ------- |
 | `KAGENT_UI_CHART_REF` | The chart in the Quickstart `helm upgrade` command, such as a chart in a private registry. | `oci://ghcr.io/kagent-dev/kagent/helm/kagent` |
-| `KAGENT_UI_ENABLE_TOOLS_HINT` | Whether the command adds `--set kagent-tools.enabled=true`. When set to `false`, the Quickstart shows a note about the tool server and its cluster-admin default instead. | `true` |
+| `KAGENT_UI_ENABLE_TOOLS_HINT` | Whether the command adds `--set kagent-tools.enabled=true`. When set to `false`, the Quickstart shows a note about the tool server and its cluster-admin default. | `true` |
 | `KAGENT_UI_DOCS_URL` | Where the UI's documentation links point, including the link to sandbox templates. | `https://kagent.dev/docs/kagent` |
 | `KAGENT_UI_SHOW_COMMUNITY_LINKS` | Whether the getting-started view shows the GitHub and Community links. | `true` |
 
