@@ -316,7 +316,8 @@ An Agent whose Harness is `kagent`, `codex`, or `claude` can start each new Sess
    | `spec.workspace.repositories` | No | The Git repository list to prepare before the first turn. The list accepts at most one entry. |
    | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
    | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
-   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |{{% version exclude-if="1.0.x" %}}
+   | `spec.workspace.repositories[].credentialProvider` | No | An external credential provider that returns the Git `Authorization` header value, for a credential that is not stored in a Secret. Set `name` and `path` as for an [EgressPolicy credential provider]({{< link path="agents/egress-policies#use-an-external-credential-provider" >}}). The credential is always requested under the namespace of the Agent. The field has no prefix, so the provider must return the complete header value. The provider authorizes the identity of the Actor that prepares the workspace. A repository sets at most one of `credentialRef` and `credentialProvider`. |{{% /version %}}
 
    {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 

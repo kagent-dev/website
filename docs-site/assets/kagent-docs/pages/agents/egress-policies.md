@@ -185,7 +185,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `origin` | The destination. An origin with a credential must be exact, so the API server rejects a wildcard origin. On a cleartext `http` origin, the credential is readable on the path between the gateway and the destination. Use an `http` origin with a credential only for an in-cluster service whose traffic a service mesh encrypts. |
    | `authentication.header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
    | `authentication.prefix` | Optional. Text that the gateway puts before the Secret value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the Secret value. |
-   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. {{% version include-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef` and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`.{{% /version %}} For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). |
+   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. {{% version include-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef` and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`.{{% /version %}} For the token alternative, see [Inject the Actor's token](#inject-the-actors-token).{{% version exclude-if="1.0.x" %}} For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider).{{% /version %}} |
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
    {{< tabs >}}
@@ -263,6 +263,64 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
    curl -H 'Authorization: Bearer kagent-credential-injected' \
      https://tickets.example.com/tickets
    ```
+
+{{% version exclude-if="1.0.x" %}}
+### Use an external credential provider {#use-an-external-credential-provider}
+
+Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can name a registered provider, so the provider must authorize each request by the identity of the calling Actor.
+
+1. Register the provider with the Agent Substrate egress gateway. Save a Substrate values file, and list it in the `install.substrate.valuesFiles` field of your CLI configuration file. For the configuration file, see [Install kagent]({{< link path="setup/installation" >}}).
+   ```bash
+   cat > substrate-values.yaml <<EOF
+   atenetEgress:
+     extraCredentialProviders:
+       - name: github-app.example.com
+         address: github-app-provider.credentials.svc.cluster.local:8443
+         cacheTtl: 60s
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `name` | The provider name that policies use. |
+   | `address` | The `host:port` that the gateway dials over mTLS. The provider's serving certificate must chain to the Agent Substrate `servicedns` CA and name the address host. |
+   | `cacheTtl` | Optional. How long the gateway reuses a fetched credential. Defaults to `5m`. A credential that the provider revokes stays in use until the cache entry expires. `0s` sends every request to the provider. |
+
+2. Create an EgressPolicy whose `authentication` block sets `credentialProvider`.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: EgressPolicy
+   metadata:
+     name: github-api
+     namespace: kagent
+   spec:
+     destinations:
+       - origin: https://api.github.com
+         authentication:
+           header: Authorization
+           prefix: "token "
+           credentialProvider:
+             name: github-app.example.com
+             path: my-org/token
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `authentication.credentialProvider.name` | The name of a registered provider, as a lowercase DNS name. The API server rejects the reserved names `k8s.io`, `kagent.dev`, and any name that ends in `.kagent.dev`. kagent does not check that the gateway knows the provider. A request to an unregistered provider fails at the gateway. |
+   | `authentication.credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contains only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. |
+
+   kagent asks the provider for `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy. The policy in this example therefore requests `ate-secret://github-app.example.com/kagent/my-org/token`. The gateway sets the header to the prefix followed by the value that the provider returns.
+
+3. Select the policy, and send the header with a placeholder value, as in the steps for [a Secret credential](#inject-a-credential).
+
+The gateway calls the provider's `FetchSecret` RPC with the credential URI and the SPIFFE ID of the calling Actor. The namespace in the URI confirms which tenant the request belongs to, but it does not identify the caller. A provider that returns a credential to any caller that knows the URI is not safe to share between namespaces.
+{{% /version %}}
 
 ## Troubleshoot a grant
 
