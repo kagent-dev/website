@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate version
 description: Show the applied migration version.
-weight: 360
+weight: 370
 ---
 
 Show the applied migration version
@@ -11,7 +11,7 @@ kagent db migrate version [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for version
+- `-h, --help[=true|false]` - help for version
 
 **Global Flags:**
 - `--ca-file string` - CA certificate file for KAgent endpoints

@@ -1,7 +1,7 @@
 ---
 title: kagent config validate
 description: Validate configuration without connecting to services.
-weight: 270
+weight: 280
 ---
 
 Validate configuration without connecting to services
@@ -11,7 +11,7 @@ kagent config validate [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for validate
+- `-h, --help[=true|false]` - help for validate
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent config validate [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

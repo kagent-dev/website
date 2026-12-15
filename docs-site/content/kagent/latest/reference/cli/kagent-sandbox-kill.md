@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox kill
 description: Terminate a process and its children.
-weight: 440
+weight: 450
 ---
 
 Terminate a process and its children
@@ -11,7 +11,7 @@ kagent sandbox kill ID PROCESS_ID [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for kill
+- `-h, --help[=true|false]` - help for kill
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent sandbox kill ID PROCESS_ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

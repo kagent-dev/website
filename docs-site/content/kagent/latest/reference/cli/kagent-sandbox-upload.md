@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox upload
 description: Stream a local file into a sandbox (replaces the remote file).
-weight: 500
+weight: 510
 ---
 
 Stream a local file into a sandbox (replaces the remote file)
@@ -11,7 +11,7 @@ kagent sandbox upload ID LOCAL_FILE REMOTE_PATH [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for upload
+- `-h, --help[=true|false]` - help for upload
 - `--mode uint32` - Remote Unix file mode, e.g. 0644 (omission uses guest defaults)
 
 **Global Flags:**
@@ -25,4 +25,4 @@ kagent sandbox upload ID LOCAL_FILE REMOTE_PATH [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

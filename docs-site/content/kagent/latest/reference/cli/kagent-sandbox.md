@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox
 description: Run commands and transfer files in standalone sandboxes.
-weight: 380
+weight: 390
 ---
 
 Run commands and transfer files in standalone sandboxes
@@ -26,7 +26,7 @@ kagent sandbox [command]
 - [`kagent sandbox wait`]({{< link path="reference/cli/kagent-sandbox-wait" >}}) - Collect output and wait for an existing process without restarting it
 
 **Flags:**
-- `-h, --help` - help for sandbox
+- `-h, --help[=true|false]` - help for sandbox
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -39,4 +39,4 @@ kagent sandbox [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
