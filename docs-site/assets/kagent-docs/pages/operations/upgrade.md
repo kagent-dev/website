@@ -43,10 +43,11 @@ Complete every step in this section before you change any release. The steps mak
    ```
    For an installation that you exported from the kagent CLI, the `kagent-values.yaml` file contains your model provider API key in plain text. Store the files securely.
 {{% version exclude-if="1.0.x" %}}
-   The kagent 1.0.2 CLI and earlier install OpenAI with the `gpt-5-mini` model, and the saved values keep this model through the upgrade. OpenAI retired `gpt-5-mini`, so agents on the default ModelConfig fail after the upgrade. If `kagent-values.yaml` sets `providers.openAI.model` to `gpt-5-mini`, change the value to `gpt-6.1-terra`, the default of kagent 1.1. Leave `providers.azureOpenAI.model` unchanged, because Azure OpenAI retires models on its own schedule.
+   The kagent 1.0.2 CLI and earlier install OpenAI with the `gpt-5-mini` model, and the saved values keep this model through the upgrade. OpenAI retired `gpt-5-mini`, so agents on the default ModelConfig fail after the upgrade. Check whether `kagent-values.yaml` sets the retired model.
    ```bash
    grep -n 'gpt-5-mini' kagent-values.yaml
    ```
+   If `providers.openAI.model` is set to `gpt-5-mini`, change the value to `gpt-6.1-terra`, the default of kagent 1.1. Azure OpenAI retires models on its own schedule, so leave `providers.azureOpenAI.model` unchanged.
 {{% /version %}}
 
 6. In `substrate-values.yaml` and `substrate-atelet-values.yaml`, turn on the `GoldenEgressPolicy` gate. The gate lets kagent give the Actor that builds each golden snapshot its own egress policy, so that the Actor can fetch its configuration from the kagent API. If the `preview` list in either file does not contain `GoldenEgressPolicy`, add it to both lists. The two lists must match.

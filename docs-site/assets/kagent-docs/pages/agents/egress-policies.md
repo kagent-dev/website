@@ -74,7 +74,11 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |
 
-3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Names must be unique across the list, whatever their kind. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`. Before you roll back to kagent 1.0.x, remove every reference to another kind, because a 1.0.x controller ignores `group` and `kind` and selects the EgressPolicy of the same name.{{% /version %}}
+3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Names must be unique across the list, whatever their kind. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`.
+
+   > [!NOTE]
+   > A kagent 1.0.x controller ignores `group` and `kind`, and selects the EgressPolicy of the same name. Before you roll back to kagent 1.0.x, remove every reference to another kind.
+   {{% /version %}}
    {{< tabs >}}
    {{% tab name="Agent" %}}
    The AgentTemplate and the Harness cannot select a policy, so two Agents that share an AgentTemplate can have different access. The grant applies to the whole {{< gloss "Actor" >}}Actor{{< /gloss >}}, including the subagents that run in it.
@@ -269,7 +273,7 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
 
 Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can use a registered provider. The gateway passes the SPIFFE ID of the calling Actor with each `FetchSecret` call, and the provider must authorize the request by that identity, because the credential URI does not identify the caller.
 
-1. Register the provider with the Agent Substrate egress gateway. Save a Substrate values file, and list it in the `install.substrate.valuesFiles` field of your CLI configuration file. For the configuration file, see [Pass Helm values to the kagent chart]({{< link path="setup/installation#cli-helm-values" >}}).
+1. Save a Substrate values file that registers the provider with the Agent Substrate egress gateway.
    ```bash
    cat > substrate-values.yaml <<EOF
    atenetEgress:
@@ -288,7 +292,28 @@ Some credentials are minted on demand and never stored in a Kubernetes Secret, s
    | `address` | The `host:port` that the gateway dials over mTLS. The provider's serving certificate must chain to the Agent Substrate `servicedns` CA and name the address host. |
    | `cacheTtl` | Optional. How long the gateway reuses a fetched credential. Defaults to `5m`. A credential that the provider revokes stays in use until the cache entry expires. `0s` sends every request to the provider. |
 
-2. Create an EgressPolicy whose `authentication` block sets `credentialProvider`.
+2. Apply the values file to the Agent Substrate release.
+   {{< tabs >}}
+   {{% tab name="kagent CLI" %}}
+   List the file in the `install.substrate.valuesFiles` field of your CLI configuration file, and run the installer again. For the configuration file, see [Pass Helm values to the kagent chart]({{< link path="setup/installation#cli-helm-values" >}}).
+   ```bash
+   kagent --config kagent-config.yaml install
+   ```
+   {{% /tab %}}
+   {{% tab name="Helm" %}}
+   Upgrade the `substrate` release at its installed version. The `--reuse-values` flag keeps the values from the installation.
+   ```bash
+   helm upgrade substrate \
+     {{< reuse "kagent-docs/snippets/helm-substrate.md" >}} \
+     --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
+     --namespace ate-system \
+     --reuse-values \
+     -f substrate-values.yaml
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+3. Create an EgressPolicy whose `authentication` block sets `credentialProvider`.
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
@@ -315,9 +340,9 @@ Some credentials are minted on demand and never stored in a Kubernetes Secret, s
    | `authentication.credentialProvider.name` | The name of a registered provider, as a lowercase DNS name. The API server rejects the reserved names `k8s.io`, `kagent.dev`, and any name that ends in `.kagent.dev`. kagent does not check that the provider is registered, so a request to an unregistered provider fails at the gateway. |
    | `authentication.credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contains only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. |
 
-   kagent asks the provider for `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy. The policy in this example therefore requests `ate-secret://github-app.example.com/kagent/my-org/token`. The gateway sets the header to the prefix followed by the value that the provider returns.
+   The gateway asks the provider for `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy. The policy in this example therefore requests `ate-secret://github-app.example.com/kagent/my-org/token`. The gateway sets the header to the prefix followed by the value that the provider returns.
 
-3. Select the policy, and send the header with a placeholder value, as in the steps for [a Secret credential](#inject-a-credential).
+4. Select the policy, and send the header with a placeholder value, as in the steps for [a Secret credential](#inject-a-credential).
 {{% /version %}}
 
 ## Troubleshoot a grant
@@ -332,7 +357,7 @@ The condition message names the affected policies, and the reason identifies the
 | `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
 | `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
 | `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
-| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. The reference grants no access, and the other policies still apply. |{{% /version %}}
+| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. |{{% /version %}}
 
 A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
 

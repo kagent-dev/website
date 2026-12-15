@@ -125,26 +125,25 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
    | --- | --- |
    | `install.kagent.valuesFiles` | The Helm values files that the installer passes to the kagent chart, in order. The last file wins. |
    | `install.substrate.valuesFiles` | Optional. The Helm values files that the installer passes to the Agent Substrate chart, in order. The last file wins. |{{% version exclude-if="1.0.x" %}}
-   | `install.kagent.values` and `install.substrate.values` | Optional. Helm values written inline in the configuration file. Inline values override the values from `valuesFiles`, and the values that the installer sets itself still take precedence over both. |{{% /version %}}
+   | `install.kagent.values` and `install.substrate.values` | Optional. Helm values written inline in the configuration file. Inline values override the values from `valuesFiles`, and the values that the installer sets override both. |{{% /version %}}
    | `install.defaultModelProvider` | Optional. The provider to install with when you omit `--provider`. Defaults to `OpenAI`. |
-   | `install.bundledPostgresImage` | Optional. The image of the development PostgreSQL database that the installer deploys, for both the database container and its TLS reloader. Defaults to `postgres:18-alpine`, pinned by digest. To pull the image from a mirror, such as in an air-gapped cluster, set the full image reference, such as `mirror.example.com/library/postgres:18-alpine`. |
+   | `install.bundledPostgresImage` | Optional. The image of the development PostgreSQL database that the installer deploys, for both the database container and its TLS reloader. Defaults to `postgres:18-alpine`, pinned by digest. To pull the image from a mirror, such as in an air-gapped cluster, set the full image reference, such as `mirror.example.com/library/postgres:18-alpine`. |{{% version exclude-if="1.0.x" %}}
+
+   To keep the whole installation in one file, skip step 1 and set the values in the `values` field. The following configuration file sets the same `global.clusterDomain` value.
+   ```bash
+   cat > kagent-config.yaml <<EOF
+   install:
+     kagent:
+       values:
+         global:
+           clusterDomain: corp.example
+   EOF
+   ```
+   {{% /version %}}
 3. Install kagent with the configuration file.
    ```bash
    kagent --config kagent-config.yaml install
    ```
-{{% version exclude-if="1.0.x" %}}
-To keep the whole installation in one file, set the values in the `values` field. The following configuration file sets the same `global.clusterDomain` value without a separate values file.
-
-```bash
-cat > kagent-config.yaml <<EOF
-install:
-  kagent:
-    values:
-      global:
-        clusterDomain: corp.example
-EOF
-```
-{{% /version %}}
 
 ### What the CLI installs
 
