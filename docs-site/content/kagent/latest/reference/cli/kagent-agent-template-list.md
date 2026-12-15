@@ -1,7 +1,7 @@
 ---
 title: kagent agent template list
 description: List AgentTemplates.
-weight: 170
+weight: 180
 ---
 
 List AgentTemplates
@@ -11,7 +11,7 @@ kagent agent template list [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for list
+- `-h, --help[=true|false]` - help for list
 - `--page-size int` - Number of AgentTemplates per page (0 uses 100; maximum 100)
 - `--page-token string` - Token returned by the previous page
 
@@ -26,4 +26,4 @@ kagent agent template list [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

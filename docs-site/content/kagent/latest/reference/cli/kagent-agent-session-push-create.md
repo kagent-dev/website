@@ -11,7 +11,7 @@ kagent agent session push create SESSION_ID TASK_ID [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for create
+- `-h, --help[=true|false]` - help for create
 - `--id string` - Callback ID (generated when omitted)
 - `--url string` - HTTP or HTTPS callback URL
 
@@ -26,4 +26,4 @@ kagent agent session push create SESSION_ID TASK_ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

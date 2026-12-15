@@ -1,7 +1,7 @@
 ---
 title: kagent completion bash
 description: Generate the autocompletion script for bash.
-weight: 210
+weight: 220
 ---
 
 Generate the autocompletion script for the bash shell.
@@ -30,8 +30,8 @@ kagent completion bash
 ```
 
 **Flags:**
-- `-h, --help` - help for bash
-- `--no-descriptions` - disable completion descriptions
+- `-h, --help[=true|false]` - help for bash
+- `--no-descriptions[=true|false]` - disable completion descriptions
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -44,4 +44,4 @@ kagent completion bash
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
