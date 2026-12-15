@@ -12,7 +12,7 @@ kagent agent session create [flags]
 
 **Flags:**
 - `--agent string` - Agent name
-- `-h, --help[=true|false]` - help for create
+- `-h, --help` - help for create
 - `--request-id string` - Idempotency key (generated when omitted)
 
 **Global Flags:**
@@ -26,4 +26,4 @@ kagent agent session create [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

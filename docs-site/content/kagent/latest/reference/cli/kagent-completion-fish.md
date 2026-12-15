@@ -1,7 +1,7 @@
 ---
 title: kagent completion fish
 description: Generate the autocompletion script for fish.
-weight: 230
+weight: 220
 ---
 
 Generate the autocompletion script for the fish shell.
@@ -21,8 +21,8 @@ kagent completion fish [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for fish
-- `--no-descriptions[=true|false]` - disable completion descriptions
+- `-h, --help` - help for fish
+- `--no-descriptions` - disable completion descriptions
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -35,4 +35,4 @@ kagent completion fish [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

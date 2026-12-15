@@ -16,10 +16,9 @@ kagent agent session [command]
 - [`kagent agent session get`]({{< link path="reference/cli/kagent-agent-session-get" >}}) - Get a Session
 - [`kagent agent session list`]({{< link path="reference/cli/kagent-agent-session-list" >}}) - List your Sessions
 - [`kagent agent session push`]({{< link path="reference/cli/kagent-agent-session-push" >}}) - Manage A2A task push callbacks
-- [`kagent agent session upgrade`]({{< link path="reference/cli/kagent-agent-session-upgrade" >}}) - Upgrade a Session to a newer revision of its Agent
 
 **Flags:**
-- `-h, --help[=true|false]` - help for session
+- `-h, --help` - help for session
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -32,4 +31,4 @@ kagent agent session [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

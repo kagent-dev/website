@@ -18,7 +18,7 @@ kagent agent [command]
 - [`kagent agent template`]({{< link path="reference/cli/kagent-agent-template" >}}) - Discover reusable agent templates
 
 **Flags:**
-- `-h, --help[=true|false]` - help for agent
+- `-h, --help` - help for agent
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -31,4 +31,4 @@ kagent agent [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

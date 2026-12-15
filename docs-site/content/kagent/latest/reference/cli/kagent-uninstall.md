@@ -1,7 +1,7 @@
 ---
 title: kagent uninstall
 description: Uninstall kagent.
-weight: 530
+weight: 520
 ---
 
 Uninstall kagent: the kagent and Substrate Helm releases, their CRDs, the
@@ -22,8 +22,8 @@ kagent uninstall [flags]
 ```
 
 **Flags:**
-- `--delete-worker-pools[=true|false]` - Delete self-managed Substrate WorkerPools without asking
-- `-h, --help[=true|false]` - help for uninstall
+- `--delete-worker-pools` - Delete self-managed Substrate WorkerPools without asking
+- `-h, --help` - help for uninstall
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -36,4 +36,4 @@ kagent uninstall [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output

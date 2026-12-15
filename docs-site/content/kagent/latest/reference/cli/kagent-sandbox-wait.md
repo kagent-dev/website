@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox wait
 description: Collect output and wait for an existing process without restarting it.
-weight: 520
+weight: 510
 ---
 
 Collect output and wait for an existing process without restarting it
@@ -11,7 +11,7 @@ kagent sandbox wait ID PROCESS_ID [flags]
 ```
 
 **Flags:**
-- `-h, --help[=true|false]` - help for wait
+- `-h, --help` - help for wait
 - `--stderr-offset int` - Resume stderr at this byte offset
 - `--stdout-offset int` - Resume stdout at this byte offset
 
@@ -26,4 +26,4 @@ kagent sandbox wait ID PROCESS_ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose[=true|false]` - Verbose output
+- `-v, --verbose` - Verbose output
