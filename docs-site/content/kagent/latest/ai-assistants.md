@@ -76,7 +76,7 @@ grok plugin install 'kagent-dev/website#plugins/kagent'
 
 The `#plugins/kagent` suffix tells Grok Build where the plugin lives in the repository. Grok Build asks you to confirm before it installs the plugin. To skip the prompt, add `--trust`.
 
-Grok Build also reads plugins that you installed in Claude Code. If the plugin is already installed there, skip this step: Grok Build already loads its skills.
+Grok Build also reads plugins that you installed in Claude Code. If the plugin is already installed there, you can skip this step. Installing it anyway does not list the skills twice.
 {{% /tab %}}
 
 {{% tab name="Pi" %}}
