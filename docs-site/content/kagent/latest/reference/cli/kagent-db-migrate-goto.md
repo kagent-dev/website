@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate goto
 description: Move one source to version V.
-weight: 330
+weight: 340
 ---
 
 Move one source to version V. Version zero removes its schema.
@@ -11,7 +11,7 @@ kagent db migrate goto V [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for goto
+- `-h, --help[=true|false]` - help for goto
 
 **Global Flags:**
 - `--ca-file string` - CA certificate file for KAgent endpoints

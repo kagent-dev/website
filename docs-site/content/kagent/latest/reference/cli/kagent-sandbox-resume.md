@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox resume
 description: resume a sandbox.
-weight: 470
+weight: 480
 ---
 
 Inspect or change sandbox lifecycle. Mutations make one attempt; retry the same mutation on transient errors. Get only observes. Suspend can interrupt work; delete removes files.
@@ -11,7 +11,7 @@ kagent sandbox resume ID [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for resume
+- `-h, --help[=true|false]` - help for resume
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent sandbox resume ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
