@@ -74,7 +74,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |
 
-3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.
+3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Names must be unique across the list, whatever their kind. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`. Before you roll back to kagent 1.0.x, remove every reference that names another kind, because a 1.0.x controller ignores `group` and `kind` and selects the EgressPolicy of the same name.{{% /version %}}
    {{< tabs >}}
    {{% tab name="Agent" %}}
    The AgentTemplate and the Harness cannot select a policy, so two Agents that share an AgentTemplate can have different access. The grant applies to the whole {{< gloss "Actor" >}}Actor{{< /gloss >}}, including the subagents that run in it.
@@ -275,7 +275,8 @@ The condition message names the affected policies, and the reason identifies the
 | `True` | `Applied` | kagent admitted every selected policy. |
 | `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
 | `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
-| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |
+| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
+| `False` | `InvalidKind` | A reference names a `group` or `kind` other than an EgressPolicy. The reference grants no access, and the other policies still apply. |{{% /version %}}
 
 A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
 

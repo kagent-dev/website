@@ -66,7 +66,7 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
    | `env` | No | Environment variables for every process in the Sandbox. This example sets `LANG=C.UTF-8` to select a UTF-8 locale for programs that read the locale setting, so they can handle non-ASCII text consistently. Each entry sets a literal `value`, which is required and can be an empty string. A template cannot read a value from a Secret, and the API server rejects a `credentialRef` entry as an unknown field. To give a Sandbox a credential, [inject it at the egress gateway](#grant-network-access) instead. |
    | `substrate.workerPoolRef.name` | Yes | The WorkerPool in the template's namespace that runs the Sandboxes. The pool also decides the sandbox class, such as gVisor. |
    | `substrate.snapshotPolicy.location` | Yes | The object storage location for the Sandbox's {{< gloss "Snapshot" >}}snapshots{{< /gloss >}}. |
-   | `egressPolicyRefs` | No | Up to 16 EgressPolicy resources in the template's namespace that grant the Sandbox outbound access. When this field is omitted, the Sandbox has no outbound access. |
+   | `egressPolicyRefs` | No | Up to 16 EgressPolicy resources in the template's namespace that grant the Sandbox outbound access. When this field is omitted, the Sandbox has no outbound access.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`.{{% /version %}} |
 
 2. Confirm that the template is ready. kagent builds a snapshot of the template's runtime before it reports `Ready`, which can take a minute the first time that a Worker pulls the image.
    ```bash
