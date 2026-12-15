@@ -9,6 +9,15 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'agent-substrate-token-exchange-on-behalf-of',
+        image: '/images/blog/thumbnails/agent-substrate-token-exchange-on-behalf-of.webp',
+        publishDate: '2026-12-15',
+        title: "Agent Substrate Adds Token Exchange: How to Do On Behalf Of",
+        description: "Agent Substrate keeps credentials out of the sandbox and now does RFC 8693 token exchange on egress. Actor tokens are meant to be exchanged, and for agents acting on behalf of a user, the exchange you want is delegation. Here's how kagent builds on Substrate to do it.",
+        authorId: 'christianposta',
+        category: 'Deep Dive',
+    },
+    {
         slug: 'did-my-agent-go-haywire',
         image: '/images/blog/thumbnails/did-my-agent-go-haywire.webp',
         publishDate: '2026-12-04',
