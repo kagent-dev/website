@@ -45,7 +45,7 @@ Complete every step in this section before you change any release. The steps mak
 {{% version exclude-if="1.0.x" %}}
 
    > [!IMPORTANT]
-   > Version 1.0.2 and earlier of the kagent CLI installs OpenAI with the `gpt-5-mini` model, and the saved installation values keep this model through an upgrade. OpenAI retired `gpt-5-mini`, so agents on the default ModelConfig fail after the upgrade unless you replace the model in `kagent-values.yaml`.
+   > Version 1.0.2 and earlier of the kagent CLI installs OpenAI with the `gpt-5-mini` model. The saved installation values keep this model through an upgrade. OpenAI retired `gpt-5-mini`. Unless you replace the model in `kagent-values.yaml`, agents on the default ModelConfig fail after the upgrade.
 
    Check whether `kagent-values.yaml` sets the retired model.
    ```bash

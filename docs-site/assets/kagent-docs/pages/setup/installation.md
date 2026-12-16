@@ -136,7 +136,7 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
    ```
    {{% /tab %}}
    {{% tab name="Inline values" %}}
-   Write the values in the `values` field. This file sets the same `global.clusterDomain` value, so the values file from step 1 is not needed.
+   Write the values in the `values` field. This file sets the same `global.clusterDomain` value. You do not need the values file from step 1.
    ```bash
    cat > kagent-config.yaml <<EOF
    install:
