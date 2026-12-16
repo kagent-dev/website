@@ -2,7 +2,7 @@ An {{< gloss "Agent" >}}Agent{{< /gloss >}} reaches only the destinations that i
 
 To grant an Agent or SandboxTemplate access to destinations beyond the inferred set, create an EgressPolicy resource. The Agent or SandboxTemplate selects one or more policies by name in its `spec.egressPolicyRefs` field. An EgressPolicy only adds access, and cannot remove a destination that kagent inferred from the model or the tools.
 
-A policy can also have the gateway add a credential to each request, either a value from a Kubernetes Secret or a token that identifies the calling agent. The credential never enters the agent's sandbox. Typical uses include a package registry that a skill installs from, or an internal API that a tool script calls.
+A policy can also have the gateway add a credential to each request. The credential can be a value from a Kubernetes Secret, a token that identifies the calling agent{{% version exclude-if="1.0.x" %}}, or a value from an [external credential provider](#use-an-external-credential-provider){{% /version %}}. The credential never enters the agent's sandbox. Typical uses include a package registry that a skill installs from, or an internal API that a tool script calls.
 
 ## Before you begin
 
