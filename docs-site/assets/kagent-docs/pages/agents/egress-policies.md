@@ -73,7 +73,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    | `destinations` | The destinations to grant, from 1 to 64 entries. |
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |{{% version include-if="1.0.x" %}}
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-   | `destinations[].rules` | Optional. Credential rules for the gateway to apply to each request. The list can have 1 to 16 rules. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}
+   | `destinations[].rules` | Optional. A list of 1 to 16 credential rules for the gateway to apply to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}
 
 3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Each name can appear only once in the list, even in references to different kinds. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`. kagent resolves only the `EgressPolicy` kind. A reference to another kind passes API validation. The `EgressPoliciesApplied` condition then reports `InvalidKind`.
 
@@ -245,7 +245,7 @@ A Secret-backed credential is the same for every agent that selects the policy, 
 
 The gateway mints, injects, and refreshes the token, so the policy needs no Secret, and you have no credential to rotate.
 
-1. Create an EgressPolicy whose {{% version include-if="1.0.x" %}}`authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}credential rule{{% /version %}} sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
+1. Create an EgressPolicy with a {{% version include-if="1.0.x" %}}`authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}credential rule{{% /version %}} that sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
    {{% version include-if="1.0.x" %}}
    ```yaml
    kubectl apply -f - <<EOF
