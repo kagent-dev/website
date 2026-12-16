@@ -543,7 +543,7 @@ Many Actors on a node are suspended at any moment, so losing the node crashes on
 {{% version exclude-if="1.0.x" %}}
 ### Place chart workloads on nodes {#place-chart-workloads-on-nodes}
 
-When you reserve node pools for kagent system components, set a selector on each component that must run there. A reserved node pool usually has a taint, so also set a toleration for that taint. Set the Workers of the default WorkerPool in the WorkerPool template, because Agent Substrate creates the Worker pods. The pods in the `ate-system` namespace come from the Agent Substrate chart, so set their placement in that chart's values.
+To run kagent system components on reserved node pools, set a node selector on each component. If a node pool has a taint, also set a toleration for the taint. Agent Substrate creates the Worker pods of the default WorkerPool. Set the placement of these pods in the WorkerPool template. The Agent Substrate chart creates the pods in the `ate-system` namespace. Set the placement of these pods in the values of that chart.
 
 For a Helm installation, apply the following values with `helm upgrade`. For a CLI installation, set the values in the `install.kagent.values` field of the [CLI configuration file]({{< link path="setup/installation#cli-helm-values" >}}).
 
@@ -586,15 +586,15 @@ substrateWorkerPool:
         effect: NoSchedule
 ```
 
-{{< reuse "kagent-docs/snippets/review-table.md" >}}
+{{< reuse "kagent-docs/snippets/review-table.md" >}} Each pair of fields sets the nodes and tolerations for one component.
 
-| Field | Description |
-| ----- | ----------- |
-| `controller.nodeSelector` and `controller.tolerations` | Place the kagent controller. |
-| `ui.nodeSelector` and `ui.tolerations` | Place the UI. |
-| `kagent-tools.nodeSelector` and `kagent-tools.tolerations` | Place the built-in tool server. |
-| `oauth2-proxy.nodeSelector` and `oauth2-proxy.tolerations` | Place the OAuth2 proxy, when the proxy is enabled. |
-| `substrateWorkerPool.template.nodeSelector` and `substrateWorkerPool.template.tolerations` | Place the Workers of the default WorkerPool that the chart creates. For `priorityClassName`, `nodeAffinity`, and the other Worker settings, see [Tune Agent Substrate]({{< link path="operations/run-and-maintain/tune-agent-substrate#set-resource-requests-on-workers" >}}). |
+| Field | Component |
+| ----- | --------- |
+| `controller.nodeSelector` and `controller.tolerations` | The kagent controller. |
+| `ui.nodeSelector` and `ui.tolerations` | The UI. |
+| `kagent-tools.nodeSelector` and `kagent-tools.tolerations` | The built-in tool server. |
+| `oauth2-proxy.nodeSelector` and `oauth2-proxy.tolerations` | The OAuth2 proxy, when the proxy is enabled. |
+| `substrateWorkerPool.template.nodeSelector` and `substrateWorkerPool.template.tolerations` | The Workers of the default WorkerPool that the chart creates. For `priorityClassName`, `nodeAffinity`, and the other Worker settings, see [Tune Agent Substrate]({{< link path="operations/run-and-maintain/tune-agent-substrate#set-resource-requests-on-workers" >}}). |
 {{% /version %}}
 
 {{% version exclude-if="1.0.x" %}}
