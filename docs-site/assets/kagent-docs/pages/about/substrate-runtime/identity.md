@@ -136,6 +136,9 @@ Turn the token on for one destination in one of the following places:
 - A ModelConfig, in its `actorJwt` field. For more information, see [Authenticate as the Actor]({{< link path="setup/model-providers/about-model-providers#authenticate-as-the-actor" >}}).
 - A RemoteMCPServer, in its `actorJwt` field. For more information, see [Actor token authentication]({{< link path="features/skills-and-mcp/about-tools#actor-token-authentication" >}}).
 - An EgressPolicy destination, in its `authentication.actorJwt` field. For more information, see [Inject the Actor's token]({{< link path="features/policies#inject-the-actors-token" >}}).
+  {{% version exclude-if="1.0.x,0.x" %}}
+  In EgressPolicies that use credential rules, use `rules[].actorJwt` instead.
+  {{% /version %}}
 
 All three fields accept the same two settings, and only `audiences` is required.
 
