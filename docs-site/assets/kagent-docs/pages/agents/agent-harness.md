@@ -39,13 +39,55 @@ EOF
 | `workload.args` | No | Overrides the image arguments, up to 64 entries. An override that you omit stays unset rather than taking a default. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
 | `workload.command` | For `byo` | Overrides the image entrypoint, up to 32 entries. Required for the `byo` harness and optional for the `kagent` harness. The `claude` and `codex` harnesses reject this field. The API server rejects an empty list. |
 | `workload.args` | No | Overrides the image arguments, up to 64 entries. The `kagent` and `byo` harnesses accept this field, and the `claude` and `codex` harnesses reject it. An override that you omit stays unset. The API server rejects an empty list. |{{% /version %}}
-| `env` | No | Environment variables for the agent process. Each entry sets a literal `value`, which is required and can be an empty string. The schema does not define a secret-backed source, so the API server rejects a `credentialRef` entry as an unknown field. Put credentials in a ModelConfig or a RemoteMCPServer instead. For more information, see [About model providers]({{< link path="setup/model-providers/about-model-providers#credentials-that-kagent-rejects" >}}). Limits and reserved names both apply. For more information, see [Environment variables on an Actor](#environment-variables-on-an-actor). |
+| `env` | No | Environment variables for the agent process. Each entry sets a literal `value`, which is required and can be an empty string. The schema does not define a secret-backed source, so the API server rejects a `credentialRef` entry as an unknown field. Put credentials in a ModelConfig or a RemoteMCPServer instead. For more information, see [About model providers]({{< link path="setup/model-providers/about-model-providers#credentials-that-kagent-rejects" >}}). Limits and reserved names both apply. For more information, see [Environment variables on an Actor](#environment-variables-on-an-actor). |{{% version exclude-if="1.0.x" %}}
+| `securityContext.capabilities` | No | Linux capabilities to add to or drop from each Actor that runs from this Harness. Omit the field to keep the default capability set. For more information, see [Linux capabilities on Actors](#linux-capabilities-on-actors). |{{% /version %}}
 | `substrate.workerPoolRef.name` | Yes | The {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} that this Harness's Actors are scheduled onto. An operator must provision one before any agent can run. |
 | `substrate.snapshotPolicy.location` | Yes | The object storage location for Actor {{< gloss "Snapshot" >}}snapshots{{< /gloss >}}. |
 
 A Harness and an AgentTemplate do not reference each other. An {{< gloss "Agent" >}}Agent{{< /gloss >}} references both, through `spec.harnessRef` and `spec.template.ref`, so whoever writes the Agent decides which template runs on which Harness. Both fields take a reference only. The Harness must therefore exist before an Agent can name it. For more information about the pairing, see [Core concepts]({{< link path="overview/core-concepts#agent" >}}).
 
-The image, command, arguments, environment, and resolved AgentTemplate together form a {{< gloss "Revision" >}}revision{{< /gloss >}}, which kagent identifies by a digest of that content. Editing any of them produces a new revision at the next reconcile. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until that Session ends, so only Sessions that start after the edit use the new revision.
+The image, command, arguments, environment, and resolved AgentTemplate together form a {{< gloss "Revision" >}}revision{{< /gloss >}}, which kagent identifies by a digest of that content. Editing any of them produces a new revision at the next reconcile.{{% version exclude-if="1.0.x" %}} Changing `spec.securityContext.capabilities` also produces a new revision.{{% /version %}} A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until that Session ends, so only Sessions that start after the edit use the new revision.
+
+{{% version exclude-if="1.0.x" %}}
+### Linux capabilities on Actors {#linux-capabilities-on-actors}
+
+Use `spec.securityContext.capabilities` on a Harness to change the Linux capabilities for every Actor that runs from it. Omit `securityContext` or `capabilities` to keep the default set. The `drop` list is applied before `add`. If you use `drop: [ALL]` with an `add` list, the Actor gets exactly those added capabilities.
+
+The following Harness drops the default capability set and adds the `SETUID` and `SETGID` capabilities that a rootless container engine needs for `newuidmap` and `newgidmap`.
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: rootless-docker
+  namespace: kagent
+spec:
+  byo: {}
+  workload:
+    image: registry.example.com/team/rootless-agent@sha256:<digest>
+    command: ["/my-agent"]
+  securityContext:
+    capabilities:
+      drop: [ALL]
+      add: [SETUID, SETGID]
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+EOF
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#harness" >}}).
+
+| Field | Description |
+| ----- | ----------- |
+| `spec.securityContext.capabilities.add` | Capability names to grant after `drop` removes capabilities. The API server accepts only `AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`, `SETFCAP`, `SETGID`, `SETPCAP`, `SETUID`, and `SYS_CHROOT`. The `ALL` value is valid only in `drop`. |
+| `spec.securityContext.capabilities.drop` | Capability names to remove from the default set before `add` grants capabilities. Use uppercase names without the `CAP_` prefix, or `ALL` to remove the whole set. If a `drop` value uses the `CAP_` prefix or lowercase letters, each Agent that selects the Harness reports `Compatible=False` with reason `ActorTemplateInvalid`. |
+
+The `add` and `drop` lists each accept at most 64 entries, and the API server rejects repeated values. The built-in runtimes run as non-root users. In those runtimes, added capabilities become the bounding set that a setuid-root program can gain. A BYO image or workload image override that runs as root can use the added capabilities directly.
+{{% /version %}}
 
 ### Built-in runtime images
 
