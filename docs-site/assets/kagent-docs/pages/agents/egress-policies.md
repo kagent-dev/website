@@ -214,7 +214,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. A destination sets exactly one of `secretKeyRef` and `actorJwt`. For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `rules` | The credential rules for the destination, from 1 to 16 entries. Each rule applies to every request to the origin. Header names must be unique, ignoring case. A destination cannot set both `rules` and the deprecated `authentication` field. |
    | `rules[].header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
-   | `rules[].prefix` | Optional. Text that the gateway puts before the Secret value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the Secret value. |
+   | `rules[].prefix` | Optional. Text that the gateway puts before the credential value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the credential value. |
    | `rules[].secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. Each rule sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`. For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider). |{{% /version %}}
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
@@ -245,7 +245,7 @@ A Secret-backed credential is the same for every agent that selects the policy, 
 
 The gateway mints, injects, and refreshes the token, so the policy needs no Secret, and you have no credential to rotate.
 
-1. Create an EgressPolicy with a {{% version include-if="1.0.x" %}}`authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}credential rule{{% /version %}} that sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
+1. Create an EgressPolicy with {{% version include-if="1.0.x" %}}an `authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}a credential rule{{% /version %}} that sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
    {{% version include-if="1.0.x" %}}
    ```yaml
    kubectl apply -f - <<EOF
@@ -292,7 +292,7 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
    | ----- | ----------- |{{% version include-if="1.0.x" %}}
    | `authentication.actorJwt.audiences` | The services that can accept the token, between 1 and 16 values. The destination checks that its own audience is in the list. `kagent-runtime` is reserved and rejected. |
    | `authentication.actorJwt.expirationSeconds` | Optional. The token lifetime, between 300 and 3600 seconds. Defaults to 900. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-   | `rules[].actorJwt.audiences` | The services that can accept the token, between 1 and 16 values. The destination checks that its own audience is in the list. `kagent-runtime` is reserved and rejected. |
+   | `rules[].actorJwt.audiences` | The services that can accept the token, between 1 and 16 values. The destination checks that its own audience is in the list. The API server rejects the reserved value `kagent-runtime`. |
    | `rules[].actorJwt.expirationSeconds` | Optional. The token lifetime, between 300 and 3600 seconds. Defaults to 900. |{{% /version %}}
 
 2. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so include every policy that the resource needs.
