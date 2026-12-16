@@ -163,7 +163,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
 
    Deleting the Secret revokes the whole grant, not only the credential. The policy becomes invalid, the `EgressPoliciesApplied` condition reports `InvalidEgressPolicy`, and requests to the destination fail. Recreating the Secret restores the grant. If the new Secret holds a different value, the gateway can keep injecting the previous value until its credential cache refreshes.
 
-2. Create an EgressPolicy with credential configuration for the destination.
+2. Create an EgressPolicy with {{% version include-if="1.0.x" %}}an `authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}a credential rule{{% /version %}} for the destination.
    {{% version include-if="1.0.x" %}}
    ```yaml
    kubectl apply -f - <<EOF
@@ -245,7 +245,7 @@ A Secret-backed credential is the same for every agent that selects the policy, 
 
 The gateway mints, injects, and refreshes the token, so the policy needs no Secret, and you have no credential to rotate.
 
-1. Create an EgressPolicy whose credential configuration sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
+1. Create an EgressPolicy whose {{% version include-if="1.0.x" %}}`authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}credential rule{{% /version %}} sets `actorJwt`. The gateway replaces the header with the prefix followed by a newly issued Actor token.
    {{% version include-if="1.0.x" %}}
    ```yaml
    kubectl apply -f - <<EOF
@@ -445,7 +445,7 @@ spec:
 EOF
 ```
 
-Each rule must use a different header name, ignoring case. The API server rejects an empty `rules` list, more than 16 rules, duplicate header names, or a rule that sets more than one credential source.
+The gateway does not add a missing header. Send each header in the request with a placeholder value.
 {{% /version %}}
 
 ## Troubleshoot a grant
@@ -483,10 +483,7 @@ An origin can have only one value for each scheme, host, and port. The scheme mu
 
 A wildcard can replace the leftmost label of the hostname. For example, `https://*.example.com` matches `api.example.com`, but it matches neither `example.com` nor `a.b.example.com`. The API server rejects `*` and `https://*.com`.
 
-A wildcard origin cannot take a credential, because the API server rejects an `authentication` block on a wildcard origin. When a wildcard and an exact origin with a credential both match a request, the exact origin's credential wins, and the gateway injects it. The credential applies only to that scheme, host, and port. A request to another host that the wildcard matches, or to the same host on another port, arrives with its placeholder unchanged.
-{{% version exclude-if="1.0.x,0.x" %}}
-Credential rules follow the same restriction: the API server rejects credentials on wildcard origins.
-{{% /version %}}
+A wildcard origin cannot take a credential, because the API server rejects {{% version include-if="1.0.x" %}}an `authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}a credential rule{{% /version %}} on a wildcard origin. When a wildcard and an exact origin with a credential both match a request, the exact origin's credential wins, and the gateway injects it. The credential applies only to that scheme, host, and port. A request to another host that the wildcard matches, or to the same host on another port, arrives with its placeholder unchanged.
 
 The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations. The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
 
@@ -499,20 +496,11 @@ The API server rejects an `egressPolicyRefs` list that selects more than 16 poli
 
 ## Manage policies in the UI {#manage-policies-in-the-ui}
 
-You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, or **Actor JWT**. You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
-{{% version exclude-if="1.0.x,0.x" %}}
-In versions that use credential rules, the tab lists credential sources.
-{{% /version %}}
+You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, {{% version include-if="1.0.x" %}}or **Actor JWT**{{% /version %}}{{% version exclude-if="1.0.x" %}}**Actor JWT**, or **Credential provider**{{% /version %}}. You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
 
-Select a policy in the list to open its details page. The page lists each destination with its header, prefix, and credential. The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
-{{% version exclude-if="1.0.x,0.x" %}}
-In versions that use credential rules, the page lists each destination's headers, prefixes, and credentials.
-{{% /version %}}
+Select a policy in the list to open its details page. The page lists each destination with {{% version include-if="1.0.x" %}}its header, prefix, and credential{{% /version %}}{{% version exclude-if="1.0.x" %}}its rules, and each rule with its header, prefix, and credential{{% /version %}}. The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
 
-The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why. A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
-{{% version exclude-if="1.0.x,0.x" %}}
-A destination can have up to 16 credential rules, one per header. When the form loads a policy that still uses the deprecated `authentication` field, saving the policy writes the credential as a `rules` entry.
-{{% /version %}}
+The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why.{{% version exclude-if="1.0.x" %}} A destination can have up to 16 rules, one for each header. When you save a policy that uses the deprecated `authentication` field, the form writes the credential as a `rules` entry.{{% /version %}} A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
 
 If someone saves the policy after you open it, the form shows **Your copy is out of date** and asks you to reload. Reloading discards your unsaved changes, so make them again after the reload.
 
