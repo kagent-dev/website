@@ -136,6 +136,14 @@ Use the actions menu at the end of a row to create a resource from an existing o
 {{< reuse-image-light src="img/kagent-ui-chat.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
 {{< reuse-image-dark srcDark="img/kagent-ui-chat-dark.png" alt="A conversation with an agent, showing a named snapshot and the controls on its mark" caption="Figure: A conversation with an agent" >}}
 
+{{% version exclude-if="1.0.x" %}}
+A conversation's record is in the **Conversation details** dialog. On the **Conversation** card in the side panel, select **Details**. The dialog title is **Conversation details**.
+
+The dialog shows the state and a sentence for what that state means. A conversation that can take messages shows **Ready** and "The conversation is ready for messages." When the controller could not bring the conversation to its intended state, a banner above the fields is titled **The controller reported a failure**, with the reason when the record has one. The fields include **Agent template** (**Inline** when the agent defines its own template), **Harness**, and **Egress policies** (**None** when the agent selects no extra policies), plus the instance ID, the prepared revision, and the A2A authority.
+
+An address of the form `/agents/<id>` opens that conversation with the dialog already open. Close the dialog, then reload the page: the dialog stays closed. From the **Agent template**, **Harness**, or egress policy link in the dialog, select **Conversation details** on that page to open the dialog again.
+{{% /version %}}
+
 The UI labels a {{< gloss "Checkpoint" >}}checkpoint{{< /gloss >}} **Snapshot**. The label names the pin, not the Agent Substrate {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} beneath it. Agent Substrate writes a snapshot each time an Actor suspends, and a checkpoint pins one of those snapshots so that Agent Substrate does not collect it.
 
 To take a checkpoint, select the save icon beside the message box. kagent pins the snapshot that the Session most recently suspended to, and records how far the transcript advanced. To understand how pinning works, and why a turn must be complete first, see [Checkpoints]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}).
