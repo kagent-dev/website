@@ -305,7 +305,9 @@ The following A2A task states mean that the task has stopped and is waiting.
 
 ## Agents bound as tools
 
-An agent that a parent binds as a tool can raise a pause of its own. The request then includes a `nested` block that identifies the subagent, along with its task and context. A client can therefore tell the person which agent is asking.
+An agent that a parent binds as a tool can raise a pause of its own. The request then includes a `nested` block that identifies the subagent, along with its task and context. A client can therefore tell the person which agent is asking.{{% version exclude-if="1.0.x" %}}
+
+A subagent can pause only once in each call from its parent. If the subagent asks for more input after its first pause is answered, the parent cancels the subagent's task and reports the tool call as failed, with an error that identifies the subagent and its task. The error also tells the model not to call the subagent again for this work, because another call would start a separate run.{{% /version %}}
 
 ## Client support
 

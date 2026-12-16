@@ -59,4 +59,15 @@ test.describe('Launch the UI', () => {
 
     await expect(page).toHaveScreenshot('kagent-ui-substrate.png', { fullPage: true });
   });
+
+  test('quickstart: the first step of the wizard', async ({ page }) => {
+    await gotoUI(page, '/agents/quickstart');
+
+    // The Harness list loads on its own request after the wizard frame renders.
+    await expect(page.getByTestId('quickstart')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('kagent-default', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await settle(page);
+
+    await expect(page).toHaveScreenshot('kagent-ui-quickstart.png', { fullPage: true });
+  });
 });

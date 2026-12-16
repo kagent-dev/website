@@ -21,6 +21,11 @@
       "dark": "assets/img/kagent-ui-substrate-dark.png",
       "$note": "ui/launch-ui.md — the Substrate page"
     },
+    "kagent-ui-quickstart.png": {
+      "light": "assets/img/kagent-ui-quickstart.png",
+      "dark": "assets/img/kagent-ui-quickstart-dark.png",
+      "$note": "main/ui/launch-ui.md only — the Harness step of the Quickstart wizard (1.1.0-beta2, kind-kagent-oss)"
+    },
     "kagent-ui-chat.png": {
       "light": "assets/img/latest/kagent-ui-chat.png",
       "dark": "assets/img/latest/kagent-ui-chat-dark.png",
