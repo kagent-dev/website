@@ -74,7 +74,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |
 
-3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Each name can appear only once in the list, even in references to different kinds. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`.
+3. Update the Agent or SandboxTemplate to reference the policy in the `spec.egressPolicyRefs` field.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`. Each name can appear only once in the list, even in references to different kinds. The API server rejects a `group` other than `api.kagent.dev` unless the reference also sets a `kind` other than `EgressPolicy`. kagent resolves only the `EgressPolicy` kind. A reference to another kind passes API validation, and the `EgressPoliciesApplied` condition reports `InvalidKind`.
 
    > [!NOTE]
    > A kagent 1.0.x controller ignores `group` and `kind`, and selects the EgressPolicy of the same name. Before you roll back to kagent 1.0.x, remove every reference to another kind.
@@ -189,7 +189,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `origin` | The destination. An origin with a credential must be exact, so the API server rejects a wildcard origin. On a cleartext `http` origin, the credential is readable on the path between the gateway and the destination. Use an `http` origin with a credential only for an in-cluster service whose traffic a service mesh encrypts. |
    | `authentication.header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
    | `authentication.prefix` | Optional. Text that the gateway puts before the Secret value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the Secret value. |
-   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. {{% version include-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef` and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`.{{% /version %}} For the token alternative, see [Inject the Actor's token](#inject-the-actors-token).{{% version exclude-if="1.0.x" %}} For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider).{{% /version %}} |
+   | `authentication.secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. {{% version include-if="1.0.x" %}}A destination sets exactly one of `secretKeyRef` and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}The `authentication` block, and each entry in `rules`, sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`.{{% /version %}} For the token alternative, see [Inject the Actor's token](#inject-the-actors-token).{{% version exclude-if="1.0.x" %}} For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider).{{% /version %}} |
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
    {{< tabs >}}
@@ -303,19 +303,23 @@ The provider that you register must be a gRPC service that implements the `Fetch
    ```
    {{% /tab %}}
    {{% tab name="Helm" %}}
-   Upgrade the `substrate` release at its installed version. The `--reuse-values` flag keeps the values from the installation.
+   Save the current values of the `substrate` release.
+   ```bash
+   helm get values substrate -n ate-system -o yaml > substrate-values.yaml
+   ```
+   Upgrade the release with both files. The provider file comes last, so its values apply on top of the saved values. A later values file replaces a list, so if the saved values already set `atenetEgress.extraCredentialProviders`, add the new provider to that list.
    ```bash
    helm upgrade substrate \
      {{< reuse "kagent-docs/snippets/helm-substrate.md" >}} \
      --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
      --namespace ate-system \
-     --reuse-values \
+     -f substrate-values.yaml \
      -f substrate-credential-provider.yaml
    ```
    {{% /tab %}}
    {{< /tabs >}}
 
-3. Create an EgressPolicy whose `authentication` block sets `credentialProvider`.
+3. Create an EgressPolicy with a rule that sets `credentialProvider`.
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
@@ -326,12 +330,12 @@ The provider that you register must be a gRPC service that implements the `Fetch
    spec:
      destinations:
        - origin: https://api.github.com
-         authentication:
-           header: Authorization
-           prefix: "token "
-           credentialProvider:
-             name: github-app.example.com
-             path: my-org/token
+         rules:
+           - header: Authorization
+             prefix: "token "
+             credentialProvider:
+               name: github-app.example.com
+               path: my-org/token
    EOF
    ```
 
@@ -339,8 +343,8 @@ The provider that you register must be a gRPC service that implements the `Fetch
 
    | Field | Description |
    | ----- | ----------- |
-   | `authentication.credentialProvider.name` | The name of a registered provider, as a lowercase DNS name. The API server rejects the reserved names `k8s.io`, `kagent.dev`, and any name that ends in `.kagent.dev`. kagent does not check that the provider is registered, so a request to an unregistered provider fails at the gateway. |
-   | `authentication.credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contain only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. The gateway requests `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy, so this example requests `ate-secret://github-app.example.com/kagent/my-org/token`. |
+   | `rules[].credentialProvider.name` | The name of a registered provider, as a lowercase DNS name. The API server rejects the reserved names `k8s.io`, `kagent.dev`, and any name that ends in `.kagent.dev`. kagent does not check that the provider is registered, so a request to an unregistered provider fails at the gateway. |
+   | `rules[].credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contains only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. The gateway requests `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy, so this example requests `ate-secret://github-app.example.com/kagent/my-org/token`. |
 
 4. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so include every policy that the resource needs.
    {{< tabs >}}

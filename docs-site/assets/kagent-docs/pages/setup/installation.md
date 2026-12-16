@@ -105,14 +105,16 @@ kagent version --client
 
 For example, if your cluster uses a DNS domain other than `cluster.local`, set `global.clusterDomain`. The chart builds the URLs of the controller and the built-in `kagent-tool-server` MCP server from this domain, so agents cannot reach either service when the value is wrong. `kagent install` does not detect the domain.
 
-1. Save a Helm values file.{{% version exclude-if="1.0.x" %}} To keep the whole installation in one file, skip this step and write the values inline in step 2.{{% /version %}}
+1. Save a Helm values file.
    ```bash
    cat > kagent-values.yaml <<EOF
    global:
      clusterDomain: corp.example
    EOF
    ```
-2. Save a CLI configuration file that lists the values file. A relative path in `valuesFiles` resolves against the configuration file's own directory.
+2. Save a CLI configuration file.
+   {{% version include-if="1.0.x" %}}
+   List the values file. A relative path in `valuesFiles` resolves against the configuration file's own directory.
    ```bash
    cat > kagent-config.yaml <<EOF
    install:
@@ -120,16 +122,21 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
        valuesFiles: [kagent-values.yaml]
    EOF
    ```
-
-   | Field | Description |
-   | --- | --- |
-   | `install.kagent.valuesFiles` | The Helm values files that the installer passes to the kagent chart, in order. The last file wins. |
-   | `install.substrate.valuesFiles` | Optional. The Helm values files that the installer passes to the Agent Substrate chart, in order. The last file wins. |{{% version exclude-if="1.0.x" %}}
-   | `install.kagent.values` and `install.substrate.values` | Optional. Helm values written inline in the configuration file. Inline values override the values from `valuesFiles`, and the values that the installer sets override both. |{{% /version %}}
-   | `install.defaultModelProvider` | Optional. The provider to install with when you omit `--provider`. Defaults to `OpenAI`. |
-   | `install.bundledPostgresImage` | Optional. The image of the development PostgreSQL database that the installer deploys, for both the database container and its TLS reloader. Defaults to `postgres:18-alpine`, pinned by digest. To pull the image from a mirror, such as in an air-gapped cluster, set the full image reference, such as `mirror.example.com/library/postgres:18-alpine`. |{{% version exclude-if="1.0.x" %}}
-
-   To write the values inline, save the following configuration file in place of the one that lists `valuesFiles`. The file sets the same `global.clusterDomain` value in the `values` field.
+   {{% /version %}}
+   {{% version exclude-if="1.0.x" %}}
+   {{< tabs >}}
+   {{% tab name="Values file" %}}
+   List the values file. A relative path in `valuesFiles` resolves against the configuration file's own directory.
+   ```bash
+   cat > kagent-config.yaml <<EOF
+   install:
+     kagent:
+       valuesFiles: [kagent-values.yaml]
+   EOF
+   ```
+   {{% /tab %}}
+   {{% tab name="Inline values" %}}
+   Write the values in the `values` field. This file sets the same `global.clusterDomain` value, so the values file from step 1 is not needed.
    ```bash
    cat > kagent-config.yaml <<EOF
    install:
@@ -139,7 +146,17 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
            clusterDomain: corp.example
    EOF
    ```
+   {{% /tab %}}
+   {{< /tabs >}}
    {{% /version %}}
+
+   | Field | Description |
+   | --- | --- |
+   | `install.kagent.valuesFiles` | The Helm values files that the installer passes to the kagent chart, in order. The last file wins. |
+   | `install.substrate.valuesFiles` | Optional. The Helm values files that the installer passes to the Agent Substrate chart, in order. The last file wins. |{{% version exclude-if="1.0.x" %}}
+   | `install.kagent.values` and `install.substrate.values` | Optional. Helm values written inline in the configuration file. Inline values override the values from `valuesFiles`, and the values that the installer sets override both. |{{% /version %}}
+   | `install.defaultModelProvider` | Optional. The provider to install with when you omit `--provider`. Defaults to `OpenAI`. |
+   | `install.bundledPostgresImage` | Optional. The image of the development PostgreSQL database that the installer deploys, for both the database container and its TLS reloader. Defaults to `postgres:18-alpine`, pinned by digest. To pull the image from a mirror, such as in an air-gapped cluster, set the full image reference, such as `mirror.example.com/library/postgres:18-alpine`. |
 3. Install kagent with the configuration file.
    ```bash
    kagent --config kagent-config.yaml install

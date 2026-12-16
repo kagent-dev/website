@@ -154,7 +154,7 @@ The Quickstart `helm upgrade` command, the documentation links in the UI, and th
 | `KAGENT_UI_DOCS_URL` | Where the UI's documentation links point, including the link to sandbox templates. | `https://kagent.dev/docs/kagent` |
 | `KAGENT_UI_SHOW_COMMUNITY_LINKS` | Whether the getting-started view shows the GitHub and Community links. | `true` |
 
-For example, the following values point the Quickstart at a mirrored chart and hide the community links. For a Helm installation, apply the values with `helm upgrade`. For a CLI installation, set the values in the `install.kagent.values` field of the [CLI configuration file]({{< link path="setup/installation#cli-helm-values" >}}).
+For example, the following values point the Quickstart at a mirrored chart and hide the community links. A values file replaces the whole `ui.env` list, so include any entries that you already set. For a Helm installation, save the current values and pass them to `helm upgrade` together with this file, as in [Prepare to upgrade]({{< link path="operations/run-and-maintain/upgrade#prepare-to-upgrade" >}}). For a CLI installation, set the values in the `install.kagent.values` field of the [CLI configuration file]({{< link path="setup/installation#cli-helm-values" >}}).
 
 ```yaml
 ui:
