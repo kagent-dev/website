@@ -230,6 +230,14 @@ Before you write an agent of your own, read the parts of `go/core/test/byoa2a/ma
 
 This agent ignores the rest of the configuration. To honor the AgentTemplate instead, read the other fields of the document that `LoadAgentConfig` returns. To review what the document contains, see [Compare BYO and declarative agents]({{< link path="features/agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
 
+{{% version exclude-if="1.0.x" %}}
+For tests or other callers that own the HTTP listener, use `A2AServer.Handler()` to reuse the A2A handler stack. The returned handler is the same one that `Start` serves on the A2A port.
+
+The handler includes JSON-RPC request size limits, gRPC over h2c, health and agent card routes, tracing, and flushing. To serve gRPC, configure the caller's server to allow unencrypted HTTP/2.
+
+`Handler()` does not start the readiness listener on `:8081`. Serve readiness separately when the caller needs that endpoint.
+{{% /version %}}
+
 ## Build and run your own agent
 
 An agent of your own takes the same path as the example image, with two differences: the build names your package, and the Harness moves to the image that it produces.
