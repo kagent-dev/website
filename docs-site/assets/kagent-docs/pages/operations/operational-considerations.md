@@ -541,6 +541,63 @@ A client with update access to the Session can recover a crashed agent by callin
 
 Many Actors on a node are suspended at any moment, so losing the node crashes only the ones that are mid-turn. Those Actors lose everything since their last snapshot, and a node pool that runs Workers therefore needs stricter rules than the rest of the cluster. A Worker pod that Kubernetes deletes gives its Actors time to suspend. Node auto-upgrade, a spot reclaim, and a pool scale-down do not.
 {{% version exclude-if="1.0.x" %}}
+### Place chart workloads on nodes {#place-chart-workloads-on-nodes}
+
+To run kagent system components on reserved node pools, set a node selector on each component. If a node pool has a taint, also set a toleration for the taint. Agent Substrate creates the Worker pods of the default WorkerPool. Set the placement of these pods in the WorkerPool template. The Agent Substrate chart creates the pods in the `ate-system` namespace. Set the placement of these pods in the values of that chart.
+
+For a Helm installation, apply the following values with `helm upgrade`. For a CLI installation, set the values in the `install.kagent.values` field of the [CLI configuration file]({{< link path="setup/installation#cli-helm-values" >}}).
+
+```yaml
+controller:
+  nodeSelector:
+    pool: system
+  tolerations:
+    - key: pool
+      value: system
+      effect: NoSchedule
+ui:
+  nodeSelector:
+    pool: system
+  tolerations:
+    - key: pool
+      value: system
+      effect: NoSchedule
+kagent-tools:
+  nodeSelector:
+    pool: system
+  tolerations:
+    - key: pool
+      value: system
+      effect: NoSchedule
+oauth2-proxy:
+  nodeSelector:
+    pool: system
+  tolerations:
+    - key: pool
+      value: system
+      effect: NoSchedule
+substrateWorkerPool:
+  template:
+    nodeSelector:
+      pool: agents
+    tolerations:
+      - key: pool
+        value: agents
+        effect: NoSchedule
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} Each pair of fields sets the nodes and tolerations for one component.
+
+| Field | Component |
+| ----- | --------- |
+| `controller.nodeSelector` and `controller.tolerations` | The kagent controller. |
+| `ui.nodeSelector` and `ui.tolerations` | The UI. |
+| `kagent-tools.nodeSelector` and `kagent-tools.tolerations` | The built-in tool server. |
+| `oauth2-proxy.nodeSelector` and `oauth2-proxy.tolerations` | The OAuth2 proxy, when the proxy is enabled. |
+| `substrateWorkerPool.template.nodeSelector` and `substrateWorkerPool.template.tolerations` | The Workers of the default WorkerPool that the chart creates. For `priorityClassName`, `nodeAffinity`, and the other Worker settings, see [Tune Agent Substrate]({{< link path="operations/run-and-maintain/tune-agent-substrate#set-resource-requests-on-workers" >}}). |
+{{% /version %}}
+
+{{% version exclude-if="1.0.x" %}}
 
 ### Recover crashed Sessions automatically {#recover-crashed-sessions-automatically}
 
