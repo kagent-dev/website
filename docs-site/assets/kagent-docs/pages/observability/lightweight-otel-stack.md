@@ -264,6 +264,19 @@ Turn on the kagent trace, log, and metrics exporters, and point them at the coll
    EOF
    ```
 
+   {{% version exclude-if="1.0.x" %}}
+   Optional: To also export the kagent controller's and agent runtimes' own logs, set `bridgeLogs` to `true` in both telemetry blocks. The bridge uses the `logs` exporter that you configured in the previous command, and the logs still go to the container output. If another log agent already collects the same pod output, turn off one of the two paths to avoid duplicate records. For more information, see [Export kagent's own logs]({{< link path="operations/observability/otel-stack#export-kagent-logs" >}}).
+   ```bash
+   helm upgrade kagent \
+     {{< reuse "kagent-docs/snippets/helm-path.md" >}}/{{< reuse "kagent-docs/snippets/helm-kagent.md" >}} \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
+     --namespace kagent \
+     --reuse-values \
+     --set config.telemetry.bridgeLogs=true \
+     --set config.runtimeDefaults.telemetry.bridgeLogs=true
+   ```
+   {{% /version %}}
+
 3. Allow Prometheus to scrape the controller. Bind the metrics reader role that the kagent chart creates to the Prometheus ServiceAccount.
    ```bash
    kubectl create clusterrolebinding kagent-metrics-reader-prometheus \
@@ -361,6 +374,10 @@ Check each signal in turn: traces in Jaeger, metrics in Prometheus, and logs in 
    ```bash
    kubectl logs -n telemetry deploy/otel-collector | grep '"otelcol.signal": "logs"'
    ```
+
+   {{% version exclude-if="1.0.x" %}}
+   If you set `bridgeLogs` to `true`, the collector also receives records from the kagent controller and agent runtimes, in addition to the Agent Substrate logs.
+   {{% /version %}}
 
 ## Clean up
 
