@@ -93,7 +93,7 @@ These values change only the Service address families. The cluster must support 
 {{% version exclude-if="1.0.x" %}}
 ### Place chart workloads on nodes {#place-chart-workloads-on-nodes}
 
-When you reserve node pools for kagent system components, set a selector on each component that must land there. The kagent chart does not use a single top-level selector for every workload. Runtime Workers use the WorkerPool template, because Agent Substrate creates those pods.
+When you reserve node pools for kagent system components, set a selector on each component that must land there. The kagent chart sets node selection for each workload separately. The default WorkerPool takes its selector in the WorkerPool template, because Agent Substrate creates the Worker pods.
 
 ```yaml
 controller:

@@ -404,25 +404,6 @@ Turn on the kagent trace, log, and metrics exporters, and point them at the coll
    EOF
    ```
 
-   {{% version exclude-if="1.0.x" %}}
-   Add `bridgeLogs: true` to both telemetry blocks in the upgrade values. The setting also exports the kagent controller and runtime process logs. The bridge uses the configured `logs` exporter, and stdout logging stays on. If another log agent already collects the same pod stdout, disable one path to avoid duplicate records.
-
-   ```yaml
-   config:
-     telemetry:
-       logs:
-         endpoint: http://otel-collector.telemetry.svc.cluster.local:4317
-         protocol: grpc
-       bridgeLogs: true
-     runtimeDefaults:
-       telemetry:
-         logs:
-           endpoint: http://otel-collector.telemetry.svc.cluster.local:4317
-           protocol: grpc
-         bridgeLogs: true
-   ```
-   {{% /version %}}
-
    {{< reuse "kagent-docs/snippets/review-table.md" >}}
 
    | Setting | Description |
@@ -545,10 +526,6 @@ Log in to Grafana, and query each backend from the **Explore** view.
    To see the router access log, with an entry for every request that the router forwards, query `{service_name="agentgateway"}` instead.
 
    Loki does not hold the prompts and replies of the `kagent` runtime, because that runtime puts them on spans rather than in log records. To audit them, see [Audit prompts]({{< link path="operations/observability/audit-prompts" >}}).
-   {{% version exclude-if="1.0.x" %}}
-
-   When `bridgeLogs` is `true`, Loki also receives the kagent controller and runtime process logs. Query `{service_name="kagent-controller"}` for the controller. Query the service name of an Agent, such as `{service_name="my-first-agent"}`, for runtime logs.
-   {{% /version %}}
    {{% /tab %}}
    {{% tab name="Metrics" %}}
    Select the **Prometheus** data source, and run a query. For example, the following query returns the number of ready Workers in each WorkerPool.
