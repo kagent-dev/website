@@ -271,11 +271,13 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
 {{% version exclude-if="1.0.x" %}}
 ### Use an external credential provider {#use-an-external-credential-provider}
 
-Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can use a registered provider. The gateway passes the SPIFFE ID of the calling Actor with each `FetchSecret` call, and the provider must authorize the request by that identity, because the credential URI does not identify the caller.
+Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can use a registered provider. With each request, the gateway sends the provider the SPIFFE ID of the calling Actor. The provider must authorize the request by that identity.
+
+The provider that you register must be a gRPC service that implements the `FetchSecret` method of the Agent Substrate `CredentialProvider` API. The provider must accept connections only from the identity of the egress gateway, `spiffe://cluster.local/ns/ate-system/sa/atenet-egress`. For Google Cloud Secret Manager, use the [credprovider-gcp-secret-manager](https://github.com/agent-substrate-plugins/credprovider-gcp-secret-manager) provider. To build a provider for another secret store, see [For credential provider developers](https://github.com/agent-substrate/substrate/blob/v{{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}}/docs/guides/egress-credential-injection.md#for-credential-provider-developers) in the Agent Substrate documentation.
 
 1. Save a Substrate values file that registers the provider with the Agent Substrate egress gateway.
    ```bash
-   cat > substrate-values.yaml <<EOF
+   cat > substrate-credential-provider.yaml <<EOF
    atenetEgress:
      extraCredentialProviders:
        - name: github-app.example.com
@@ -289,7 +291,7 @@ Some credentials are minted on demand and never stored in a Kubernetes Secret, s
    | Field | Description |
    | ----- | ----------- |
    | `name` | The provider name that policies use. |
-   | `address` | The `host:port` that the gateway dials over mTLS. The provider's serving certificate must chain to the Agent Substrate `servicedns` CA and name the address host. |
+   | `address` | The `host:port` that the gateway dials over mTLS. The provider's serving certificate must chain to the Agent Substrate `servicedns` CA and list the address host as a subject alternative name. |
    | `cacheTtl` | Optional. How long the gateway reuses a fetched credential. Defaults to `5m`. A credential that the provider revokes stays in use until the cache entry expires. `0s` sends every request to the provider. |
 
 2. Apply the values file to the Agent Substrate release.
@@ -308,7 +310,7 @@ Some credentials are minted on demand and never stored in a Kubernetes Secret, s
      --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
      --namespace ate-system \
      --reuse-values \
-     -f substrate-values.yaml
+     -f substrate-credential-provider.yaml
    ```
    {{% /tab %}}
    {{< /tabs >}}
@@ -338,11 +340,29 @@ Some credentials are minted on demand and never stored in a Kubernetes Secret, s
    | Field | Description |
    | ----- | ----------- |
    | `authentication.credentialProvider.name` | The name of a registered provider, as a lowercase DNS name. The API server rejects the reserved names `k8s.io`, `kagent.dev`, and any name that ends in `.kagent.dev`. kagent does not check that the provider is registered, so a request to an unregistered provider fails at the gateway. |
-   | `authentication.credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contains only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. |
+   | `authentication.credentialProvider.path` | The credential within the provider, as one or more segments separated by `/`. Each segment starts with a letter or digit, and contain only letters, digits, `.`, `_`, and `-`. The provider defines what the path means. The gateway requests `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy, so this example requests `ate-secret://github-app.example.com/kagent/my-org/token`. |
 
-   The gateway asks the provider for `ate-secret://<name>/<namespace>/<path>`, where `<namespace>` is always the namespace of the EgressPolicy. The policy in this example therefore requests `ate-secret://github-app.example.com/kagent/my-org/token`. The gateway sets the header to the prefix followed by the value that the provider returns.
+4. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so include every policy that the resource needs.
+   {{< tabs >}}
+   {{% tab name="Agent" %}}
+   ```bash
+   kubectl patch agent my-first-agent -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"github-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{% tab name="Standalone sandbox" %}}
+   ```bash
+   kubectl patch sandboxtemplate python -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"github-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
 
-4. Select the policy, and send the header with a placeholder value, as in the steps for [a Secret credential](#inject-a-credential).
+5. In the script or SDK that sends the request, send the `Authorization` header with a placeholder value. The gateway replaces the placeholder with the prefix followed by the value that the provider returns. The gateway does not add a header that the request omits.
+   ```bash
+   curl -H 'Authorization: token kagent-credential-injected' \
+     https://api.github.com/installation/repositories
+   ```
 {{% /version %}}
 
 ## Troubleshoot a grant

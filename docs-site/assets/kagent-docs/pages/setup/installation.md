@@ -105,7 +105,7 @@ kagent version --client
 
 For example, if your cluster uses a DNS domain other than `cluster.local`, set `global.clusterDomain`. The chart builds the URLs of the controller and the built-in `kagent-tool-server` MCP server from this domain, so agents cannot reach either service when the value is wrong. `kagent install` does not detect the domain.
 
-1. Save a Helm values file.
+1. Save a Helm values file.{{% version exclude-if="1.0.x" %}} To keep the whole installation in one file, skip this step and write the values inline in step 2.{{% /version %}}
    ```bash
    cat > kagent-values.yaml <<EOF
    global:
@@ -129,7 +129,7 @@ For example, if your cluster uses a DNS domain other than `cluster.local`, set `
    | `install.defaultModelProvider` | Optional. The provider to install with when you omit `--provider`. Defaults to `OpenAI`. |
    | `install.bundledPostgresImage` | Optional. The image of the development PostgreSQL database that the installer deploys, for both the database container and its TLS reloader. Defaults to `postgres:18-alpine`, pinned by digest. To pull the image from a mirror, such as in an air-gapped cluster, set the full image reference, such as `mirror.example.com/library/postgres:18-alpine`. |{{% version exclude-if="1.0.x" %}}
 
-   To keep the whole installation in one file, skip step 1 and set the values in the `values` field. The following configuration file sets the same `global.clusterDomain` value.
+   To write the values inline, save the following configuration file in place of the one that lists `valuesFiles`. The file sets the same `global.clusterDomain` value in the `values` field.
    ```bash
    cat > kagent-config.yaml <<EOF
    install:

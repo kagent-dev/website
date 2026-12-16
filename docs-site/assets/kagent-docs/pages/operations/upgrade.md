@@ -43,7 +43,7 @@ Complete every step in this section before you change any release. The steps mak
    ```
    For an installation that you exported from the kagent CLI, the `kagent-values.yaml` file contains your model provider API key in plain text. Store the files securely.
 {{% version exclude-if="1.0.x" %}}
-   The kagent 1.0.2 CLI and earlier install OpenAI with the `gpt-5-mini` model, and the saved values keep this model through the upgrade. OpenAI retired `gpt-5-mini`, so agents on the default ModelConfig fail after the upgrade. Check whether `kagent-values.yaml` sets the retired model.
+   Version 1.0.2 and earlier of the kagent CLI installs OpenAI with the `gpt-5-mini` model, and the saved installation values keep this model through an upgrade. However, OpenAI retired `gpt-5-mini`, so agents on the default ModelConfig fail after the upgrade. Check whether `kagent-values.yaml` sets the retired model.
    ```bash
    grep -n 'gpt-5-mini' kagent-values.yaml
    ```
