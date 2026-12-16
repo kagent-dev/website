@@ -128,6 +128,10 @@ An A2A client typically starts by reading the agent card, which tells it what th
 
 `SendMessage` blocks until the agent finishes the turn, or pauses to ask a person, and then returns the whole task. A message needs its own ID, a role, and at least one part.
 
+{{% version exclude-if="1.0.x,0.x" %}}
+To retry a message kagent has already accepted, keep the same `messageId`. See [Retry an accepted message](#retry-an-accepted-message).
+{{% /version %}}
+
 A message part can also contain a file. Put the file's bytes in the part's `raw` field, which JSON encodes as base64, and set `filename` and `mediaType` on the same part. To send a link to a file, set the part's `url` field in place of `raw`. When the ModelConfig sets `apiFormat: responses`, or the provider is Gemini, the model fetches the file from the link. Every other model receives the link as text.
 
 > [!NOTE]
@@ -172,6 +176,41 @@ A message part can also contain a file. Put the file's bytes in the part's `raw`
    export TASK_ID=<your-task-id>
    export SESSION_ID=<your-context-id>
    ```
+
+{{% version exclude-if="1.0.x,0.x" %}}
+## Retry an accepted message
+
+Repeat `SendMessage` with the same `messageId` when the first call started a Session, or when it opened a task in a Session you already have. Leave `taskId` unset. kagent returns the task it already accepted, and the agent runs once. A new `messageId` starts another turn. If the retry fails while kagent is still creating the Session or finishing lifecycle work, send that same `messageId` again.
+
+A message that sets `taskId` continues that task. When the response is ambiguous, call `GetTask` or `SubscribeToTask`.
+
+1. Send the opening and keep its message ID.
+   ```bash
+   export MESSAGE_ID="$(uuidgen)"
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","message":{"messageId":"'"$MESSAGE_ID"'","role":"ROLE_USER","parts":[{"text":"What is 7 times 6? Answer with just the number."}]}}' \
+     localhost:8083 lf.a2a.v1.A2AService/SendMessage
+   ```
+   Save `task.id` from the reply as `$TASK_ID`, as in [Send a message](#send-a-message).
+
+2. Send the same request again. To retry an opening in a Session you already have, set `contextId` to that Session and leave `taskId` unset.
+   ```bash
+   grpcurl -plaintext \
+     -H 'A2A-Version: 1.0' \
+     -d '{"tenant":"'"$AGENT"'","message":{"messageId":"'"$MESSAGE_ID"'","role":"ROLE_USER","parts":[{"text":"What is 7 times 6? Answer with just the number."}]}}' \
+     localhost:8083 lf.a2a.v1.A2AService/SendMessage
+   ```
+   Success is the same `task.id` as the first reply.
+
+A blocking repeat waits up to 30 seconds for a published terminal state, `TASK_STATE_INPUT_REQUIRED`, or `TASK_STATE_AUTH_REQUIRED`. A first send waits until the task finishes or pauses. A deadline on the call still ends the wait early. `SendStreamingMessage` follows the caller's deadline.
+
+When the task is still `TASK_STATE_WORKING`, or its events are not published, the repeat returns an internal error and the text `message was accepted but the blocking replay wait expired; check the task for its result`. JSON-RPC reports code `-32603`. gRPC reports `INTERNAL`. Error info metadata sets `reason` to `KAGENT_REPLAY_WAIT_EXPIRED` and `taskId` to the accepted task. The turn keeps running. Read it with `GetTask` and that `taskId`.
+
+Set `configuration.returnImmediately` to `true` to take the saved task at once. The default is `false`, which waits. An immediate repeat returns that snapshot and skips the recovery check.
+
+With [automatic recovery]({{< link path="operations/run-and-maintain/operational-considerations#recover-crashed-sessions-automatically" >}}) enabled, a blocking or streaming repeat of a `TASK_STATE_SUBMITTED` or `TASK_STATE_WORKING` task runs that check once before the wait. A healthy Actor keeps running. After a confirmed crash, kagent reads the stored outcome. The check waits up to 10 seconds, and an error can add a status read of up to 5 seconds. A recovery that has already been admitted can still be running after the call returns. When the caller cannot revert the Session, the 30 second wait still applies.
+{{% /version %}}
 
 ## Stream a reply
 

@@ -553,6 +553,8 @@ Automatic recovery is started in the following cases:
 
 A send that starts a recovery waits at most 10 seconds. If the recovery is still running, the send returns `KAGENT_SEND_NOT_ACCEPTED` with `state: RECOVERING` and `retryAfterMs: 1000`. Wait for the 1000ms to pass. Then, retry the send with the same message ID to continue the recovery. A send that arrives while a recovery is already running waits for that recovery.
 
+A repeat of an accepted opening uses this check when the task is `TASK_STATE_SUBMITTED` or `TASK_STATE_WORKING` and the request leaves `configuration.returnImmediately` at its default `false`. The check runs once before a blocking `SendMessage` waits for a result. A streaming repeat runs the check and keeps the caller's own deadline. If the check returns an error, kagent spends up to 5 more seconds reading Session status. A recovery that has already been admitted can still be running when the caller gets a response. For the 30 second limit on a blocking repeat, and the `KAGENT_REPLAY_WAIT_EXPIRED` error, see [Retry an accepted message]({{< link path="tutorials/connect-agents/a2a-agents#retry-an-accepted-message" >}}).
+
 To enable automatic session recovery, set the `config.sessions.automaticRecovery` field in your {{< reuse "kagent-docs/snippets/name-product.md" >}} Helm values.
 
 ```yaml
