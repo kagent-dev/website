@@ -1,6 +1,6 @@
 {{< tutorial-banner >}}
 
-{{< reuse "kagent-docs/snippets/about/agent-substrate-intro.md" >}}
+{{% reuse "kagent-docs/snippets/about/agent-substrate-intro.md" %}}
 
 ## ActorTemplate
 

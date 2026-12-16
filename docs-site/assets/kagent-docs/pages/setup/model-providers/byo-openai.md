@@ -1,4 +1,4 @@
-{{< reuse "kagent-docs/snippets/setup/byo-openai-intro.md" >}}
+{{% reuse "kagent-docs/snippets/setup/byo-openai-intro.md" %}}
 
 ## Create the ModelConfig
 
