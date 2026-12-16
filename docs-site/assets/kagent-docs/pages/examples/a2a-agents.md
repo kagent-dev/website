@@ -128,6 +128,14 @@ An A2A client typically starts by reading the agent card, which tells it what th
 
 `SendMessage` blocks until the agent finishes the turn, or pauses to ask a person, and then returns the whole task. A message needs its own ID, a role, and at least one part.
 
+{{% version include-if="1.1.x" %}}
+Give each new task a new `messageId` on `SendMessage` and `SendStreamingMessage`. When a response is lost, repeat the call with that same `messageId`. This covers every message that omits `taskId`, including one that already sets `contextId`.
+
+A repeat of the first message in a Session, the one that also omits `contextId`, has to come from the same authenticated caller to the same Agent. The gateway then reuses the Session from the first call. After the opening message is saved, a repeat returns or follows the original task. That still holds after the task ends. The gateway keeps recognizing the `messageId` while the message remains in the conversation history. The two-minute dispatch timeout limits only the attempt to save the first input.
+
+On that repeat, a caller can set the `contextId` from the first response and leave `taskId` unset. The rest of the message has to match the saved message. The same `messageId` with different message content returns an invalid request error. A message that sets `taskId` continues that task, outside this retry rule.
+{{% /version %}}
+
 A message part can also contain a file. Put the file's bytes in the part's `raw` field, which JSON encodes as base64, and set `filename` and `mediaType` on the same part. To send a link to a file, set the part's `url` field in place of `raw`. When the ModelConfig sets `apiFormat: responses`, or the provider is Gemini, the model fetches the file from the link. Every other model receives the link as text.
 
 > [!NOTE]
@@ -557,6 +565,8 @@ The `grpcurl` examples in this page call the gRPC transport. The controller serv
    ```
 
    The reply is the same task the `SendMessage` gRPC call returns: the answer arrives in `artifacts`, and `contextId` is the Session ID to repeat on a follow-up message.
+
+   {{% version include-if="1.1.x" %}}The `messageId` rule in [Send a message](#send-a-message) applies to this HTTP call as well.{{% /version %}}
 
 The JSON-RPC surface uses the A2A v1 method names: `SendMessage`, `SendStreamingMessage` (streams events over the same `POST` endpoint), `GetTask`, `ListTasks`, `CancelTask`, `SubscribeToTask`, and `GetExtendedAgentCard`. Older A2A clients called six of them `message/send`, `message/stream`, `tasks/get`, `tasks/list`, `tasks/cancel`, and `tasks/resubscribe`.
 
