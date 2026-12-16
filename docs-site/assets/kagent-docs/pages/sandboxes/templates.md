@@ -66,7 +66,7 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
    | `env` | No | Environment variables for every process in the Sandbox. This example sets `LANG=C.UTF-8` to select a UTF-8 locale for programs that read the locale setting, so they can handle non-ASCII text consistently. Each entry sets a literal `value`, which is required and can be an empty string. A template cannot read a value from a Secret, and the API server rejects a `credentialRef` entry as an unknown field. To give a Sandbox a credential, [inject it at the egress gateway](#grant-network-access) instead. |
    | `substrate.workerPoolRef.name` | Yes | The WorkerPool in the template's namespace that runs the Sandboxes. The pool also decides the sandbox class, such as gVisor. |
    | `substrate.snapshotPolicy.location` | Yes | The object storage location for the Sandbox's {{< gloss "Snapshot" >}}snapshots{{< /gloss >}}. |
-   | `egressPolicyRefs` | No | Up to 16 EgressPolicy resources in the template's namespace that grant the Sandbox outbound access. When this field is omitted, the Sandbox has no outbound access. |
+   | `egressPolicyRefs` | No | Up to 16 EgressPolicy resources in the template's namespace that grant the Sandbox outbound access. When this field is omitted, the Sandbox has no outbound access.{{% version exclude-if="1.0.x" %}} Each reference takes a `name`, and an optional `group` and `kind` that default to `api.kagent.dev` and `EgressPolicy`.{{% /version %}} |
 
 2. Confirm that the template is ready. kagent builds a snapshot of the template's runtime before it reports `Ready`, which can take a minute the first time that a Worker pulls the image.
    ```bash
@@ -148,7 +148,8 @@ To start every Sandbox of a template from a Git repository, set `spec.workspace.
    | `spec.workspace.repositories` | No | The Git repository list to prepare before the template reports `Ready`. The list accepts at most one entry. |
    | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
    | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
-   | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+   | `spec.workspace.repositories[].credentialRef` | No | A key in a Secret in the namespace of the SandboxTemplate. The key stores the Git `Authorization` header value. Set both the Secret `name` and the `key`. The API server rejects `optional: true`. |{{% version exclude-if="1.0.x" %}}
+   | `spec.workspace.repositories[].credentialProvider` | No | An external credential provider that returns the Git `Authorization` header value. Set `name` to the registered provider and `path` to the credential within that provider. Both fields take the same values as in an [EgressPolicy]({{< link path="features/policies#use-an-external-credential-provider" >}}). The credential is always requested under the namespace of the SandboxTemplate. The field has no prefix, so the provider must return the complete header value. The provider authorizes the identity of the Actor that prepares the workspace. Set either `credentialRef` or `credentialProvider`, not both. |{{% /version %}}
 
    {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 
