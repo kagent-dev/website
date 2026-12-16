@@ -105,7 +105,7 @@ A SandboxTemplate is a namespaced kagent custom resource that describes a reusab
 
 To start every Sandbox of a template from a Git repository, set `spec.workspace.repositories` on the template. kagent checks out the repository into `/data/workspace` before the template reports `Ready`, and Agent Substrate saves the checkout in the template's snapshot. When you configure a repository, the tools image must include `git`.
 
-1. Create a Secret for the repository credential, and a SandboxTemplate that selects the repository. For a public repository, omit the Secret and `credentialRef`.
+1. Create a Secret for the repository credential, and a SandboxTemplate that selects the repository. For an external credential provider, set `credentialProvider` as described after the field table. For a public repository, omit both credential fields.
 
    ```yaml
    kubectl apply -f - <<EOF
@@ -149,6 +149,7 @@ To start every Sandbox of a template from a Git repository, set `spec.workspace.
    | `spec.workspace.repositories[].url` | Yes | The HTTPS repository URL. The API server rejects URLs that use `http`, include embedded credentials, include a query string, or include a fragment. |
    | `spec.workspace.repositories[].ref` | Yes | A branch, tag, or full commit SHA. |
    | `spec.workspace.repositories[].credentialRef` | No | A same-namespace Secret key that holds the Git `Authorization` header value. The Secret name and key are required when you set this field, and `optional: true` is rejected. |
+   | `spec.workspace.repositories[].credentialProvider` | No | An external credential provider that returns the complete Git `Authorization` header value. Set at most one of `credentialRef` and `credentialProvider`. The provider name and path are required. For the accepted provider names and paths, see [Use an external credential provider]({{< link path="features/policies#use-an-external-credential-provider" >}}). |
 
    {{< reuse "kagent-docs/snippets/workspace-repositories.md" >}}
 
