@@ -42,14 +42,51 @@ EOF
 | `env` | No | Environment variables for the agent process. Each entry sets a literal `value`, which is required and can be an empty string. The schema does not define a secret-backed source, so the API server rejects a `credentialRef` entry as an unknown field. Put credentials in a ModelConfig or a RemoteMCPServer instead. For more information, see [About model providers]({{< link path="setup/model-providers/about-model-providers#credentials-that-kagent-rejects" >}}). Limits and reserved names both apply. For more information, see [Environment variables on an Actor](#environment-variables-on-an-actor). |{{% version exclude-if="1.0.x" %}}
 | `resources.cpu` | No | The CPU limit for each Actor that runs an agent on this Harness, as a Kubernetes quantity such as `2`. Overrides the `config.runtimeDefaults.cpu` Helm value, which defaults to `1`. The API server rejects zero and negative values. A value above `999999m` fails the Agent's `Compatible` condition with the reason `ActorTemplateInvalid`. |
 | `resources.memory` | No | The memory limit for each Actor that runs an agent on this Harness, as a Kubernetes quantity such as `4Gi`. Overrides the `config.runtimeDefaults.memory` Helm value, which defaults to `1Gi`. The API server rejects zero and negative values. |
-| `securityContext.capabilities.drop` | No | Linux capabilities to remove from the Actor's default set, up to 64 entries. `ALL` removes the whole set. The drop list applies before the add list, so `drop: [ALL]` with an add list grants exactly the added capabilities. Name each capability in upper case without the `CAP_` prefix. |
-| `securityContext.capabilities.add` | No | Linux capabilities to grant in addition to the Actor's default set. The API server accepts only the set that Agent Substrate lets a container add, which includes `AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`, `SETFCAP`, `SETGID`, `SETPCAP`, `SETUID`, and `SYS_CHROOT`. The built-in runtimes do not run as root, so their process does not receive the added capabilities. The list limits the capabilities that a setuid-root program started by the runtime can gain. For example, the `newuidmap` program of a rootless Docker daemon needs `SETUID` and `SETGID`. A `byo` image or a `workload.image` override that runs as root receives the capabilities itself. |{{% /version %}}
+| `securityContext.capabilities.drop` | No | Linux capabilities to remove from the Actor's default set, up to 64 entries. The API server rejects a repeated entry. `ALL` removes the whole set. The drop list applies before the add list, so `drop: [ALL]` with an add list grants exactly the added capabilities. Name each capability in upper case without the `CAP_` prefix. |
+| `securityContext.capabilities.add` | No | Linux capabilities to grant in addition to the Actor's default set, up to 64 entries. The API server rejects a repeated entry, and accepts only the set that Agent Substrate lets a container add, which is `AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`, `SETFCAP`, `SETGID`, `SETPCAP`, `SETUID`, and `SYS_CHROOT`. The built-in runtimes do not run as root, so their process does not receive the added capabilities. The list limits the capabilities that a setuid-root program started by the runtime can gain. For example, the `newuidmap` program of a rootless Docker daemon needs `SETUID` and `SETGID`. A `byo` image or a `workload.image` override that runs as root receives the capabilities itself. |{{% /version %}}
 | `substrate.workerPoolRef.name` | Yes | The {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} that this Harness's Actors are scheduled onto. An operator must provision one before any agent can run. |
 | `substrate.snapshotPolicy.location` | Yes | The object storage location for Actor {{< gloss "Snapshot" >}}snapshots{{< /gloss >}}. |
 
 A Harness and an AgentTemplate do not reference each other. An {{< gloss "Agent" >}}Agent{{< /gloss >}} references both, through `spec.harnessRef` and `spec.template.ref`, so whoever writes the Agent decides which template runs on which Harness. Both fields take a reference only. The Harness must therefore exist before an Agent can name it. For more information about the pairing, see [Core concepts]({{< link path="overview/core-concepts#agent" >}}).
 
 The image, command, arguments, environment, {{% version exclude-if="1.0.x" %}}resource limits, capabilities, {{% /version %}}and resolved AgentTemplate together form a {{< gloss "Revision" >}}revision{{< /gloss >}}, which kagent identifies by a digest of that content. Editing any of them produces a new revision at the next reconcile. A {{< gloss "Session" >}}Session{{< /gloss >}} runs the revision that it was created from until that Session ends, so only Sessions that start after the edit use the new revision.
+
+{{% version exclude-if="1.0.x" %}}
+### Change the Linux capabilities of an Actor {#linux-capabilities}
+
+To limit an Actor to the capabilities that its programs need, drop the default set and add back only those capabilities. For example, a rootless Docker daemon runs `newuidmap` and `newgidmap`. These programs need `SETUID` and `SETGID`, so the following `byo` Harness grants only those two capabilities.
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: rootless-docker
+  namespace: kagent
+spec:
+  byo: {}
+  workload:
+    image: <your-registry>/rootless-agent@sha256:<digest>
+    command: ["/my-agent"]
+  securityContext:
+    capabilities:
+      drop: [ALL]
+      add: [SETUID, SETGID]
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+EOF
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the rules that each field enforces, see the field table in [Configure a Harness](#configure-a-harness).
+
+| Field | Description |
+| ----- | ----------- |
+| `securityContext.capabilities.drop` | `ALL` removes every capability in the default set. |
+| `securityContext.capabilities.add` | Grants `SETUID` and `SETGID`, the capabilities that `newuidmap` and `newgidmap` need. |
+{{% /version %}}
 
 ### Built-in runtime images
 
