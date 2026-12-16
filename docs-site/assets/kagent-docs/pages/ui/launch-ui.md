@@ -134,10 +134,14 @@ Use the actions menu at the end of a row to create a resource from an existing o
 
 The Quickstart wizard at `/agents/quickstart` creates the example Harness, AgentTemplates, and Agents that the chart ships, including the `platform-agent`. To open it, select **Quickstart** in the header of the dashboard or the **Agents** page. The empty **Agents**, **Templates**, and **Harnesses** tabs also link to it.
 
+{{< reuse-image-light src="img/kagent-ui-quickstart.png" alt="The Harness step of the Quickstart wizard" caption="Figure: The Harness step of the Quickstart wizard" >}}
+{{< reuse-image-dark srcDark="img/kagent-ui-quickstart-dark.png" alt="The Harness step of the Quickstart wizard" caption="Figure: The Harness step of the Quickstart wizard" >}}
+
 1. On the **Harness** step, select an existing Harness, or create the example Harness on the default WorkerPool.
 2. On the **Model** step, select the ModelConfig that the example agents use, or create one.
 3. On the **Templates** step, create the specialist AgentTemplates, such as the Kubernetes, Helm, and Istio specialists. Each template loads a built-in skill from the `kagent-tools` image. When the `examples.enabled` Helm value is `false`, the built-in skills are not installed, and the step shows a `helm upgrade` command to copy in place of a **Create** button.
-4. On the **Agents** step, create the specialist Agents and the `platform-agent`, which passes each question to the specialist for its area. When you finish, the wizard opens the `platform-agent`.
+4. On the **Agents** step, create the specialist Agents and the `platform-agent`, which passes each question to the specialist for its area.
+5. On the **Summary** step, review the resources that the wizard created. Select a name to open the resource. An agent accepts a conversation when it reports ready.
 
 The `helm upgrade` command and the links on the getting-started view assume an installation from the public chart. To change them, set the following environment variables in the `ui.env` Helm value. A variable that you omit or leave empty keeps its default.
 
