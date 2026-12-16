@@ -542,6 +542,55 @@ Log in to Grafana, and query each backend from the **Explore** view.
    {{% /tab %}}
    {{< /tabs >}}
 
+{{% version exclude-if="1.0.x" %}}
+## Export kagent's own logs {#export-kagent-logs}
+
+By default, the kagent controller and the agent runtimes write their own logs only to the container output. The `telemetry.logs` exporter carries other log records, such as GenAI events. To also send kagent's own logs to Loki, set `bridgeLogs` to `true` in each telemetry block.
+
+```bash
+helm upgrade kagent \
+  {{< reuse "kagent-docs/snippets/helm-path.md" >}}/{{< reuse "kagent-docs/snippets/helm-kagent.md" >}} \
+  --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
+  --namespace kagent \
+  --reuse-values \
+  --set config.telemetry.bridgeLogs=true \
+  --set config.runtimeDefaults.telemetry.bridgeLogs=true
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+| Setting | Description |
+| ------- | ----------- |
+| `config.telemetry.bridgeLogs` | Sends the controller's logs over OTLP. |
+| `config.runtimeDefaults.telemetry.bridgeLogs` | Sends the logs of every agent runtime over OTLP. The setting covers the runtimes of the `kagent`, `claude`, and `codex` harnesses. The setting also covers a `byo` image that is built on the kagent Python helpers. A `byo` image that turns off the helper's tracing, such as with `tracing=False`, does not send its logs. For the `claude` and `codex` harnesses, only the harness runtime's own logs are sent, not the output of the Claude Code or Codex CLI. |
+
+Review the following behavior before you turn on the setting.
+
+- The setting takes effect only in a process that also has a logs endpoint, so keep `telemetry.logs` set in the same block.
+- The logs still go to the container output. If your collector also reads container output, such as with a `filelog` receiver, exclude the kagent pods from that receiver. Otherwise, every record arrives twice. The collector in this guide reads only OTLP, so it needs no change.
+- Each record carries its severity and its timestamp. A record that is written inside a span also carries the trace and span IDs of that span.
+- Records below the configured log level are dropped, as in the container output. A few records that a process writes before its telemetry starts go only to the container output.
+
+As with the other telemetry settings, the change reaches an agent runtime only after kagent recompiles the Agent. Only a Session that you create after the recompile sends its logs.
+
+To check that kagent's own logs reach Loki, complete the following steps.
+
+1. Wait for the controller to roll out.
+   ```bash
+   kubectl rollout status deployment/kagent-controller -n kagent --timeout=300s
+   ```
+
+2. Wait for kagent to recompile the Agent, then create a Session and send a request, as in [Send a request](#send-a-request).
+
+3. In Grafana, select the **Loki** data source, and run the following query to show the controller's own logs.
+   ```text
+   {service_name="kagent-controller"}
+   ```
+
+   To show the logs of the agent runtime, query `{service_name="my-first-agent"}` instead. The runtime reports as the name of its Agent.
+
+{{% /version %}}
+
 ## Clean up
 
 1. Turn off telemetry export in kagent and Agent Substrate.
