@@ -90,6 +90,40 @@ controller:
 These values change only the Service address families. The cluster must support the requested families. The controller metrics listener still binds the address in `config.metrics.bindAddress`. Kubernetes does not allow a change to the primary family of an existing Service. To add a secondary family to an existing Service, keep the current primary family first in `ipFamilies`. To move an IPv4-primary Service to IPv6-only, you must re-create the Service.
 {{% /version %}}
 
+{{% version exclude-if="1.0.x" %}}
+### Place chart workloads on nodes {#place-chart-workloads-on-nodes}
+
+When you reserve node pools for kagent system components, set a selector on each component that must land there. The kagent chart does not use a single top-level selector for every workload. Runtime Workers use the WorkerPool template, because Agent Substrate creates those pods.
+
+```yaml
+controller:
+  nodeSelector:
+    pool: system
+ui:
+  nodeSelector:
+    pool: system
+kagent-tools:
+  nodeSelector:
+    pool: system
+oauth2-proxy:
+  nodeSelector:
+    pool: system
+substrateWorkerPool:
+  template:
+    nodeSelector:
+      pool: agents
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+| Setting | Description |
+| ------- | ----------- |
+| `controller.nodeSelector` | Selects the nodes for the kagent controller. |
+| `ui.nodeSelector` | Selects the nodes for the UI. |
+| `kagent-tools.nodeSelector` | Selects the nodes for the built-in tool server. |
+| `oauth2-proxy.nodeSelector` | Selects the nodes for the OAuth2 proxy, when the proxy is enabled. |
+| `substrateWorkerPool.template.nodeSelector` | Selects the nodes for the default WorkerPool that the chart creates. |{{% /version %}}
+
 ### Agent Substrate actor ingress {#agent-substrate-actor-ingress}
 
 The kagent controller sends A2A calls and Sandbox guest calls through the Agent Substrate router. `kagent install` sets the router values on both charts, and an [exported installation]({{< link path="operations/run-and-maintain/export-to-helm" >}}) carries them. When you write the Helm values yourself, set both charts as follows.
