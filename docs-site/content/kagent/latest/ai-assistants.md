@@ -31,7 +31,7 @@ Installing the plugin only adds instructions to your assistant. Nothing changes 
 
 ## Install the plugin
 
-The plugin comes from the kagent marketplace in the [kagent website repository](https://github.com/kagent-dev/website). Claude Code, GitHub Copilot, and Codex add the marketplace once, then install the plugin from it. Grok Build installs the plugin folder straight from the repository, and Pi installs it from a local copy.
+The plugin comes from the kagent marketplace in the [kagent website repository](https://github.com/kagent-dev/website). For Claude Code, GitHub Copilot, and Codex, add the marketplace once, and then install the plugin from it. Grok Build installs the plugin folder straight from the repository, and Pi installs it from a local copy.
 
 {{< tabs >}}
 {{% tab name="Claude Code" %}}
@@ -71,10 +71,10 @@ You can also install it in a Codex session: run `/plugins`, open the **kagent-de
 From a shell, install the plugin folder from the repository:
 
 ```bash
-grok plugin install 'kagent-dev/website#plugins/kagent'
+grok plugin install 'kagent-dev/website#plugins/kagent' --trust
 ```
 
-The `#plugins/kagent` suffix tells Grok Build where the plugin lives in the repository. Grok Build asks you to confirm before it installs the plugin. To skip the prompt, add `--trust`.
+The `#plugins/kagent` suffix tells Grok Build where the plugin lives in the repository. Grok Build installs a plugin only with `--trust`: without it, the command shows the source and a warning, and then stops. Trusting the plugin lets Grok Build load everything in it, so review the [plugin folder](https://github.com/kagent-dev/website/tree/main/plugins/kagent) before you install. It contains two skills, and no hooks or MCP servers.
 
 Grok Build also reads plugins that you installed in Claude Code. If the plugin is already installed there, you can skip this step. Installing it anyway does not list the skills twice.
 {{% /tab %}}
