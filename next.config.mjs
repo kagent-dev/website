@@ -58,7 +58,7 @@ const nextConfig = {
       // 0.x/, so all 106 published URLs changed. The negative lookahead
       // exempts paths that already carry a version segment: without it
       // /docs/kagent/0.x/... would match and redirect onto itself forever, and
-      // main/ and latest/ would be sent into 0.x. /docs/kagent does not match
+      // main/, latest/, and 1.0/ would be sent into 0.x. /docs/kagent does not match
       // and stays the version picker.
       //
       // The destination stays 0.x after 1.0. Every unversioned URL was a 0.x
@@ -72,7 +72,7 @@ const nextConfig = {
       // per-segment validation and throws on the slash in
       // "supported-providers/byo-openai", so the page returns a 500.
       {
-        source: '/docs/kagent/:path((?!(?:0\\.x|main|latest)(?:/|$)).+)+',
+        source: '/docs/kagent/:path((?!(?:0\\.x|1\\.0|main|latest)(?:/|$)).+)+',
         destination: '/docs/kagent/0.x/:path+',
         permanent: true,
       },

@@ -25,8 +25,8 @@
        Fix: strip the site's own home prefix before the GetPage lookup, and
        nothing else. Every other line matches upstream, including the
        duplicates-only behavior — a non-latest page with no equivalent in the
-       latest version is left indexable on purpose. `latest` sits on the 1.0.x
-       entry, so a main or 0.x page is noindexed only where the same path also
+       latest version is left indexable on purpose. `latest` sits on the 1.1.x
+       entry, so a main, 1.0, or 0.x page is noindexed only where the same path also
        exists under latest/.
 
        Like upstream, this RETURNS a directive string ("noindex, follow" or "")
@@ -42,7 +42,7 @@
 {{- $directive := "" -}}
 {{- $root := partial "utils/version-root.html" . -}}
 {{- with partial "utils/resolve-section-versions.html" $root.section -}}
-  {{- /* The current version's URL segment. The 1.0.x entry carries both
+  {{- /* The current version's URL segment. The 1.1.x entry carries both
          signals, `latest = true` and a `linkVersion` of literally "latest",
          and both resolve to the same segment. Exactly one entry may carry the
          flag — on two, or on none, this partial does nothing. */ -}}

@@ -12,11 +12,11 @@ kagent agent invoke [flags]
 
 **Flags:**
 - `-f, --file string` - Read task text from a file or - for stdin
-- `-h, --help` - help for invoke
+- `-h, --help[=true|false]` - help for invoke
 - `--push-id string` - Callback ID (generated when omitted; requires --push-url)
 - `--push-url string` - Register a callback before task dispatch; return the task immediately
 - `--session string` - Session ID
-- `-S, --stream` - Stream the response
+- `-S, --stream[=true|false]` - Stream the response
 - `-t, --task string` - Task text
 
 **Global Flags:**
@@ -30,7 +30,7 @@ kagent agent invoke [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
 
 ## Example
 
