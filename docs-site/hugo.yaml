@@ -196,18 +196,18 @@ params:
       # silently does nothing.
       #
       # The partial noindexes a NON-latest page whenever the same page exists in
-      # the latest version, so main, 1.0, and 0.x pages whose path also exists
+      # the latest version, so main, 1.0.x, and 0.x pages whose path also exists
       # under latest/ get `noindex, follow`. A page with no latest/ counterpart
       # stays indexable.
       latest: true
     - version: "1.0.x"
       dropdown: "1.0.x"
-      # NOT "1.0.x". The theme's version shortcode (v0.9.0) matches a page's
-      # URL segment against each linkVersion with a substring test, and "1.0.x"
-      # contains "0.x". When a 1.0.x page fails its own gate, the theme retries the
-      # gate against the 0.x entry, and `exclude-if="1.0.x"` content renders.
-      linkVersion: "1.0"
-      url: "/kagent/1.0"
+      # "1.0.x" contains "0.x". The theme's version shortcode (v0.9.0) matched
+      # those with a substring test, which gated 1.0.x pages as 0.x too. The
+      # local layouts/_shortcodes/version.html override matches exactly until a
+      # theme release carries the fix.
+      linkVersion: "1.0.x"
+      url: "/kagent/1.0.x"
       sections: ["kagent"]
       # Frozen copy of latest/ taken when 1.1.0 was cut. It keeps rendering the
       # `include-if="1.0.x"` gates, and update-ref-docs.yaml regenerates its

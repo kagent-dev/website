@@ -34,14 +34,14 @@ scanRoots = [
   "./content",
 ]
 
-# kagent docs are versioned (main in development, latest released, 1.0 and 0.x older),
+# kagent docs are versioned (main in development, latest released, 1.0.x and 0.x older),
 # nested under /docs/kagent/<version>/... . kmcp, the other product built into this
 # same Hugo site, stays flat/unversioned — see the sections.kagent.versions
 # comment in hugo.yaml for why versions are scoped per-section rather than
 # site-wide.
 [versioning]
 versionFromPath = "^/docs/kagent/(?<version>[^/]+)/"
-versions        = ["main", "latest", "1.0", "0.x"]
+versions        = ["main", "latest", "1.0.x", "0.x"]
 
 # All checks default to enabled. No [checks] overrides are needed: kagent runs
 # the full default set. (The former `smoke`/`crossBrowser` toggles were removed
