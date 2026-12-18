@@ -125,14 +125,19 @@ To move agent runtimes to the TLS port, complete the following steps.
      serviceDNSHostname: "*.<namespace>.svc"
    ```
 
-2. In the kagent chart values, point the runtimes at the TLS port, and upgrade the kagent release. Use the name without the cluster domain.
+2. In the kagent chart values, point the runtimes at the TLS port, and upgrade the kagent release. Use the name without the cluster domain. Replace `<fullname>` with the full name of the kagent release, and `<namespace>` with the namespace that kagent runs in. For a release named `kagent` in the `kagent` namespace, the URL is `https://kagent-controller.kagent.svc:8444`.
    ```yaml
    config:
      runtimeDefaults:
-       controlPlaneUrl: https://kagent-controller.kagent.svc:8444
+       controlPlaneUrl: https://<fullname>-controller.<namespace>.svc:8444
    ```
 
-3. Upgrade each existing Session to move it to the new URL. The change produces a new revision for every Agent. Until you upgrade it, a Session keeps the plaintext URL of its pinned revision. A Session that starts before the new revision is ready also gets the previous revision, so first check that the Agent's `status.latestSuccessfulRevision` matches its `status.desiredRevision`. For more information, see [Upgrade a Session to a newer revision](#upgrade-a-session). To revert, set the URL back. The plaintext port keeps serving.
+3. Check that each Agent's new revision is ready. The URL change produces a new revision for every Agent. A Session that starts before the new revision is ready gets the previous revision, with the plaintext URL. The revision is ready when the `LATEST` column matches the `DESIRED` column.
+   ```bash
+   kubectl get agents -A -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,DESIRED:.status.desiredRevision,LATEST:.status.latestSuccessfulRevision
+   ```
+
+4. Upgrade each existing Session to move it to the new URL. Until you upgrade it, a Session keeps the plaintext URL of its pinned revision. For more information, see [Upgrade a Session to a newer revision](#upgrade-a-session). To revert, set the URL back. The plaintext port keeps serving.
    ```bash
    kagent agent session upgrade <session-id>
    ```
