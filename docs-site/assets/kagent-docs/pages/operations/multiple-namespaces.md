@@ -306,10 +306,10 @@ spec:
 
 The following rules apply to a pool in another namespace:
 
-* Only the placement of the Actors moves. Actors, Sessions, and Sandboxes stay in the Agent Substrate atespace of the Agent's or SandboxTemplate's namespace. kagent still applies the credential policy of that namespace.
-* The controller does not restrict which pool a Harness or SandboxTemplate references. WorkerPools have no `allowedNamespaces` field. RBAC on Harnesses and SandboxTemplates decides who can choose a pool. Where tenants write their own Harnesses, pin the allowed pools with an admission policy, such as a ValidatingAdmissionPolicy on `spec.substrate.workerPoolRef`.
-* When the controller watches specific namespaces, the pool's namespace must be in the watch scope and the RBAC scope. `global.watchNamespaces` sets both scopes. A pool outside the scope reports `WorkerPoolNotFound`. For the scopes, see [Restrict kagent to specific namespaces](#restrict-kagent-to-specific-namespaces).
-* The pool's namespace is part of the Agent's revision. Moving a Harness to another pool prepares a new revision.
+* The pool changes only where the Actors run. The Actors, Sessions, and Sandboxes stay in the Agent Substrate atespace for the namespace of the Agent or SandboxTemplate, and kagent still applies the credential policy of that namespace.
+* A Harness or SandboxTemplate can reference any pool, because a WorkerPool does not have an `allowedNamespaces` field. By default, RBAC on Harnesses and SandboxTemplates controls who can choose a pool. When tenants write their own Harnesses, restrict the allowed pools with an admission policy, such as a ValidatingAdmissionPolicy on `spec.substrate.workerPoolRef`.
+* When the controller watches specific namespaces, the pool's namespace must be in `global.watchNamespaces`, or references to the pool fail with `WorkerPoolNotFound`. That value sets both the watch scope and the RBAC scope, as described in [Restrict kagent to specific namespaces](#restrict-kagent-to-specific-namespaces).
+* The pool's namespace is part of the Agent's revision, so moving a Harness to another pool prepares a new revision.
 {{% /version %}}
 
 ## Namespace isolation
