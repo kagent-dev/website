@@ -94,6 +94,9 @@ When the kagent Helm release sets an endpoint in `config.runtimeDefaults.telemet
 | `gen_ai_invoke_agent_inference_calls` and `gen_ai_invoke_agent_tool_calls` | Histogram | Counts of the agent's own model calls and tool calls in one `codex` or `claude` execution segment. The counts exclude subagent calls. |
 
 The metric carries labels for the Agent name, model, and error type when those values exist. When the collector copies resource attributes to labels, the metric also carries labels such as `service_name`, `service_namespace`, `service_version`, `kagent_runtime`, and `gen_ai_main_agent_id`.
+{{% version exclude-if="1.0.x" %}}
+The `gen_ai_client_inference_*` metrics also have the `server_address` and `server_port` labels for the model endpoint. The value is the endpoint that the ModelConfig configures, not one observed per request. kagent resolves it from the ModelConfig's base URL, endpoint, or host, from the Amazon Bedrock region or Vertex AI location, or from the resolved Microsoft Foundry endpoint. When the ModelConfig sets none of these, kagent uses the provider's public endpoint.
+{{% /version %}}
 
 ## Agent Substrate metrics
 

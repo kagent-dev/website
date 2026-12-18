@@ -144,7 +144,7 @@ All three fields accept the same two settings, and only `audiences` is required.
 | `audiences` | Required. The services that can accept the token, between 1 and 16 unique values. The API server rejects `kagent-runtime`, because that audience is reserved for calls to the controller. |
 | `expirationSeconds` | Optional. The token lifetime, between 300 and 3600 seconds. Defaults to 900. |
 
-The receiving service gets a token that is signed with ES256 and contains the following claims:
+{{% version include-if="1.0.x" %}}The receiving service gets a token that is signed with ES256 and contains the following claims:{{% /version %}}{{% version exclude-if="1.0.x" %}}The signing algorithm comes from the key in the `actor-id-jwt-pool` Secret. `kagent install` creates that pool with an ES384 key. The [Helm installation steps]({{< link path="setup/installation#set-up-certificates-and-identity" >}}) create it with an ES256 key. A pool that already exists keeps its key across upgrades. A receiving service that verifies the token must accept the algorithm of the pool's key. The receiving service gets a token that contains the following claims:{{% /version %}}
 
 ```json
 {
