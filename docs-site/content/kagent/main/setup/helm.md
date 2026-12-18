@@ -109,7 +109,7 @@ Agent Substrate signs and verifies the identity of every component. You create t
 {{% panel title="Start a development database" id="start-a-database" %}}
 kagent and Agent Substrate share one PostgreSQL database, each in its own schema. The charts do not deploy a database, so start one, create the roles and schemas, and store the connection strings.
 
-1. Run PostgreSQL in the cluster. The readiness probe makes the rollout wait until the database accepts connections, so that the next step does not start too early.
+1. Run PostgreSQL in the cluster. The `readinessProbe` field holds the rollout until PostgreSQL accepts TCP connections, because the `psql` step fails during database initialization.
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: apps/v1
