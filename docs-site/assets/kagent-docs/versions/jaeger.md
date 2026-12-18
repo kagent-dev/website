@@ -1,1 +1,1 @@
-4.4.7
+{{% version include-if="0.x" %}}4.4.7{{% /version %}}{{% version exclude-if="0.x" %}}4.21.0{{% /version %}}

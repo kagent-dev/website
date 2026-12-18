@@ -191,8 +191,8 @@ config:
         insecure: true
     prometheus:
       endpoint: 0.0.0.0:8889
-      resource_to_telemetry_conversion:
-        enabled: true
+      resource_constant_labels:
+        included: ["*"]
   service:
     pipelines:
       traces:
