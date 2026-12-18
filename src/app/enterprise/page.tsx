@@ -326,7 +326,7 @@ const EnterprisePage = () => {
                 Watch us on YouTube
               </Link>
               <span className="text-muted-foreground">•</span>
-              <Link href="https://www.solo.io/resources/lab/kagent-lab-discover-kagent-kmcp" className="text-muted-foreground hover:text-primary transition-colors">
+              <Link href="https://www.solo.io/resources/lab/run-sandboxed-agents-with-kagent-and-agent-substrate?utm_source=kagent-website&utm_medium=referral&utm_content=enterprise-explore-labs" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
                 Explore kagent Labs
               </Link>
             </div>
