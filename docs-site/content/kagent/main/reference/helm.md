@@ -116,6 +116,7 @@ A Helm chart for kagent, built with Google ADK
 | controller.startupProbe | object | httpGet /health on port http, periodSeconds=5, timeoutSeconds=1, failureThreshold=120 | Custom startup probe for the controller container. The default allows about ten minutes for PostgreSQL connection checks, migrations, and the rest of startup. Include a handler (httpGet / exec / tcpSocket / grpc) when replacing the default probe. |
 | controller.substrateClientCertificate.enabled | bool | `false` |  |
 | controller.terminationGracePeriodSeconds | int | `180` |  |
+| controller.tls.port | int | `8444` |  |
 | controller.tolerations | list | `[]` | Node taints which will be tolerated for `Pod` [scheduling](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). |
 | controller.topologySpreadConstraints | list | `[]` | [Topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#pod-topology-spread-constraints) for the controller pod. |
 | controller.volumeMounts | list | `[]` |  |

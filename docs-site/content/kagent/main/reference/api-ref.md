@@ -28,7 +28,7 @@ ActorJWT identifies the executing Actor independently of the invocation caller.
 The gateway injects the token; its value never enters the runtime.
 
 _Appears in:_
-- [EgressAuthentication](#egressauthentication)
+- [EgressRule](#egressrule)
 - [ModelConfigSpec](#modelconfigspec)
 - [ModelInvocationAuth](#modelinvocationauth)
 - [RemoteMCPServerSpec](#remotemcpserverspec)
@@ -356,24 +356,6 @@ _Appears in:_
 | `auth` _[ModelInvocationAuth](#modelinvocationauth)_ | Auth configures invocation credentials. Omit to add no explicit credentials.<br />Discovery credentials are not inherited. |  | AtMostOneOf: [actorJwt secretRef tokenPassthrough] <br /> |
 | `allowedNamespaces` _[AllowedNamespaces](#allowednamespaces)_ | AllowedNamespaces controls which namespaces may reference discovered models<br />and their invocation credentials. Omitted policy permits only the same namespace. |  |  |
 
-#### EgressAuthentication
-
-EgressAuthentication replaces a request header with a prefix and credential.
-
-_Validation:_
-- ExactlyOneOf: [secretKeyRef actorJwt credentialProvider]
-
-_Appears in:_
-- [EgressDestination](#egressdestination)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `header` _string_ | Header is the request header carrying the credential, for example<br />Authorization or X-API-Key. |  | MaxLength: 256 <br />Pattern: `^[!#$%&'*+.^_\|~0-9A-Za-z-]+$` <br />**Required** <br /> |
-| `prefix` _string_ | Prefix is prepended verbatim to the credential value, for example "Bearer ".<br />Include any separating space. Omitted or empty means no prefix. |  | MaxLength: 256 <br />Pattern: `^[^\x00-\x08\x0a-\x1f\x7f]*$` <br /> |
-| `secretKeyRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | SecretKeyRef selects a required key in the EgressPolicy's namespace. |  |  |
-| `actorJwt` _[ActorJWT](#actorjwt)_ | ActorJWT authenticates as the executing Actor. The gateway mints and injects the token. |  |  |
-| `credentialProvider` _[EgressCredentialProvider](#egresscredentialprovider)_ | CredentialProvider selects a credential served by an external credential<br />provider registered with the egress gateway. Kagent does not check that the<br />provider or the credential exists. |  |  |
-
 #### EgressCredentialProvider
 
 EgressCredentialProvider names one credential of an external credential provider.
@@ -382,7 +364,7 @@ namespace is that of the resource naming the provider, and
 passes the executing Actor's identity, which the provider must authorize.
 
 _Appears in:_
-- [EgressAuthentication](#egressauthentication)
+- [EgressRule](#egressrule)
 - [GitWorkspaceSource](#gitworkspacesource)
 
 | Field | Description | Default | Validation |
@@ -400,7 +382,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `origin` _string_ | Origin is a scheme, DNS hostname, and optional port. A wildcard replaces<br />exactly one leftmost DNS label, for example https://*.example.com. |  | MaxLength: 270 <br />Pattern: `^https?://(\*\.([a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?\.)+\|([a-z0-9]([-a-z0-9]\{0,61\}[a-z0-9])?\.)*)[a-z]([-a-z0-9]\{0,61\}[a-z0-9])?(:([1-9][0-9]\{0,3\}\|[1-5][0-9]\{4\}\|6[0-4][0-9]\{3\}\|65[0-4][0-9]\{2\}\|655[0-2][0-9]\|6553[0-5]))?$` <br />**Required** <br /> |
-| `authentication` _[EgressAuthentication](#egressauthentication)_ | Authentication replaces a placeholder header at the gateway. Requests<br />must send the header; its credential value is never supplied to the runtime. |  | ExactlyOneOf: [secretKeyRef actorJwt credentialProvider] <br /> |
+| `authentication` _[EgressRule](#egressrule)_ | Authentication is a single rule.<br />Deprecated: use Rules. Authentication is mutually exclusive with Rules. |  | ExactlyOneOf: [secretKeyRef actorJwt credentialProvider] <br /> |
+| `rules` _[EgressRule](#egressrule) array_ | Rules inject credentials at the gateway. Each rule applies to every<br />request to the origin and replaces one placeholder header that the request<br />must send; credential values are never supplied to the runtime. Header<br />names must be unique, ignoring case. |  | ExactlyOneOf: [secretKeyRef actorJwt credentialProvider] <br />MaxItems: 16 <br />MinItems: 1 <br /> |
 
 #### EgressPolicy
 
@@ -440,6 +423,25 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `destinations` _[EgressDestination](#egressdestination) array_ | Destinations are additional origins the workload may reach. |  | MaxItems: 64 <br />MinItems: 1 <br />**Required** <br /> |
+
+#### EgressRule
+
+EgressRule replaces one request header with a prefix and credential on every
+request to the destination's origin.
+
+_Validation:_
+- ExactlyOneOf: [secretKeyRef actorJwt credentialProvider]
+
+_Appears in:_
+- [EgressDestination](#egressdestination)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `header` _string_ | Header is the request header carrying the credential, for example<br />Authorization or X-API-Key. |  | MaxLength: 256 <br />Pattern: `^[!#$%&'*+.^_\|~0-9A-Za-z-]+$` <br />**Required** <br /> |
+| `prefix` _string_ | Prefix is prepended verbatim to the credential value, for example "Bearer ".<br />Include any separating space. Omitted or empty means no prefix. |  | MaxLength: 256 <br />Pattern: `^[^\x00-\x08\x0a-\x1f\x7f]*$` <br /> |
+| `secretKeyRef` _[SecretKeySelector](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#secretkeyselector-v1-core)_ | SecretKeyRef selects a required key in the EgressPolicy's namespace. |  |  |
+| `actorJwt` _[ActorJWT](#actorjwt)_ | ActorJWT authenticates as the executing Actor. The gateway mints and injects the token. |  |  |
+| `credentialProvider` _[EgressCredentialProvider](#egresscredentialprovider)_ | CredentialProvider selects a credential served by an external credential<br />provider registered with the egress gateway. Kagent does not check that the<br />provider or the credential exists. |  |  |
 
 #### FoundryAPIFormat
 
@@ -1121,7 +1123,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `workerPoolRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#localobjectreference-v1-core)_ | WorkerPoolRef references a WorkerPool in the resource's namespace. |  | **Required** <br /> |
+| `workerPoolRef` _[WorkerPoolReference](#workerpoolreference)_ | WorkerPoolRef references a WorkerPool. An omitted namespace means the<br />resource's namespace. |  | **Required** <br /> |
 | `snapshotPolicy` _[RuntimeSnapshotPolicy](#runtimesnapshotpolicy)_ | SnapshotPolicy configures runtime snapshot storage. |  | **Required** <br /> |
 
 #### S3Object
@@ -1299,6 +1301,19 @@ _Appears in:_
 | --- | --- |
 | `ConfigMap` |  |
 | `Secret` |  |
+
+#### WorkerPoolReference
+
+WorkerPoolReference identifies a Substrate WorkerPool; an omitted namespace
+means the owner's namespace.
+
+_Appears in:_
+- [RuntimeSubstratePolicy](#runtimesubstratepolicy)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ |  |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />**Required** <br /> |
+| `namespace` _string_ |  |  | MaxLength: 63 <br />Pattern: `^$\|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` <br /> |
 
 #### WorkspaceSpec
 
