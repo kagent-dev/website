@@ -1,7 +1,7 @@
 ---
 title: kagent db
 description: Database operations (migrations, inspection).
-weight: 300
+weight: 310
 ---
 
 Database operations (migrations, inspection)
@@ -14,7 +14,7 @@ kagent db [command]
 - [`kagent db migrate`]({{< link path="reference/cli/kagent-db-migrate" >}}) - Apply, roll back, and inspect database migrations
 
 **Flags:**
-- `-h, --help` - help for db
+- `-h, --help[=true|false]` - help for db
 
 **Global Flags:**
 - `--ca-file string` - CA certificate file for KAgent endpoints

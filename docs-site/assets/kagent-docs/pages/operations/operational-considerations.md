@@ -108,6 +108,50 @@ The kagent controller sends A2A calls and Sandbox guest calls through the Agent 
        - spiffe://cluster.local/ns/kagent/sa/kagent-controller
    ```
 
+{{% version exclude-if="1.0.x" %}}
+### Encrypt runtime calls to the controller {#encrypt-runtime-calls}
+
+By default, agent runtimes call the controller API on the plaintext port, `8083`. To encrypt the connection to the controller and verify the controller's identity, move the runtimes to the Transport Layer Security (TLS) port. The TLS port is set by `controller.tls.port` and defaults to `8444`. The controller serves both ports, so runtimes on the plaintext port keep working during the move. The TLS port must differ from the plaintext port and the metrics port. When `controller.service.type` is set to `LoadBalancer`, the Service exposes both ports.
+
+The TLS port presents a rotating ServiceDNS certificate that the Agent Substrate Pod Certificate controller issues. The certificate covers only the `<fullname>-controller.<namespace>.svc` name, without the cluster domain. The Agent Substrate chart installs the Pod Certificate controller and its ServiceDNS signer. Without them, the kagent controller pod waits for its certificate volume and does not start.
+
+A runtime reaches the TLS port through the Agent Substrate egress gateway. The gateway verifies the controller's certificate only when the controller's host matches the `atenetEgress.serviceDNSHostname` value in the Agent Substrate chart. That value defaults to `*.kagent.svc`, and `kagent install` sets it to match the install namespace.
+
+To move agent runtimes to the TLS port, complete the following steps.
+
+1. When kagent runs in a namespace other than `kagent` and you installed with Helm, upgrade the Agent Substrate release with the hostname pattern for that namespace.
+   ```bash
+   helm upgrade substrate \
+     {{< reuse "kagent-docs/snippets/helm-substrate.md" >}} \
+     --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
+     --namespace ate-system \
+     --reuse-values \
+     --set atenetEgress.serviceDNSHostname="*.<namespace>.svc"
+   ```
+
+2. Upgrade the kagent release to point the runtimes at the TLS port. The following command is for a release named `kagent` in the `kagent` namespace. For another release, use the URL `https://<fullname>-controller.<namespace>.svc:8444`, where `<fullname>` is the full name of the release. Leave out the cluster domain.
+   ```bash
+   helm upgrade kagent \
+     {{< reuse "kagent-docs/snippets/helm-path.md" >}}/{{< reuse "kagent-docs/snippets/helm-kagent.md" >}} \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
+     --namespace kagent \
+     --reuse-values \
+     --set config.runtimeDefaults.controlPlaneUrl=https://kagent-controller.kagent.svc:8444
+   ```
+
+3. Check that each Agent's new revision is ready by verifying that the `LATEST` column matches the `DESIRED` column. The URL change produces a new revision for every Agent. A Session that starts before the new revision is ready gets the previous revision, with the plaintext URL.
+   ```bash
+   kubectl get agents -A -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,DESIRED:.status.desiredRevision,LATEST:.status.latestSuccessfulRevision
+   ```
+
+4. Upgrade each existing Session to move it to the new URL. Until you upgrade it, a Session keeps the plaintext URL of its pinned revision. For more information, see [Upgrade a Session to a newer revision](#upgrade-a-session).
+   ```bash
+   kagent agent session upgrade <session-id>
+   ```
+
+To move the runtimes back to the plaintext port, set `config.runtimeDefaults.controlPlaneUrl` to its previous value. The controller serves both ports throughout. New Sessions get the plaintext URL, and existing Sessions keep the TLS URL until you upgrade them.
+{{% /version %}}
+
 ### Runtime defaults
 
 The only section of settings that the controller does not apply to itself is `config.runtimeDefaults`. The controller compiles those settings into each agent runtime that it starts. For a setting to apply to both the controller and the agents, such as the log level, the telemetry endpoints, or the content capture decision, configure that setting in both `config` and `config.runtimeDefaults`.
@@ -119,7 +163,7 @@ To change how long a Session runtime stays awake after it wakes without receivin
 
 To change how long a Session runtime has to finish its in-flight turn after `SIGTERM`, set `config.runtimeDefaults.drainTimeout`, as described in [Graceful pod deletion](#graceful-pod-deletion).
 
-A Harness cannot replace either timeout. The controller rejects a Harness whose `spec.env` field sets one.
+A Harness cannot replace either timeout. The controller rejects a Harness that sets either timeout in its `spec.env` field.
 {{% /version %}}
 
 ## Choose a database
@@ -279,6 +323,20 @@ Agent Substrate connects to the same database with its own owner and read/write 
      --reuse-values \
      --values kagent.yaml
    ```
+
+{{% version exclude-if="1.0.x" %}}
+### Save streamed artifact updates incrementally {#incremental-artifact-saves}
+
+To reduce the network and PostgreSQL load of long streamed answers, set `config.sessions.incrementalArtifactSaves` to `true`. By default, an agent runtime saves the whole task with each chunk of a streamed answer, so each save grows as the answer gets longer. When the setting is enabled, the runtime sends only the new chunk, and the controller stores only that update.
+
+```yaml
+config:
+  sessions:
+    incrementalArtifactSaves: true
+```
+
+Incremental saves are supported only in kagent 1.1 and later. Upgrade every controller replica before you enable the setting. If you later need to roll kagent back to a version earlier than 1.1, first disable this setting and let any running turns finish. Running Sessions pick up a change to the setting at their next save, without a new revision.
+{{% /version %}}
 
 ## Run multiple controller replicas
 
@@ -601,14 +659,18 @@ substrateWorkerPool:
 
 ### Recover crashed Sessions automatically {#recover-crashed-sessions-automatically}
 
-By default, kagent recovers a crashed Session only when a client calls `RevertSession` or someone selects **Recover** in the UI. With automatic recovery turned on, the client does not need to send a separate request to recover the crashed session. Instead, the client sends the next message as usual, and kagent recovers the Session as part of handling that message. The sender still needs update access to the Session, because the recovery restores the Session to its last snapshot and fails the interrupted turn. 
+By default, kagent recovers a crashed Session only when a client calls `RevertSession` or someone selects **Recover** in the UI. [Deleting the Session](#delete-a-session) also settles the crashed turn, and the deletion does not need to be forced. A send that the runtime accepted but did not answer fails with an internal error. The reason `KAGENT_RUNTIME_CRASHED` means that the turn does not finish. The reason `KAGENT_RUNTIME_UNAVAILABLE` means that the crash is not confirmed, and the turn might still finish. In either case, do not resend the message. Read the task or wait for its push notification.
+
+With automatic recovery turned on, the client does not need to send a separate request to recover the crashed session. Instead, the client sends the next message as usual, and kagent recovers the Session as part of handling that message. The sender still needs update access to the Session, because the recovery restores the Session to its last snapshot and fails the interrupted turn. 
 
 Automatic recovery is started in the following cases: 
 * The send reaches a crashed runtime.
 * The send is refused because a crashed turn is still open.
-* The send is blocked by a suspension whose Worker was lost.
+* The send is blocked by a suspension that lost its Worker.
 
 A send that starts a recovery waits at most 10 seconds. If the recovery is still running, the send returns `KAGENT_SEND_NOT_ACCEPTED` with `state: RECOVERING` and `retryAfterMs: 1000`. Wait for the 1000ms to pass. Then, retry the send with the same message ID to continue the recovery. A send that arrives while a recovery is already running waits for that recovery.
+
+Automatic recovery also runs in the background. At each `config.sessions.automaticRecoveryInterval`, the controller recovers each Session with an Actor in the `CRASHED` state. The recovery fails the turn and sends its push notification without waiting for a client.
 
 To enable automatic session recovery, set the `config.sessions.automaticRecovery` field in your {{< reuse "kagent-docs/snippets/name-product.md" >}} Helm values.
 
@@ -620,7 +682,8 @@ config:
 
 | Setting | Description |
 | ------- | ----------- |
-| `config.sessions.automaticRecovery` | Set to `true` to let a send start a recovery. The default is `false`. |
+| `config.sessions.automaticRecovery` | Set to `true` to let a send start a recovery, and to recover crashed Sessions in the background. The default is `false`. |
+| `config.sessions.automaticRecoveryInterval` | How often the background check runs. The default is `60s`. The controller rejects `0s`. |
 {{% /version %}}
 
 ### Graceful pod deletion
@@ -750,7 +813,7 @@ This behavior differs from kagent 0.x, where an agent ran as a Deployment and a 
 
 An upgrade moves an existing Session to the latest successful revision of its Agent and keeps the Session's Actor, conversation history, and workspace. kagent upgrades a Session only when a client requests it. On the `codex` harness, the earlier instructions stay in the thread history, followed by a message that replaces them.
 
-1. List the Sessions. When the Agent has a newer successful revision than the one that a Session runs, the `UPGRADE` column shows the first 12 characters of that revision. The column is empty for a Session that already runs the latest revision and for a Session whose Agent was deleted. An API caller reads the same value from the `availableRevision` field that `GetSession` and `ListSessions` return.
+1. List the Sessions. When the Agent has a newer successful revision than the one that a Session runs, the `UPGRADE` column shows the first 12 characters of that revision. The column is empty for a Session that already runs the latest revision and for a Session that belongs to a deleted Agent. An API caller reads the same value from the `availableRevision` field that `GetSession` and `ListSessions` return.
    ```bash
    kagent agent session list
    ```

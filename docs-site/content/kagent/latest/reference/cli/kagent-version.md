@@ -1,7 +1,7 @@
 ---
 title: kagent version
 description: Print the kagent version.
-weight: 530
+weight: 540
 ---
 
 Print the kagent version. With --client, print only the CLI version without contacting the server.
@@ -11,8 +11,8 @@ kagent version [flags]
 ```
 
 **Flags:**
-- `--client` - Print only the CLI version without contacting the server
-- `-h, --help` - help for version
+- `--client[=true|false]` - Print only the CLI version without contacting the server
+- `-h, --help[=true|false]` - help for version
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent version [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

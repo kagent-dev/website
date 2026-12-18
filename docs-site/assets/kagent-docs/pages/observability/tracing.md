@@ -45,7 +45,7 @@ The controller passes its tracing configuration to every harness, and adds the c
 | Harness | What the trace shows |
 | ------- | -------------------- |
 | `kagent` | The runtime's spans. The span names on this page describe this runtime. |
-| `codex` and `claude` | The request span, plus the `chat` spans for model calls and the `execute_tool` spans for tool calls that kagent writes. The native Claude Code or Codex process also emits its own spans. kagent marks that process with `kagent.genai.producer=runtime`, so that a collector can remove the duplicate GenAI model and usage attributes from the native spans. |
+| `codex` and `claude` | The request span, plus the `chat` spans for model calls and the `execute_tool` spans for tool calls that kagent writes. The native Claude Code or Codex process also emits its own spans. kagent marks that process with `kagent.genai.producer=runtime`, so that a collector can remove the duplicate GenAI model and usage attributes from the native spans.{{% version exclude-if="1.0.x" %}} The `chat` spans record the model endpoint that the ModelConfig configures in the `server.address` and `server.port` attributes. For how kagent resolves the endpoint, see [Agent runtime metrics]({{< link path="operations/observability/metrics#agent-runtime-metrics" >}}).{{% /version %}} |
 | `byo` | Spans only if the image implements OTel and reads the standard exporter variables. An image without OTel instrumentation leaves its half of the trace missing. A Harness `spec.env` entry overrides the controller's value for a variable of the same name, but an endpoint that you set this way is not added to the egress allowlist, so the image cannot reach it. |
 
 ### Spans

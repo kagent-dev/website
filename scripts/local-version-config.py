@@ -30,7 +30,7 @@ OUT = DOCS_SITE / "hugo-local-version.yaml"
 
 # Directory names that are version trees. Anything else under a section (an
 # _index.md, an unversioned topic directory) is never skipped.
-VERSION_DIR = re.compile(r"^(?:\d+\.x|\d+\.\d+\.(?:x|\d+)|latest|main)$")
+VERSION_DIR = re.compile(r"^(?:\d+\.x|\d+\.\d+(?:\.(?:x|\d+))?|latest|main)$")
 
 
 def main() -> int:

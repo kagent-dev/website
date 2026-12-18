@@ -1,7 +1,7 @@
 {{% version include-if="1.0.x" %}}
 1. [Install kagent]({{< link path="setup" >}}), and confirm that your installation sets `config.server.grpcReflection=true`. Reflection lets grpcurl discover the controller's methods without a local copy of kagent's protocol buffer definitions.
 {{% /version %}}
-{{% version include-if="1.1.x" %}}
+{{% version exclude-if="1.0.x" %}}
 1. [Install kagent]({{< link path="setup" >}}). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
 {{% /version %}}
 

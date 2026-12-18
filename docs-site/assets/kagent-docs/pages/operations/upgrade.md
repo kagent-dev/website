@@ -8,7 +8,7 @@ Complete every step in this section before you change any release. The steps mak
 
 1. If you installed with the kagent CLI, export the installation to Helm first. The `kagent install` command is for getting started, and the upgrade commands in this guide use Helm. For the steps, see [Export a CLI installation to Helm]({{< link path="operations/run-and-maintain/export-to-helm" >}}). An installation that you [installed with Helm]({{< link path="setup/installation#install-with-helm" >}}) needs no export.
 
-2. Read the [kagent release notes](https://github.com/kagent-dev/kagent/releases) for every release between your current version and the target version. A release can rename or remove a Helm value, and the chart fails to render when a removed value is still set.
+2. Read the [kagent release notes]({{< link path="release-notes" >}}) for every release between your current version and the target version. A release can rename or remove a Helm value, and the chart fails to render when a removed value is still set.
 
 3. Confirm the installed version of each release.
    ```bash

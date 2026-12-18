@@ -33,7 +33,7 @@ The other defaults depend on how you installed kagent:
 
 ## Prepare a namespace to run agents
 
-An Agent needs a WorkerPool and an Agent Substrate credential policy in its own namespace. A Harness can select only a WorkerPool in the Harness's namespace. Agent Substrate denies every request to read a Secret from a namespace that does not have a credential policy. The denial includes reads of that namespace's own Secrets. Without the policy, the Agent becomes ready. However, every model call fails with a `403 Forbidden` error.
+{{% version include-if="1.0.x" %}}An Agent needs a WorkerPool and an Agent Substrate credential policy in its own namespace. A Harness can select only a WorkerPool in the Harness's namespace.{{% /version %}}{{% version exclude-if="1.0.x" %}}An Agent needs a WorkerPool and an Agent Substrate credential policy. The credential policy must be in the Agent's namespace. These steps create the WorkerPool in the same namespace. To run the Actors on a pool in another namespace, see [Place Actors on a WorkerPool in another namespace](#place-actors-on-a-workerpool-in-another-namespace).{{% /version %}} Agent Substrate denies every request to read a Secret from a namespace that does not have a credential policy. The denial includes reads of that namespace's own Secrets. Without the policy, the Agent becomes ready. However, every model call fails with a `403 Forbidden` error.
 
 The following steps prepare the `team-a` namespace.
 
@@ -282,6 +282,35 @@ If the target resource admits the Agent's namespace, an Agent can use a ModelCon
 * [Share a ModelConfig across namespaces]({{< link path="setup/model-providers/about-model-providers#share-a-modelconfig-across-namespaces" >}})
 * [Share an MCP server across namespaces]({{< link path="features/skills-and-mcp/about-tools#share-an-mcp-server-across-namespaces" >}})
 * [Reach kagent-tool-server from another namespace]({{< link path="reference/tools-ecosystem#reach-kagent-tool-server-from-another-namespace" >}})
+
+{{% version exclude-if="1.0.x" %}}
+## Place Actors on a WorkerPool in another namespace
+
+Workers need more privileges than the Pod Security `baseline` level allows. An operator can keep the workers in a separate namespace with the `privileged` level, and keep the Agents in namespaces with the `baseline` level. To select a pool in another namespace, set `substrate.workerPoolRef.namespace` on the Harness or SandboxTemplate.
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: runner
+  namespace: team-a
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: shared
+      namespace: kagent-workers
+    snapshotPolicy:
+      location: gs://ate-snapshots/kagent/
+```
+
+The following rules apply to a pool in another namespace:
+
+* The pool changes only where the Actors run. The Actors, Sessions, and Sandboxes stay in the Agent Substrate atespace for the namespace of the Agent or SandboxTemplate, and kagent still applies the credential policy of that namespace.
+* A Harness or SandboxTemplate can reference any pool, because a WorkerPool does not have an `allowedNamespaces` field. By default, RBAC on Harnesses and SandboxTemplates controls who can choose a pool. When tenants write their own Harnesses, restrict the allowed pools with an admission policy, such as a ValidatingAdmissionPolicy on `spec.substrate.workerPoolRef`.
+* When the controller watches specific namespaces, the pool's namespace must be in `global.watchNamespaces`, or references to the pool fail with `WorkerPoolNotFound`. That value sets both the watch scope and the RBAC scope, as described in [Restrict kagent to specific namespaces](#restrict-kagent-to-specific-namespaces).
+* The pool's namespace is part of the Agent's revision, so moving a Harness to another pool prepares a new revision.
+{{% /version %}}
 
 ## Namespace isolation
 

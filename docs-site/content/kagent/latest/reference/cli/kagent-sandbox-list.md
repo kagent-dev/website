@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox list
 description: List your sandboxes.
-weight: 450
+weight: 460
 ---
 
 List your sandboxes
@@ -11,7 +11,7 @@ kagent sandbox list [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for list
+- `-h, --help[=true|false]` - help for list
 - `--page-size int32` - Maximum number of sandboxes
 - `--page-token string` - Continuation token from list
 
@@ -26,4 +26,4 @@ kagent sandbox list [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

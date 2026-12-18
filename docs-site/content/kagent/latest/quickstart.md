@@ -85,20 +85,8 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
    {{< tabs >}}
    {{% tab name="OpenAI" %}}
-   OpenAI retired `gpt-5-mini`, the model that `kagent install` sets up for OpenAI in kagent 1.0.2 and earlier. The following commands save a Helm values file that sets `gpt-6.1-terra` instead, and a CLI configuration file that passes the values file to `kagent install`. Keep both files. You need them to [export the installation to Helm]({{< link path="operations/run-and-maintain/export-to-helm" >}}) later.
-
    ```bash
-   cat > kagent-values.yaml <<EOF
-   providers:
-     openAI:
-       model: gpt-6.1-terra
-   EOF
-   cat > kagent-config.yaml <<EOF
-   install:
-     kagent:
-       valuesFiles: [kagent-values.yaml]
-   EOF
-   curl -sL https://kagent.dev/install | bash && kagent --config kagent-config.yaml install
+   curl -sL https://kagent.dev/install | bash && kagent install
    ```
    {{% /tab %}}
 
@@ -120,6 +108,14 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
    {{% /tab %}}
    {{< /tabs >}}
 
+   On Windows, install the CLI from PowerShell. The script installs `kagent.exe` in `%LOCALAPPDATA%\Programs\kagent`, verifies its checksum, and adds the directory to your user `PATH`. Set the API key in the same PowerShell session.
+
+   ```powershell
+   $env:OPENAI_API_KEY = "your-api-key-here"
+   irm https://raw.githubusercontent.com/kagent-dev/kagent/main/scripts/get-kagent.ps1 | iex
+   kagent install
+   ```
+
    <details class="doc-details">
    <summary>Password prompt, or an older kagent already installed?</summary>
    <p>The install script puts the CLI in <code>/usr/local/bin</code>, and asks for your password to write there. To install without <code>sudo</code>, into <code>$HOME/bin</code>, run the script with <code>bash -s -- --no-sudo</code>.</p>
@@ -134,23 +130,11 @@ The CLI installation suits evaluation, because it deploys a development PostgreS
 
 2. Open the kagent dashboard. The dashboard lists your agents, models, MCP servers, and the tools that kagent discovered.
 
-   {{< tabs >}}
-   {{% tab name="macOS" %}}
    ```bash
    kagent dashboard
    ```
 
-   The command forwards the UI to `http://localhost:8082` and opens it in your browser.
-   {{% /tab %}}
-
-   {{% tab name="Linux and Windows" %}}
-   ```bash
-   kubectl port-forward -n kagent svc/kagent-ui 8082:8080
-   ```
-
-   Open `http://localhost:8082` in your browser. On these platforms, `kagent dashboard` only prints this command.
-   {{% /tab %}}
-   {{< /tabs >}}
+   The command forwards the UI to `http://localhost:8082` and opens it in your browser. Leave it running while you work. When the command cannot open a browser, open `http://localhost:8082` yourself.
 
    {{< reuse-image src="img/kagent-ui-dashboard.png" srcDark="img/kagent-ui-dashboard-dark.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
 
