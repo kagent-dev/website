@@ -64,7 +64,7 @@ Install the backends that store traces and logs. Both run as a single replica, w
 1. Install Tempo, with an OTLP receiver for traces.
    ```bash
    helm upgrade --install tempo tempo \
-     --repo https://grafana.github.io/helm-charts \
+     --repo https://grafana-community.github.io/helm-charts \
      --version {{< reuse "kagent-docs/versions/tempo.md" >}} \
      --namespace telemetry --create-namespace \
      --values - <<EOF
@@ -84,7 +84,7 @@ Install the backends that store traces and logs. Both run as a single replica, w
 2. Install Loki in single-binary mode, with its logs on the local filesystem. The values file disables the two Loki memcached caches, because the chart requests roughly 10 GB of memory for them by default and a single-node cluster cannot schedule that request.
    ```bash
    helm upgrade --install loki loki \
-     --repo https://grafana.github.io/helm-charts \
+     --repo https://grafana-community.github.io/helm-charts \
      --version {{< reuse "kagent-docs/versions/loki.md" >}} \
      --namespace telemetry \
      --values - <<EOF
@@ -101,6 +101,8 @@ Install the backends that store traces and logs. Both run as a single replica, w
              prefix: loki_index_
              period: 24h
      auth_enabled: false
+     limits_config:
+       allow_structured_metadata: true
      storage:
        type: filesystem
    singleBinary:
@@ -108,8 +110,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
      persistence:
        enabled: true
        size: 2Gi
-   minio:
-     enabled: false
    gateway:
      enabled: false
    test:
@@ -125,8 +125,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
      enabled: false
    resultsCache:
      enabled: false
-   limits_config:
-     allow_structured_metadata: true
    memberlist:
      service:
        publishNotReadyAddresses: true
@@ -150,8 +148,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
    compactor:
      replicas: 0
    indexGateway:
-     replicas: 0
-   bloomCompactor:
      replicas: 0
    bloomGateway:
      replicas: 0
@@ -193,7 +189,7 @@ Install the [kube-prometheus-stack](https://github.com/prometheus-community/helm
      - name: Tempo
        type: tempo
        uid: tempo
-       url: http://tempo.telemetry.svc.cluster.local:3100
+       url: http://tempo.telemetry.svc.cluster.local:3200
      - name: Loki
        type: loki
        uid: loki
@@ -206,7 +202,7 @@ Install the [kube-prometheus-stack](https://github.com/prometheus-community/helm
    | Field | Description |
    | ----- | ----------- |
    | `serviceMonitorSelectorNilUsesHelmValues` | Set to `false` so that Prometheus scrapes every ServiceMonitor in the cluster, including the ones that the kagent chart and this guide create. By default, Prometheus scrapes only the ServiceMonitors that carry the chart's release label. |
-   | `additionalDataSources` | Adds Tempo and Loki to Grafana. Tempo serves its query API on port `3100` in this chart version. The chart adds Prometheus as a data source on its own. |
+   | `additionalDataSources` | Adds Tempo and Loki to Grafana. Tempo serves its query API on port `3200`, and Loki on port `3100`. The chart adds Prometheus as a data source on its own. |
 
 2. Verify that Prometheus and Grafana are running.
    ```bash
@@ -296,8 +292,8 @@ Install a collector that receives OTLP on ports `4317` for gRPC and `4318` for H
          endpoint: http://loki.telemetry.svc.cluster.local:3100/otlp
        prometheus:
          endpoint: 0.0.0.0:8889
-         resource_to_telemetry_conversion:
-           enabled: true
+         resource_constant_labels:
+           included: ["*"]
      service:
        pipelines:
          traces:
@@ -315,7 +311,7 @@ Install a collector that receives OTLP on ports `4317` for gRPC and `4318` for H
    EOF
    ```
 
-   The `resource_to_telemetry_conversion` setting copies OTel resource attributes, such as the service name, onto each metric as labels. Without it, you cannot tell which Agent Substrate component reported a metric.
+   The `resource_constant_labels` setting copies OTel resource attributes, such as the service name, onto each metric as labels. The `*` pattern copies every resource attribute. Without it, you cannot tell which Agent Substrate component reported a metric.
 
    {{< reuse "kagent-docs/snippets/signal-to-metrics-connector.md" >}}
 
