@@ -9,6 +9,15 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'kagent-1-1-agent-guardrails',
+        image: '/images/blog/thumbnails/kagent-1-1-agent-guardrails.webp',
+        publishDate: '2026-12-21',
+        title: 'Putting Guardrails on Your Agents with kagent 1.1',
+        description: "kagent 1.1 adds limits on what an agent can use and reach: CPU and memory per Harness, Linux capabilities, egress policies that fetch credentials from an external provider, and OTLP export of kagent's own logs. Here is how to set each one and what you see when it takes effect.",
+        authorId: 'sebastianmaniak',
+        category: 'Tutorial',
+    },
+    {
         slug: 'agent-substrate-token-exchange-on-behalf-of',
         image: '/images/blog/thumbnails/agent-substrate-token-exchange-on-behalf-of.webp',
         publishDate: '2026-12-15',
