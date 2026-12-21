@@ -1,6 +1,6 @@
 ---
 title: kagent
-linkTitle: "kagent 1.0"
+linkTitle: "kagent 1.1"
 description: Explore concepts, guides, and reference docs for running declarative AI agents on Kubernetes with Agent Substrate, from install through day-two operations.
 weight: 10
 author: kagent.dev
@@ -117,7 +117,7 @@ sidebar:
         tree: true
 ---
 
-{{< landing-hero title="Run Agent Substrate with kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-text="Overview of agents, models, and recent activity." ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
+{{< landing-hero title="Run Agent Substrate with kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/quickstart/" icon="terminal" >}}

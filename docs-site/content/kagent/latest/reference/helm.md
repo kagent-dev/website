@@ -14,7 +14,7 @@ A Helm chart for kagent, built with Google ADK
 | Repository | Name | Version |
 |------------|------|---------|
 | https://oauth2-proxy.github.io/manifests | oauth2-proxy | ~10.7.0 |
-| oci://ghcr.io/kagent-dev/tools/helm | kagent-tools | 0.3.0 |
+| oci://ghcr.io/kagent-dev/tools/helm | kagent-tools | 0.3.2 |
 
 ## Values
 
@@ -37,6 +37,7 @@ A Helm chart for kagent, built with Google ADK
 | config.push.maxConcurrency | int | `10` |  |
 | config.push.recoveryInterval | string | `"60s"` |  |
 | config.push.sendTimeout | string | `"5s"` |  |
+| config.push.signingKeyActivationDelay | string | `"300s"` |  |
 | config.runtimeDefaults.builtinTools.bashVenvPath | string | `""` |  |
 | config.runtimeDefaults.builtinTools.disableAskUser | bool | `false` |  |
 | config.runtimeDefaults.builtinTools.disableBash | bool | `false` |  |
@@ -67,6 +68,8 @@ A Helm chart for kagent, built with Google ADK
 | controller.image.repository | string | `"kagent-dev/kagent/controller"` |  |
 | controller.image.tag | string | `""` |  |
 | controller.metrics.enabled | bool | `false` |  |
+| controller.metrics.service.ipFamilies | list | `[]` | Ordered Service IP families (IPv4, IPv6). Leave empty to use the cluster default. Preserve the current primary family when adding a secondary family on upgrade. |
+| controller.metrics.service.ipFamilyPolicy | string | `""` | Service IP-family policy: SingleStack, PreferDualStack or RequireDualStack. Leave empty to use the cluster default. |
 | controller.metrics.service.port | int | `8443` |  |
 | controller.metrics.service.type | string | `"ClusterIP"` |  |
 | controller.metrics.serviceMonitor | object | disabled | Prometheus Operator `ServiceMonitor` for the metrics `Service`. Requires `controller.metrics.enabled` and the `monitoring.coreos.com/v1` CRDs; the chart only renders it when the target cluster serves that API, so enabling it on a cluster without the Prometheus Operator is a no-op rather than a failed install (`helm template` needs `--api-versions monitoring.coreos.com/v1`). The endpoint follows `secureServing`: port name, scheme, bearer token and TLS settings are all derived from it, so flipping `secureServing` alone keeps the scrape working. With `secureServing` enabled the scrape is also authorized only once `<fullname>-metrics-reader` is bound to the Prometheus ServiceAccount; set `prometheusServiceAccount` below and the chart renders that binding for you. |
@@ -92,6 +95,7 @@ A Helm chart for kagent, built with Google ADK
 | controller.pdb.unhealthyPodEvictionPolicy | string | "" (defer to the Kubernetes default) | `spec.unhealthyPodEvictionPolicy`, one of `IfHealthyBudget` (the Kubernetes default) or `AlwaysAllow`. `AlwaysAllow` lets unhealthy pods be evicted even when the budget is exhausted, which avoids drains wedging on a crash-looping pod. Requires Kubernetes >= 1.27. Omitted from the manifest when empty. |
 | controller.podAnnotations | object | `{}` |  |
 | controller.podLabels | object | `{}` | Additional labels for the controller pod template, merged over the global `podLabels` (per-key; component keys win). Selector labels can never be overridden. |
+| controller.push.signing.previousSecretName | string | `""` |  |
 | controller.push.signing.secretName | string | `""` |  |
 | controller.readinessProbe | object | httpGet /health on port http, periodSeconds=30 | Custom readiness probe for the controller container. Setting a value replaces the default probe entirely — include a handler (httpGet / exec / tcpSocket / grpc) when overriding. |
 | controller.replicas | int | `1` |  |
@@ -100,6 +104,8 @@ A Helm chart for kagent, built with Google ADK
 | controller.resources.requests.cpu | string | `"100m"` |  |
 | controller.resources.requests.memory | string | `"128Mi"` |  |
 | controller.service.annotations | object | `{}` |  |
+| controller.service.ipFamilies | list | `[]` | Ordered Service IP families (IPv4, IPv6). Leave empty to use the cluster default. Preserve the current primary family when adding a secondary family on upgrade. |
+| controller.service.ipFamilyPolicy | string | `""` | Service IP-family policy: SingleStack, PreferDualStack or RequireDualStack. Leave empty to use the cluster default. |
 | controller.service.ports.port | int | `8083` |  |
 | controller.service.ports.targetPort | int | `8083` |  |
 | controller.service.type | string | `"ClusterIP"` |  |
@@ -107,8 +113,10 @@ A Helm chart for kagent, built with Google ADK
 | controller.serviceAccount.annotations | object | {} (no extra annotations) | Annotations to add to the controller ServiceAccount. Useful for GCP Workload Identity, AWS IRSA, or Azure Workload Identity. |
 | controller.serviceAccount.create | bool | `true` | Create the controller ServiceAccount. Set to false to use one managed outside the chart. |
 | controller.serviceAccount.name | string | `<fullname>-controller` | Name of the controller ServiceAccount. |
-| controller.startupProbe | object | httpGet /health on port http, periodSeconds=15, initialDelaySeconds=15 | Custom startup probe for the controller container. Setting a value replaces the default probe entirely — include a handler (httpGet / exec / tcpSocket / grpc) when overriding. |
+| controller.startupProbe | object | httpGet /health on port http, periodSeconds=5, timeoutSeconds=1, failureThreshold=120 | Custom startup probe for the controller container. The default allows about ten minutes for PostgreSQL connection checks, migrations, and the rest of startup. Include a handler (httpGet / exec / tcpSocket / grpc) when replacing the default probe. |
 | controller.substrateClientCertificate.enabled | bool | `false` |  |
+| controller.terminationGracePeriodSeconds | int | `180` |  |
+| controller.tls.port | int | `8444` |  |
 | controller.tolerations | list | `[]` | Node taints which will be tolerated for `Pod` [scheduling](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). |
 | controller.topologySpreadConstraints | list | `[]` | [Topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#pod-topology-spread-constraints) for the controller pod. |
 | controller.volumeMounts | list | `[]` |  |
@@ -116,12 +124,14 @@ A Helm chart for kagent, built with Google ADK
 | database.postgres.clientCertificate | object | `{"enabled":false}` | Project the bundled PostgreSQL client certificates for kagent_readwrite_user and, unless config.database.skipMigrations is true, kagent_owner_user. The connection strings must reference the files under /run/postgres.podcert.ate.dev. |
 | database.postgres.ownerConnectionStringSecretRef | object | `{"key":"ownerConnectionString","name":"kagent-postgres-owner"}` | Secret holding the owner login's connection string. The owner creates the schema and runs migrations; it is not used when config.database.skipMigrations is true. Secret changes require restarting the controller. |
 | database.postgres.readWriteConnectionStringSecretRef | object | `{"key":"readWriteConnectionString","name":"kagent-postgres-readwrite"}` | Secret holding the read/write login's connection string, used for every runtime query. Required. Secret changes require restarting the controller. |
+| examples.enabled | bool | `false` | Create the example Agent and offer the kagent-tools skills in the UI. Both need `kagent-tools.enabled`; the Agent also needs `harnesses.enabled` and `harnesses.kagent.enabled`. |
+| examples.platformAgent.enabled | bool | `true` | Create platform-agent, which hands each task to a specialist subagent (Kubernetes, Helm, Istio, Argo Rollouts, Kubescape, Prometheus). |
 | extraObjects | list | [] | Additional arbitrary Kubernetes manifests to deploy alongside the chart. Each list entry is rendered through `tpl`, so values may reference the release context (e.g. `{{ include "kagent.fullname" . }}`, `{{ .Release.Namespace }}`). Both map and multi-line string entries are supported. Use this to manage resources such as ExternalSecret, HTTPRoute, or NetworkPolicy within the same chart lifecycle without maintaining a separate chart.  To use, replace the empty list below with your manifests, e.g.:   extraObjects:     - apiVersion: external-secrets.io/v1       kind: ExternalSecret       metadata:         name: '`{{ include "kagent.fullname" . }}`-openai'         namespace: '`{{ .Release.Namespace }}`'       spec:         secretStoreRef:           name: aws-secretsmanager           kind: ClusterSecretStore         target:           name: kagent-openai         data:           - secretKey: OPENAI_API_KEY             remoteRef:               key: prod/kagent/openai               property: api_key |
 | fullnameOverride | string | `""` |  |
 | global.clusterDomain | string | `"cluster.local"` | Kubernetes DNS domain used in runtime-facing service URLs. |
 | global.imagePullPolicy | string | `""` | Fallback imagePullPolicy where neither a component nor the top-level imagePullPolicy sets one. |
 | global.imagePullSecrets | list | `[]` | Pull secrets for every pod. The chart merges this list (union) into each pod's own imagePullSecrets, so a local secret is never removed. Coverage matches imageRegistry above. |
-| global.imageRegistry | string | `""` | Registry that overrides every per-image registry when set. This is the air-gap mirror knob: one value redirects all images. Repository and tag stay per-image. For per-image control, leave this unset and set the per-image registry keys. Covers this chart's own images: controller, sandbox guest, ui, substrateWorkerPool.workerImage, and built-in Harness images (both packaged defaults and config.harnessImages overrides). The vendored subcharts kagent-tools adopts it when its pinned version bumps. |
+| global.imageRegistry | string | `""` | Registry that overrides every per-image registry when set. This is the air-gap mirror knob: one value redirects all images. Repository and tag stay per-image. For per-image control, leave this unset and set the per-image registry keys. Covers this chart's own images: controller, sandbox guest, ui, substrateWorkerPool.workerImage, built-in Harness images (both packaged defaults and config.harnessImages overrides), and the built-in skills image. The vendored subcharts kagent-tools adopts it when its pinned version bumps. |
 | global.watchNamespaces | list | `[]` | Namespace scope for the whole install. A non-empty list replaces ClusterRoles with Roles and scopes the controller's watch. Both derive from this one value, so they cannot disagree. Prefer this value over the per-surface keys. rbac.namespaces overrides it when the key is present. An explicit empty rbac.namespaces restores cluster-scoped RBAC. Mixing in config.kubernetes.watchNamespaces is validated: the watch must stay inside the RBAC scope. A watched namespace without a Role is a permanent Forbidden loop at runtime. |
 | harnesses | object | `{"claude":{"enabled":true},"codex":{"enabled":true},"enabled":false,"kagent":{"enabled":true},"snapshotLocation":"s3://ate-snapshots/kagent/"}` | Ready-to-use Harnesses in the release namespace, so Agents there can set spec.harnessRef without first writing a Harness. Each runs on substrateWorkerPool.name and uses the release's built-in runtime image (config.harnessImages), so the chart does not pin an image here. `kagent install` enables them together with the WorkerPool. Agents in other namespaces need their own Harness, because Agent.spec.harnessRef is namespace-local. |
 | harnesses.claude | object | `{"enabled":true}` | Render `claude-default`, a Harness for the Claude runtime. |
@@ -148,10 +158,10 @@ A Helm chart for kagent, built with Google ADK
 | kagent-tools.tolerations | list | `[]` | Node taints which will be tolerated for `Pod` [scheduling](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). |
 | kagent-tools.tools.loglevel | string | `"debug"` |  |
 | kagent-tools.tools.metrics.port | int | `8085` |  |
+| kagent-tools.tools.prometheus.url | string | `""` | Prometheus URL for the tool server, with http:// or https://. Setting it also offers the Prometheus skill in the UI. |
 | labels | object | `{}` | Additional labels to add to all Kubernetes resources |
 | nameOverride | string | `""` |  |
 | namespaceOverride | string | `.Release.Namespace` | Override the namespace |
-| nodeSelector | object | `{}` | Node labels to match for `Pod` [scheduling](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). |
 | oauth2-proxy.config.clientID | string | `""` |  |
 | oauth2-proxy.config.clientSecret | string | `""` |  |
 | oauth2-proxy.config.cookieSecret | string | `""` |  |
@@ -198,11 +208,10 @@ A Helm chart for kagent, built with Google ADK
 | providers.anthropic.provider | string | `"Anthropic"` |  |
 | providers.azureOpenAI.apiKeySecretKey | string | `"AZUREOPENAI_API_KEY"` |  |
 | providers.azureOpenAI.apiKeySecretRef | string | `"kagent-azure-openai"` |  |
-| providers.azureOpenAI.config.apiVersion | string | `"2023-05-15"` |  |
-| providers.azureOpenAI.config.azureAdToken | string | `""` |  |
+| providers.azureOpenAI.config.apiVersion | string | `"2024-10-21"` |  |
 | providers.azureOpenAI.config.azureDeployment | string | `""` |  |
 | providers.azureOpenAI.config.azureEndpoint | string | `""` |  |
-| providers.azureOpenAI.model | string | `"gpt-4.1-mini"` |  |
+| providers.azureOpenAI.model | string | `"gpt-5-mini"` |  |
 | providers.azureOpenAI.provider | string | `"AzureOpenAI"` |  |
 | providers.default | string | `"openAI"` |  |
 | providers.gemini.apiKeySecretKey | string | `"GOOGLE_API_KEY"` |  |
@@ -219,7 +228,8 @@ A Helm chart for kagent, built with Google ADK
 | providers.ollama.provider | string | `"Ollama"` |  |
 | providers.openAI.apiKeySecretKey | string | `"OPENAI_API_KEY"` |  |
 | providers.openAI.apiKeySecretRef | string | `"kagent-openai"` |  |
-| providers.openAI.model | string | `"gpt-4.1-mini"` |  |
+| providers.openAI.config.apiFormat | string | `"responses"` |  |
+| providers.openAI.model | string | `"gpt-6.1-terra"` |  |
 | providers.openAI.provider | string | `"OpenAI"` |  |
 | proxy.url | string | `""` |  |
 | rbac | object | `{}` |  |
@@ -230,12 +240,12 @@ A Helm chart for kagent, built with Google ADK
 | substrateWorkerPool.serviceAccount.create | bool | `true` | Create the worker ServiceAccount. Set to false to use one managed outside the chart. |
 | substrateWorkerPool.serviceAccount.name | string | `<substrateWorkerPool.name>` | Name of the worker ServiceAccount. |
 | tag | string | `""` |  |
-| tolerations | list | `[]` | Node taints which will be tolerated for `Pod` [scheduling](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). |
 | ui.additionalForwardedHeaders | list | `[]` | Identity headers the UI's nginx proxy will forward to the backend on /api/, /a2a/, and /mcp. Names are case-insensitive. Authorization is always forwarded; the auth-proxy identity headers (x-auth-request-*, x-forwarded-user, x-forwarded-email, x-forwarded-groups, x-forwarded-preferred-username) are stripped from client requests unless listed here, so a caller cannot spoof an identity the backend trusts. Headers outside that set are forwarded by nginx as normal. In trusted-proxy mode, X-Agent-Name and X-User-Id are always stripped, even if listed here. |
 | ui.affinity | object | `{}` | [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity) rules for the UI pod. |
 | ui.annotations | object | `{}` | Additional annotations to add to the UI Deployment metadata |
 | ui.auth.ssoRedirectPath | string | `"/oauth2/start"` |  |
 | ui.basePath | string | `""` | Prefix a reverse proxy strips before forwarding, e.g. `/ui`; root-relative URLs such as `publicBackendUrl` get it too. With oauth2-proxy, set `OIDC_REDIRECT_URL` under it and restart oauth2-proxy after changing it. |
+| ui.enabled | bool | `true` | Deploy the UI. When false, no UI resources are rendered, regardless of the other `ui.*` settings. |
 | ui.env | list | `[]` | Extra environment variables for the UI container, applied after ConfigMap defaults. Entries stay in the Deployment to support valueFrom and $(VAR_NAME) expansion. An installed app extension's settings go here, named `KAGENT_UI_EXTENSION_*`; the container's entrypoint copies those onto `window.environmentVariables` for the browser to read. |
 | ui.externalUrl | string | "" (share tools return paths only) | Public-facing base URL of the UI (e.g. https://kagent.example.com). When set, the controller injects KAGENT_UI_URL into agent pods so that share link tools return full clickable URLs instead of relative paths. |
 | ui.httpRoute | object | `{"annotations":{},"enabled":false,"hostnames":[],"labels":{},"parentRefs":[],"rules":[]}` | Gateway API `HTTPRoute` for the UI. Requires the Gateway API CRDs (`gateway.networking.k8s.io/v1`) and an existing `Gateway` to attach to via `parentRefs`. Disabled by default; enable to front the UI with a Gateway API implementation (kgateway, Istio, Envoy Gateway, etc.) instead of the OpenShift Route or bundled oauth2-proxy. |
@@ -274,6 +284,8 @@ A Helm chart for kagent, built with Google ADK
 | ui.route | object | `{"enabled":true}` | Gates the OpenShift `Route` for the UI. Additionally conditional on the `route.openshift.io/v1` API being present, so it is a no-op off-OpenShift. Set to `false` to front the UI with your own Route/ingress or the bundled oauth2-proxy instead of the chart's edge-terminated Route. |
 | ui.securityContext | object | (uses global securityContext) | Container-level security context for the UI container. Overrides the global securityContext. |
 | ui.service.annotations | object | `{}` |  |
+| ui.service.ipFamilies | list | `[]` | Ordered Service IP families (IPv4, IPv6). Leave empty to use the cluster default. Preserve the current primary family when adding a secondary family on upgrade. |
+| ui.service.ipFamilyPolicy | string | `""` | Service IP-family policy: SingleStack, PreferDualStack or RequireDualStack. Leave empty to use the cluster default. |
 | ui.service.ports.port | int | `8080` |  |
 | ui.service.ports.targetPort | int | `8080` |  |
 | ui.service.type | string | `"ClusterIP"` |  |

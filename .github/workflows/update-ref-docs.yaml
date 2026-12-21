@@ -48,11 +48,12 @@ concurrency:
 # 0.10.x is the stable line and still takes patches -- v0.10.2 landed on
 # 2026-09-23 -- so it is not frozen, and the by-hand regeneration it used to
 # need is what let its pages drift in the first place. Publishing a docs
-# release tagged v0.10.2 regenerates 0.x; v1.0.N regenerates latest.
+# release tagged v0.10.2 regenerates 0.x; v1.0.N regenerates 1.0.x; v1.1.N
+# regenerates latest; a 1.2.x prerelease such as v1.2.0-beta1 regenerates main.
 #
-# main/ is not generated here. It documents unreleased work, so no release tag
-# describes it, and it took its reference pages from latest/ when 1.0.0 was
-# cut. Its version-split conref spans are asserted unchanged on every run.
+# main/ documents the next minor line, so its reference pages come from that
+# line's prereleases. A main run writes only the 1.2.x spans, and skips the flat
+# conrefs, because latest/ pages read those too.
 #
 # The two must never write each other's values. Every conref a page of either
 # line reads is version-split, and the conref helper refuses to continue if a
@@ -169,15 +170,18 @@ jobs:
             exit 1
           fi
 
-          # Which documented line this release belongs to. Both are live: 0.10.x
-          # still takes patches, and 1.x is the current release line, documented under
-          # latest/.
+          # Which documented line this release belongs to. 0.10.x and 1.0.x
+          # still take patches under 0.x/ and 1.0.x/, 1.1.x is the current release
+          # line under latest/, and 1.2.x is the next minor line under main/. When latest moves to a new minor
+          # line, change this case and the SPAN case below together.
           # Everything downstream -- page paths, API version, frontmatter,
           # which conrefs are in scope -- follows from this.
           case "$KAGENT_VERSION" in
             0.*) LINE=0.x ;;
-            1.*) LINE=latest ;;
-            *)   echo "Error: $KAGENT_VERSION belongs to no documented line. Only 0.x and latest (1.x) exist."; exit 1 ;;
+            1.0.*) LINE=1.0.x ;;
+            1.1.*) LINE=latest ;;
+            1.2.*) LINE=main ;;
+            *)   echo "Error: $KAGENT_VERSION belongs to no documented line. Only 0.x, 1.0.x, latest (1.1.x) and main (1.2.x) exist."; exit 1 ;;
           esac
           echo "Documenting the $LINE line."
           echo "line=$LINE" >> "$GITHUB_OUTPUT"
@@ -308,8 +312,9 @@ jobs:
               # read none of the 1.x-only conrefs.
               WITH_RUNTIME_IMAGES=false
               WITH_KMCP=false
+              WITH_FLAT_CONREFS=false
               ;;
-            latest)
+            1.0.x|latest|main)
               SECTION=reference
               API_DIR=go/api/v1alpha3
               API_TITLE="API reference"
@@ -328,6 +333,9 @@ jobs:
               KAGENT_CLI_LINK_PREFIX=reference/cli
               WITH_RUNTIME_IMAGES=true
               WITH_KMCP=true
+              # The flat conrefs are read by latest/ and main/ pages alike, so
+              # only the current release line writes them.
+              if [ "$LINE" = "latest" ]; then WITH_FLAT_CONREFS=true; else WITH_FLAT_CONREFS=false; fi
               ;;
             *)
               echo "Error: unknown line '$LINE'."
@@ -354,6 +362,7 @@ jobs:
             echo "CLI_WEIGHT=$CLI_WEIGHT"
             echo "WITH_RUNTIME_IMAGES=$WITH_RUNTIME_IMAGES"
             echo "WITH_KMCP=$WITH_KMCP"
+            echo "WITH_FLAT_CONREFS=$WITH_FLAT_CONREFS"
           } >> $GITHUB_ENV
 
           echo "Line $LINE -> content/kagent/$LINE/$SECTION/, $API_DIR"
@@ -672,13 +681,15 @@ jobs:
           }
 
           # The spans are named for the docs version they describe (0.x, 1.0.x),
-          # while $LINE names the content directory (0.x, latest). Map one to the
+          # while $LINE names the content directory (0.x, 1.0.x, latest, main). Map one to the
           # other here. When latest moves to a new minor line, change this case,
           # the `version` values in docs-site/hugo.yaml, and the include-if tokens
           # in docs-site/assets/kagent-docs/versions/ together.
           case "$LINE" in
             0.x)    SPAN=0.x ;;
-            latest) SPAN=1.0.x ;;
+            1.0.x)  SPAN=1.0.x ;;
+            latest) SPAN=1.1.x ;;
+            main)   SPAN=1.2.x ;;
             *)      echo "Error: no conref span for line '$LINE'."; exit 1 ;;
           esac
 
@@ -712,6 +723,9 @@ jobs:
               fi
             }
 
+            if [ "$WITH_FLAT_CONREFS" != "true" ]; then
+              echo "Flat conrefs: SKIPPED. latest/ pages read them, so only a latest run writes them."
+            else
             echo "Flat conrefs:"
             # Empty when kagent no longer bundles kmcp; see the extraction step.
             if [ -n "$KMCP_VERSION" ]; then
@@ -728,6 +742,7 @@ jobs:
             write_conref "$VERSIONS_DIR/kagent-tools.md" "$KAGENT_TOOLS_VERSION"
             # Nothing but this workflow reads this copy; kept level with 1.x.
             write_conref "$KUBE_VERSION_FILE"            "$MAX_KUBE"
+            fi
 
             # Written only when the digest resolved. An empty value would blank
             # the `workload.image` line on four 1.x pages, so an unresolved
@@ -738,7 +753,7 @@ jobs:
             # Version-split like kagent.md: only this run's span is written.
             # A runtime image must match the controller of the same release,
             # because an older runtime can fail to read the agent config that a
-            # newer controller writes. The 1.1.x span is editorial until that
+            # newer controller writes. The 1.2.x span is editorial until that
             # line has a release, the same as kagent.md's.
             echo "Runtime image conrefs (writing the $SPAN span):"
             if [ -n "${RUNTIME_IMAGE:-}" ]; then
@@ -773,7 +788,11 @@ jobs:
           if [ "$WITH_KMCP" = "true" ]; then
             {
               echo "KMCP_SOURCE_LINE=- **kmcp**: [\`${KMCP_TAG}\`](https://github.com/${{ github.repository_owner }}/kmcp/releases/tag/${KMCP_TAG}) (\`${KMCP_COMMIT}\`)"
-              echo "LINE_SCOPE_NOTE="
+              if [ "$WITH_FLAT_CONREFS" = "true" ]; then
+                echo "LINE_SCOPE_NOTE="
+              else
+                echo "LINE_SCOPE_NOTE=The kmcp, kmcp-latest and kagent-tools rows show what $KAGENT_TAG pins, but a $LINE run does not write them: latest/ pages read those conrefs too."
+              fi
               echo "FLAT_CONREF_ROWS<<ROWS_EOF"
               echo "| \`kmcp\` | \`${KMCP_VERSION:-not bundled}\` | \`go/go.mod\` require (what kagent bundles) |"
               echo "| \`kmcp-latest\` | \`${KMCP_LATEST:-unresolved}\` | kmcp's latest release (what the kmcp guides show) |"
@@ -1250,6 +1269,16 @@ jobs:
           else
             python3 scripts/audit-cli-docs.py "$KAGENT_CLI_DIR"
           fi
+
+      # The Changelog page and the "Latest release" callout render from
+      # docs-site/data/kagent_releases.yaml, so refresh it in the same PR.
+      # pipx reads the pinned dependencies from the script's inline metadata.
+      - name: Sync the kagent release data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$GITHUB_WORKSPACE/website"
+          pipx run scripts/sync-kagent-releases.py
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3

@@ -1,5 +1,5 @@
 labs:
-  - id: kagent-kmcp-discover
-    title: "Kagent Lab: Discover kagent and kmcp"
-    description: "Free, on‑demand lab: build custom AI agents with kagent and integrate tools via kmcp on Kubernetes."
-    href: "https://www.solo.io/resources/lab/kagent-lab-discover-kagent-kmcp/?utm_source=kagent-website&utm_medium=referral"
+  - id: kagent-agent-substrate-sandboxed-agents
+    title: "Run Sandboxed Agents with kagent and Agent Substrate"
+    description: "Free, on-demand lab: deploy kagent agents in isolated sandboxes with Agent Substrate on Kubernetes."
+    href: "https://www.solo.io/resources/lab/run-sandboxed-agents-with-kagent-and-agent-substrate?utm_source=kagent-website&utm_medium=referral&utm_content=labs-carousel"

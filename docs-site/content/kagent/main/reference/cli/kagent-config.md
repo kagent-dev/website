@@ -1,7 +1,7 @@
 ---
 title: kagent config
 description: Inspect and validate configuration.
-weight: 250
+weight: 260
 ---
 
 Inspect and validate configuration
@@ -17,7 +17,7 @@ kagent config [command]
 
 **Flags:**
 - `--component string` - Configuration type: cli or controller (default "cli")
-- `-h, --help` - help for config
+- `-h, --help[=true|false]` - help for config
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -30,4 +30,4 @@ kagent config [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

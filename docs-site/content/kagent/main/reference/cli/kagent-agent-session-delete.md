@@ -11,8 +11,8 @@ kagent agent session delete ID [flags]
 ```
 
 **Flags:**
-- `--force` - Terminate ongoing turns and delete the Session
-- `-h, --help` - help for delete
+- `--force[=true|false]` - Terminate ongoing turns and delete the Session
+- `-h, --help[=true|false]` - help for delete
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent agent session delete ID [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

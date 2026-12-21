@@ -1,0 +1,270 @@
+export const metadata = {
+  title: "Agent Substrate Adds Token Exchange: How to Do On Behalf Of",
+  publishDate: "2026-12-15T12:00:00Z",
+  description:
+    "Agent Substrate keeps credentials out of the sandbox and now does RFC 8693 token exchange on egress. Actor tokens are meant to be exchanged, and for agents acting on behalf of a user, the exchange you want is delegation. Here's how kagent builds on Substrate to do it.",
+  author: "Christian Posta",
+  authorIds: ["christianposta"],
+};
+
+# Agent Substrate Adds Token Exchange: How to Do On Behalf Of
+
+![On-behalf-of with kagent on Agent Substrate: the user's token stays out of the sandbox, and the gateway exchanges it with the actor's JWT for a delegated token](/images/blog/agent-substrate-token-exchange-on-behalf-of/obo-feature.gif)
+
+TL;DR here's the reference architecture on GitHub: [https://github.com/christian-posta/kagent-substrate-obo](https://github.com/christian-posta/kagent-substrate-obo)
+
+The CNCF [Agent Substrate](https://ate.dev) project from Google, Solo.io et al, is a powerful alternative to OpenShell for running sandboxed agents securely at scale on Kubernetes. It's built on the premise that nothing in the agent's sandbox can be trusted and sensitive, long-lived credentials never go into the sandbox. When an actor calls out to an LLM/MCP/API, it sends a placeholder in the `Authorization` header, and the egress gateway ([agentgateway](https://agentgateway.dev)) swaps in the real credential on the way out.
+
+The previous flow describes [the credential brokering pattern (CB4A)](https://blog.christianposta.com/credential-brokering-patterns-for-ai-agent-egress/) and is foundational to handling agents safely and securely. Agentgateway (an option for ingress/egress in Agent Substrate) has [supported token exchange capabilities](https://agentgateway.dev/blog/2026-07-12-agentgateway-token-exchange-jwt-assertion-entra-obo/) (RFC 8693, RFC 7523, Entra OBO, etc) for a while now, and [Agent Substrate v1.1.0](https://github.com/agent-substrate/substrate/releases/tag/v1.1.0) just added  [first-class token exchange](https://ate.dev/docs/guides/egress-credential-injection/#token-exchange) to its egress policy.
+
+This is a big deal. AI agents are often commissioned with a specific user's authority. Agent Substrate doesn't know about "users", "agents", or "tools", but it exposes the hooks to implement a layer on top that does. For an AI agent to represent a user's delegated authority, it should use an ["On Behalf Of" pattern](https://blog.christianposta.com/explaining-on-behalf-of-for-ai-agents/) which means exchanging the user's token, together with the agent's own identity, for a token that names both.
+
+Substrate's exchange covers the actor, and it can't cover the user, because Substrate deliberately doesn't know who the user is. [kagent](https://kagent.dev), a CNCF OSS project, builds on Agent Substrate to add Agent, User, Sandbox, Session, etc as first-class concepts, and Solo Enterprise for kagent uses those to do on-behalf-of without the user's token ever entering the sandbox. In this blog we look at a [working reference architecture](https://github.com/christian-posta/kagent-substrate-obo) that shows it end to end.
+
+## What Substrate knows about (and what it doesn't)
+
+Substrate sits below an agent platform. It schedules actors onto pools of generic worker pods, runs each one in a sandbox, suspends and resumes it, and groups actors into atespaces. Each actor gets its own egress policy, which says what it can reach and what credentials get added on the way out. Users, agent definitions, conversations, and owners come from the platform on top, and in this post that platform is kagent.
+
+What every actor does have is an identity. Substrate runs its own identity provider, which publishes signing keys through a standard [OpenID Connect discovery document](https://ate.dev/docs/guides/actor-jwts/), and Substrate's API mints short-lived JWTs that identify each actor. Here's a decoded one from the reference architecture:
+
+```json
+{
+  "iss": "https://idp.ate-system.svc",
+  "sub": "actor/kagent/session-01a27679-fc50-70d4-a632-cf0859822b3a",
+  "aud": ["http://mock-llm.obo-poc.svc.cluster.local:8080"],
+  "actor.ate.dev": {
+    "atespace": "kagent",
+    "actorName": "session-01a27679-fc50-70d4-a632-cf0859822b3a",
+    "actorUID": "f0252ae4-38f9-4185-8294-c6313cffe35a"
+  },
+  "iat": 1797284036,
+  "nbf": 1797283736,
+  "exp": 1797284936,
+  "jti": "EKUS2EIE5J35GYJ7LARIY3RGJA"
+}
+```
+
+The `sub` is always `actor/<atespace>/<actor name>`, and the `actor.ate.dev` claim adds the actor's UID, so a relying party can tell an actor apart from a new one created later under the same name. The `aud` is whatever the egress policy asks for (Substrate adds no audience of its own), the lifetime is 5 to 60 minutes, and `nbf` is backdated five minutes for clock skew.
+
+The egress gateway is what puts these tokens to use. An HTTPS rule in the actor's egress policy can replace a header the actor sends with one of three credentials:
+
+- `credentialUri`: a secret that a credential provider looks up for this actor (e.g., a Kubernetes Secret or a vault)
+- `actorJwt`: an actor JWT with the audiences the rule names
+- `tokenExchange`: an actor JWT exchanged at an RFC 8693 token endpoint for that endpoint's own token
+
+Whichever one a rule uses, the actor sends `Authorization: Bearer <anything>`, the gateway terminates the actor's TLS (the actor trusts the gateway's CA), and it swaps in the real credential before forwarding the request, so the actor never sees it. For the actor's own identity, that leaves a choice. Should the destination get the actor JWT itself, or a token from an identity system it already trusts?
+
+## Relay or exchange?
+
+The simplest option is to relay it with [`actorJwt`](https://ate.dev/docs/guides/egress-credential-injection/#actor-jwts). The gateway mints a JWT for that actor with the audiences the rule names, reuses it until a third of its lifetime is left, and the destination verifies it against Substrate's issuer like any other OIDC token. kagent exposes this in open source on its MCP server and model resources:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: ticket-tools
+spec:
+  description: Ticketing tools
+  url: https://mcp.example.com/mcp
+  actorJwt:
+    audiences: ["https://mcp.example.com", "kagent-agent-info"]
+    expirationSeconds: 900
+```
+
+The MCP server gets a JWT for `actor/kagent/session-…`. Because the token also targets `kagent-agent-info`, the server can send the same token back to kagent's [agent identity lookup](https://github.com/kagent-dev/kagent/blob/main/docs/architecture/agent-identity-lookup.md) and find out which Agent that actor is running. It returns the Agent's namespace, name, UID, labels and annotations, plus the session ID. kagent checks the actor's UID against the session before it answers, so a replaced actor or a deleted Agent can't resolve anything.
+
+That works well for services you run and control, e.g., an internal MCP server that authorizes by agent, or a model gateway that tracks usage per agent.
+
+*"So why not have every service trust Substrate's issuer?"* Technically you could, since it's standard OIDC discovery and a standard JWT. But enterprises already run identity solutions like [Entra](https://blog.christianposta.com/a-guide-to-microsoft-entra-agent-id-on-kubernetes/), [Okta](https://blog.christianposta.com/okta-saml-and-keycloak-for-id-jag-cross-app-access/), [Curity](https://curity.io), [Gluu](https://gluu.org), and each cloud's workload identity federation, and their policies, audit, and access reviews live there. Teaching every relying party to trust one more issuer and parse `actor/<atespace>/<name>` isn't realistic. The realistic path is to bring the actor's assertion to the identity system they already run, and Substrate's `tokenExchange` is the first step in that direction.
+
+With `tokenExchange`, the gateway mints an actor JWT, presents it to an [RFC 8693](https://www.rfc-editor.org/rfc/rfc8693) token endpoint, and injects the token it gets back. Today it's built for cloud workload identity federation, where an agent acting as itself needs cloud resources (e.g., an agent writing to its own bucket or reading a dataset, or a background agent with no user behind it) without a service account key in the sandbox. Here's the policy from Substrate's guide for [Google Cloud Workload Identity Federation](https://ate.dev/docs/guides/egress-credential-injection/#google-cloud-workload-identity-federation):
+
+```yaml
+rules:
+- https:
+    hostnames: ["storage.googleapis.com"]
+    effects:
+      replaceHeaders:
+      - header: Authorization
+        prefix: "Bearer "
+        tokenExchange:
+          tokenUrl: https://sts.googleapis.com/v1/token
+          subjectActorJwt:
+            audiences:
+            - https://iam.googleapis.com/projects/123/locations/global/workloadIdentityPools/ate/providers/actors
+            expirationSeconds: 3600
+          audiences:
+          - //iam.googleapis.com/projects/123/locations/global/workloadIdentityPools/ate/providers/actors
+          scopes: ["https://www.googleapis.com/auth/cloud-platform"]
+          requestedTokenType: urn:ietf:params:oauth:token-type:access_token
+```
+
+NOTE: agentgateway soon [supports WAG](https://github.com/agentgateway/agentgateway/pull/4934), and will also be added as extensions to substrate/kagent. 
+
+![Relay with actorJwt: the destination trusts Substrate's issuer. Exchange with tokenExchange: Google STS turns the actor JWT into a Google access token](/images/blog/agent-substrate-token-exchange-on-behalf-of/relay-vs-exchange.png)
+
+The actor JWT goes to Google's STS as the `subject_token`, with the workload identity provider as its audience, and what comes back is a Google access token. On the Google side, the [workload identity pool](https://ate.dev/docs/guides/actor-jwt-federation/) trusts Substrate's issuer, maps `actor/<atespace>/<name>` to a principal, and IAM grants roles to one actor or to a whole atespace. The actor never holds either token. 
+
+Now look at who the exchanged token is for. The actor JWT went in as the subject, and no other token went with it, so the token that comes back simply is the actor. Is that what you want when the agent is doing work for a person?
+
+## Impersonation or delegation
+
+[RFC 8693](https://www.rfc-editor.org/rfc/rfc8693) defines OAuth token exchange. A client sends a token endpoint a `subject_token`, the identity the new token is about, and optionally an `actor_token`, the party that will act with it, and gets back a new token for the `audience` or `resource` it asked for. Without an actor token, the new token just represents the subject. That's impersonation, and whoever holds the token looks exactly like the subject to everything downstream.
+
+With an actor token, the issued token can carry an `act` claim that names the actor, so the token says "this subject, with this party acting on their behalf". That's delegation. I've covered why delegation is the right model for agents in [Agent Identity: Impersonation or Delegation?](https://blog.christianposta.com/agent-identity-impersonation-or-delegation/) and [Explaining OAuth Delegation, "On Behalf Of", and Agent Identity](https://blog.christianposta.com/explaining-on-behalf-of-for-ai-agents/). A downstream service, and the audit log behind it, should be able to tell the user apart from the agent acting for them.
+
+Substrate's `tokenExchange` sends the actor JWT as the subject token and no actor token. In RFC 8693 terms that's impersonation of the actor, which is exactly right when the actor itself is the one that needs access, such as an agent writing to its own storage bucket. It doesn't help when the agent is doing something for alice, because the token that comes back doesn't mention alice at all. For that you need alice's token as the subject and the actor's token as the actor, and Substrate has no user token to send.
+
+The user has to come from the layer above.
+
+## What kagent adds on top of Substrate
+
+*"Why not just give the agent the user's token?"* That's the obvious answer, and kagent open source does a version of it. But before any of that, something has to know which user an actor is working for, and that's the platform's job. kagent signs users in with OIDC (Okta, Entra, Ping, Keycloak, etc), validates the bearer token on every API call, and records the user as the owner of each conversation.
+
+kagent then runs each conversation as its own Substrate actor, named `session-<conversation id>`. Alice's conversation `01a2624e-…` runs as `actor/kagent/session-01a2624e-…`, and bob's conversation runs as a different actor, even though both use the same Agent definition. That one-to-one mapping between a conversation and an actor is what makes delegation possible, since kagent always knows which user is behind an actor that makes an outbound call. The [UI walkthrough](https://github.com/christian-posta/kagent-substrate-obo/blob/master/UI-WALKTHROUGH.md) shows the conversation ID in kagent's UI lining up with the actor in the token.
+
+## Token passthrough as an escape hatch?
+
+In open source kagent, the answer is `tokenPassthrough` on a `RemoteMCPServer` or `ModelConfig`. kagent forwards the caller's bearer token into the agent runtime with each message, and the runtime puts it on its outbound calls to the servers that opted in ([credential injection](https://github.com/kagent-dev/kagent/blob/main/docs/architecture/credential-injection.md)).
+
+![kagent open source token passthrough: the user's token goes into the sandbox and out to the MCP server](/images/blog/agent-substrate-token-exchange-on-behalf-of/oss-passthrough.png)
+
+*"Why would anyone want the user's token passed around like that?"*
+
+Because that's what most MCP servers and internal APIs understand today. They expect a token from the corporate IdP (Okta/Entra/Ping/Keycloak, etc) because the downstream API generally enforces alice's permissions. Or worst case, they pass around an API key ([ugh...API keys are a bad idea here](https://blog.christianposta.com/api-keys-are-a-bad-idea-for-enterprise-llm-agent-and-mcp-access/)). 
+
+Here's the token alice sends to kagent in the reference architecture:
+
+```json
+{
+  "iss": "http://keycloak-obo.localhost:8080/realms/obo-poc",
+  "sub": "2dab72f9-e7be-4295-b73c-348a03b503f7",
+  "preferred_username": "alice",
+  "aud": "kagent-enterprise-api",
+  "azp": "obo-cli",
+  "scope": "openid profile email",
+  "exp": 1796947597
+}
+```
+
+The downside to this approach is that the token now passes through the sandbox. It's a 30-minute bearer token for the kagent API, and having it sit inside the agent's sandbox is exactly what Substrate was built to avoid. The agent decides what to do based on what the LLM tells it, and the LLM can be steered by a [prompt injection](https://blog.christianposta.com/mitigate-prompt-injection-attacks-with-a2as-and-agentgateway/) or a poisoned tool result. If that happens, alice's token is right there for the agent to dump into a tool call or send off somewhere it shouldn't go. And the destination ends up with a token whose `aud` is the kagent API, so it could turn around and replay it against kagent as alice.
+
+Although this approach likely will get traction (and we already saw it in 0.x versions of kagent), I'd treat it as an "escape hatch" rather than the default. Let's look at a more compelling option which keeps the tokens out of the sandbox, and adds a more powerful "on behalf of" exchange.
+
+## kagent Enterprise: keep the user's token out of the sandbox
+
+[Solo Enterprise for kagent](https://docs.solo.io/kagent/latest/) does both. Token propagation keeps passthrough working for destinations that need alice's own token, but takes the token out of the sandbox. On-behalf-of gives destinations that can accept it a delegated token that names alice and the agent.
+
+![Token propagation: the agent only has a placeholder, and the egress gateway gets the user's token from kagent's credential provider](/images/blog/agent-substrate-token-exchange-on-behalf-of/ee-propagation.png)
+
+With token propagation in Enterprise, the user's token still comes in on the A2A request and the controller still verifies it. Instead of forwarding it, the controller encrypts it and stores it for that conversation (AES-256-GCM, with the session ID as additional authenticated data). The actor gets a placeholder, `Authorization: Bearer kagent-credential-injected`, along with the user's ID in a header.
+
+On the way out, the egress gateway asks the controller's credential provider for the token on every request, over mTLS, and only for the actor `session-<that id>` while a turn is running. A passthrough destination now gets alice's token from the gateway and never from the sandbox. 
+
+Turning it on is a Helm value on kagent, plus one on Substrate's egress gateway that registers kagent's controller as a credential provider:
+
+```yaml
+# Solo Enterprise for kagent Helm values
+enterprise:
+  tokenPropagation:
+    enabled: true
+---
+# Substrate Helm values: register kagent's controller as a credential provider on the egress gateway
+atenetEgress:
+  extraCredentialProviders:
+    - name: caller-token.kagent.dev
+      address: kagent-credential-provider.kagent.svc:8086
+      cacheTtl: 0s
+```
+
+With `cacheTtl: 0s` the gateway fetches the token on every request, so a new send or an expired token takes effect right away. The `RemoteMCPServer` doesn't change and still says `tokenPassthrough: true`. That gets the token out of the sandbox, but a passthrough destination still receives alice's own token, aimed at the kagent API.
+
+## On-behalf-of in kagent Enterprise
+
+On-behalf-of fixes the token itself. You opt a destination in with `onBehalfOf: {}` on an `EnterpriseRemoteMCPServer` or an `EnterpriseModelConfig`:
+
+```yaml
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseRemoteMCPServer
+metadata:
+  name: whoami-obo
+  namespace: kagent
+spec:
+  description: Reports the credential that reaches an on-behalf-of destination.
+  protocol: STREAMABLE_HTTP
+  url: https://whoami-obo.obo-poc.svc.cluster.local/mcp
+  onBehalfOf: {}
+```
+
+![On-behalf-of: the egress gateway exchanges the user's token and the actor JWT at the agentgateway STS for a delegated token](/images/blog/agent-substrate-token-exchange-on-behalf-of/ee-obo.png)
+
+For each call to that destination, the egress gateway fetches alice's token from the controller, mints an actor JWT for the conversation's actor, and exchanges the two at the token exchange service (STS) in Solo Enterprise for agentgateway, as kagent's [on-behalf-of doc](https://docs.solo.io/kagent/latest/security/on-behalf-of/) describes. This time both RFC 8693 tokens are there:
+
+```
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+subject_token=<alice's Keycloak JWT>          subject_token_type=urn:ietf:params:oauth:token-type:jwt
+actor_token=<Actor JWT for session-01a26250…> actor_token_type=urn:ietf:params:oauth:token-type:jwt
+audience=https://whoami-obo.obo-poc.svc.cluster.local
+requested_token_type=urn:ietf:params:oauth:token-type:access_token
+```
+
+The same thing works for models. With `onBehalfOf: {}` on an `EnterpriseModelConfig`, the model endpoint gets a token for alice in place of an API key, and the MCP server's token in the same turn differs from it only in `aud`. Here's the one the model received, decoded:
+
+```json
+{
+  "iss": "http://enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777",
+  "sub": "24b880fd-b62e-416e-97a9-52bfd46aa599",
+  "preferred_username": "alice",
+  "scope": "openid email profile",
+  "aud": "http://mock-llm.obo-poc.svc.cluster.local:8080",
+  "act": {
+    "iss": "https://idp.ate-system.svc",
+    "sub": "actor/kagent/session-01a2767a-034e-7534-907e-b836111bf66d"
+  },
+  "iat": 1797284038,
+  "nbf": 1797284038,
+  "exp": 1797284338
+}
+```
+
+The `sub`, `preferred_username`, and `scope` come from alice's token, and the `act` claim comes from the actor JWT. Notice there are two issuers. The token's `iss` is the STS, which signed it, and `act.iss` is Substrate's identity provider, which is who issued the actor's name. The `aud` is the one destination it was minted for, here the model's origin, and it lives at most five minutes and never past alice's own `exp`. Alice's email, name, Idp/Keycloak session, and the rest of her claims don't make it into the new token.
+
+The gateway caches an exchanged token per user token, actor JWT, and audience, so a turn that calls the same destination many times does one exchange.
+
+## What each destination saw
+
+In the reference architecture, the agent calls three MCP servers in one turn, each set up a different way, and each server verifies whatever token arrives and reports the claims (never the token). Here's the agent's answer for alice:
+
+```
+- **whoami-plain**: no `Authorization` header
+- **whoami-passthrough**: a verified JWT
+  - issuer `keycloak-obo.localhost:8080/realms/obo-poc`
+  - user `alice`, audience `kagent-enterprise-api`
+- **whoami-obo**: a verified JWT
+  - issuer `enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777`
+  - user `alice`, audience `https://whoami-obo.obo-poc.svc.cluster.local`
+  - act `{"iss":"https://idp.ate-system.svc","sub":"actor/kagent/session-01a26250-e40a-77c9-a266-e1eba82244b6"}`
+```
+
+The plain server gets nothing, since only servers that opt in get a credential. The passthrough server gets alice's Keycloak token, which is aimed at the kagent API. The OBO server gets a token for alice that's only valid at that server, names the conversation's actor, and expires within five minutes. Everything is in the [kagent-substrate-obo repo](https://github.com/christian-posta/kagent-substrate-obo), with a [command line walkthrough](https://github.com/christian-posta/kagent-substrate-obo/blob/master/WALKTHROUGH.md), a [UI walkthrough](https://github.com/christian-posta/kagent-substrate-obo/blob/master/UI-WALKTHROUGH.md), and more experiments in [THINGS-TO-TRY.md](https://github.com/christian-posta/kagent-substrate-obo/blob/master/THINGS-TO-TRY.md).
+
+See the full demo here:
+
+<YouTube id="Zoib5h9vTzg" />
+
+## Wrapping up
+
+Each layer adds what the one below it can't know, and you can see it in what a destination ends up receiving.
+
+| | Substrate | + kagent open source | + Solo Enterprise for kagent |
+|---|---|---|---|
+| Knows which actor is calling | yes (Actor JWT) | yes | yes |
+| Knows which user and conversation | no, by design | yes (OIDC, owners, one actor per conversation) | yes |
+| Where the user's token lives | n/a | in the sandbox (passthrough) | outside the sandbox, encrypted per conversation |
+| What a destination gets | the actor (relayed, or exchanged into your cloud's identity) | the user's own token, with the kagent API as its audience | a delegated token naming the user and the actor, with that destination as its audience |
+
+> ✅ Relay actor tokens only to services that need to know **which agent** is calling. Exchange them when a system already has its own identity model. And for anything an agent does on behalf of a user, **use delegation** and keep the user's token out of the sandbox.
+
+If you're running agents on Substrate today, use `actorJwt` and `tokenExchange` for the work an agent does as itself. If you're running agents for people, put kagent on top so there's a user to delegate from, and use Solo Enterprise for kagent's on-behalf-of so each MCP server and model gets a token for exactly one user, one conversation, and one audience. The [reference architecture](https://github.com/christian-posta/kagent-substrate-obo) runs all of it on a kind cluster.
+
+If you disagree, have alternative view points, or want to share encouragement, I would love to know!! Please share in the comments or social: (My LinkedIn: [/in/ceposta](https://linkedin.com/in/ceposta))

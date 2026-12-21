@@ -1,7 +1,7 @@
 ---
 title: kagent bug-report
 description: Generate a bug report.
-weight: 190
+weight: 200
 ---
 
 Generate a bug report
@@ -11,7 +11,7 @@ kagent bug-report [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for bug-report
+- `-h, --help[=true|false]` - help for bug-report
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent bug-report [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

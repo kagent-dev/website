@@ -1,8 +1,9 @@
 # kagent plugin
 
 This folder is the `kagent` plugin for AI coding assistants. The repository's
-marketplace, `.claude-plugin/marketplace.json`, lists it for Claude Code and
-GitHub Copilot. The plugin bundles two skills:
+marketplace, `.claude-plugin/marketplace.json`, lists it for Claude Code,
+GitHub Copilot, and Codex. Grok Build and Pi install the folder directly. The
+plugin bundles two skills:
 
 | Skill | What it does |
 | --- | --- |
@@ -18,9 +19,19 @@ walks readers through installing it.
 | --- | --- |
 | Claude Code | `/plugin marketplace add kagent-dev/website`, then `/plugin install kagent@kagent-dev` |
 | GitHub Copilot CLI | `copilot plugin marketplace add kagent-dev/website`, then `copilot plugin install kagent@kagent-dev` |
+| Codex | `codex plugin marketplace add kagent-dev/website`, then `codex plugin add kagent@kagent-dev` |
+| Grok Build | `grok plugin install 'kagent-dev/website#plugins/kagent' --trust` (required; without it Grok Build only shows a warning) |
+| Pi | Sparse-clone `plugins/kagent`, then `pi install <clone>/plugins/kagent` |
 
-Copilot CLI reads the `.claude-plugin/` marketplace and plugin manifest, so one
-marketplace serves both assistants. The plugin manifest,
+Copilot CLI and Codex read the `.claude-plugin/` marketplace and plugin
+manifest, so one marketplace serves all three. Grok Build reads
+`.claude-plugin/plugin.json` too, but cloning this whole repository as a
+marketplace can exceed its 15-second clone limit, so the docs install the plugin
+folder with a `#plugins/kagent` suffix instead. Pi has no marketplace and cannot
+install a subfolder of a Git repository, so the docs sparse-clone this folder and
+install it as a local package; Pi then loads `skills/` by convention.
+
+The plugin manifest,
 `.claude-plugin/plugin.json`, sets no `version` on purpose: an installed plugin
 then tracks the commit that last changed this folder, so readers get each change
 without a manual version bump. `claude plugin validate` warns about the missing

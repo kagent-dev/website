@@ -166,6 +166,7 @@ On the kagent harness, the conversation view in the kagent UI shows images from 
 
 A `subAgent` binding references another AgentTemplate in the same namespace so that one agent can route work to another agent. The model reads the `description` when it decides whether to route work here. A description that states plainly what the bound agent is for therefore matters more than the detail of its configuration.
 
+{{% version include-if="1.0.x" %}}
 ```yaml
 tools:
   - subAgent:
@@ -174,19 +175,39 @@ tools:
       templateRef:
         name: log-search-agent
 ```
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+```yaml
+tools:
+  - subAgent:
+      name: log-searcher
+      description: Search application logs for a time range and a query string.
+      templateRef:
+        name: log-search-agent
+      mode: Handoff
+```
+{{% /version %}}
 
-Every field is required. For the complete schema, see the [API reference]({{< link path="reference/api-ref#subagenttoolbinding" >}}).
+{{% version include-if="1.0.x" %}}Every field is required.{{% /version %}}{{% version exclude-if="1.0.x" %}}Every field except `mode` is required.{{% /version %}} For the complete schema, see the [API reference]({{< link path="reference/api-ref#subagenttoolbinding" >}}).
 
 | Field | Description |
 | ----- | ----------- |
 | `subAgent.name` | The name that the model sees for this binding. |
 | `subAgent.description` | The text that tells the parent agent when to route work here. |
-| `subAgent.templateRef.name` | The AgentTemplate to bind, in the same namespace. |
+| `subAgent.templateRef.name` | The AgentTemplate to bind, in the same namespace. |{{% version exclude-if="1.0.x" %}}
+| `subAgent.mode` | Optional. How the parent runs the bound agent. `Handoff`, the default, transfers the conversation to the bound agent. `AsTool` returns the bound agent's result to the parent. |{{% /version %}}
 
 kagent compiles the bound template into the parent agent's own configuration and runs it inside the parent's {{< gloss "Actor" >}}Actor{{< /gloss >}}, so the two agents share one sandbox. A bound template is not an MCP server and does not have an endpoint of its own. A bound template also does not need an {{< gloss "Agent" >}}Agent{{< /gloss >}} resource because the parent's Agent runs it.
 
+{{% version include-if="1.0.x" %}}
 > [!IMPORTANT]
 > **A subagent binding hands over the conversation rather than returning an answer.** The parent's model transfers the turn to the bound agent, which then answers it and keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output and cannot summarize it or combine it with a second agent's. Plan a tree around routing a conversation to the right specialist, rather than around a coordinator that collects results. For a worked example, see [Agent delegation]({{< link path="tutorials/connect-agents/agent-delegation" >}}).
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+By default, a subagent binding hands over the conversation rather than returning an answer. The parent's model transfers the turn to the bound agent, which then answers it and keeps answering the turns that follow in the same conversation. The parent does not receive the bound agent's output. For a worked example, see [Agent delegation]({{< link path="tutorials/connect-agents/agent-delegation" >}}).
+
+To have the parent collect results instead, set `mode` to `AsTool`. Each call then runs the bound agent inside the parent's Actor with no history from the parent's conversation, and returns its result to the parent. The parent can summarize that result or combine it with another agent's result. The bound agent cannot ask a person for input or approval, so kagent rejects an `AsTool` binding whose agent binds an MCP server that sets `requireApproval`. The `kagent` harness implements `AsTool`, and a BYO image must implement the binding itself. The `codex` and `claude` harnesses do not support `AsTool`, and kagent rejects the binding. An `AsTool` binding also cannot be combined with in-process STS token exchange. In the UI, `AsTool` appears as **Return result to parent**.
+{{% /version %}}
 
 > [!NOTE]
 > Dedicated subagents, which would give a bound agent its own Harness, Session, and Actor, are not part of the served API. The `subAgent.agentRef` field that would select one is unavailable, so `templateRef` is the only binding that you can write.

@@ -1,7 +1,7 @@
 ---
 title: kagent config view
 description: Print effective configuration without expanding secret files.
-weight: 280
+weight: 290
 ---
 
 Print effective configuration without expanding secret files
@@ -11,7 +11,7 @@ kagent config view [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for view
+- `-h, --help[=true|false]` - help for view
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -25,4 +25,4 @@ kagent config view [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

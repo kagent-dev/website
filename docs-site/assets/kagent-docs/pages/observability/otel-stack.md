@@ -64,7 +64,7 @@ Install the backends that store traces and logs. Both run as a single replica, w
 1. Install Tempo, with an OTLP receiver for traces.
    ```bash
    helm upgrade --install tempo tempo \
-     --repo https://grafana.github.io/helm-charts \
+     --repo https://grafana-community.github.io/helm-charts \
      --version {{< reuse "kagent-docs/versions/tempo.md" >}} \
      --namespace telemetry --create-namespace \
      --values - <<EOF
@@ -84,7 +84,7 @@ Install the backends that store traces and logs. Both run as a single replica, w
 2. Install Loki in single-binary mode, with its logs on the local filesystem. The values file disables the two Loki memcached caches, because the chart requests roughly 10 GB of memory for them by default and a single-node cluster cannot schedule that request.
    ```bash
    helm upgrade --install loki loki \
-     --repo https://grafana.github.io/helm-charts \
+     --repo https://grafana-community.github.io/helm-charts \
      --version {{< reuse "kagent-docs/versions/loki.md" >}} \
      --namespace telemetry \
      --values - <<EOF
@@ -101,6 +101,8 @@ Install the backends that store traces and logs. Both run as a single replica, w
              prefix: loki_index_
              period: 24h
      auth_enabled: false
+     limits_config:
+       allow_structured_metadata: true
      storage:
        type: filesystem
    singleBinary:
@@ -108,8 +110,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
      persistence:
        enabled: true
        size: 2Gi
-   minio:
-     enabled: false
    gateway:
      enabled: false
    test:
@@ -125,8 +125,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
      enabled: false
    resultsCache:
      enabled: false
-   limits_config:
-     allow_structured_metadata: true
    memberlist:
      service:
        publishNotReadyAddresses: true
@@ -150,8 +148,6 @@ Install the backends that store traces and logs. Both run as a single replica, w
    compactor:
      replicas: 0
    indexGateway:
-     replicas: 0
-   bloomCompactor:
      replicas: 0
    bloomGateway:
      replicas: 0
@@ -193,7 +189,7 @@ Install the [kube-prometheus-stack](https://github.com/prometheus-community/helm
      - name: Tempo
        type: tempo
        uid: tempo
-       url: http://tempo.telemetry.svc.cluster.local:3100
+       url: http://tempo.telemetry.svc.cluster.local:3200
      - name: Loki
        type: loki
        uid: loki
@@ -203,10 +199,10 @@ Install the [kube-prometheus-stack](https://github.com/prometheus-community/helm
 
    {{< reuse "kagent-docs/snippets/review-table.md" >}}
 
-   | Setting | Description |
-   | ------- | ----------- |
+   | Field | Description |
+   | ----- | ----------- |
    | `serviceMonitorSelectorNilUsesHelmValues` | Set to `false` so that Prometheus scrapes every ServiceMonitor in the cluster, including the ones that the kagent chart and this guide create. By default, Prometheus scrapes only the ServiceMonitors that carry the chart's release label. |
-   | `additionalDataSources` | Adds Tempo and Loki to Grafana. Tempo serves its query API on port `3100` in this chart version. The chart adds Prometheus as a data source on its own. |
+   | `additionalDataSources` | Adds Tempo and Loki to Grafana. Tempo serves its query API on port `3200`, and Loki on port `3100`. The chart adds Prometheus as a data source on its own. |
 
 2. Verify that Prometheus and Grafana are running.
    ```bash
@@ -296,8 +292,8 @@ Install a collector that receives OTLP on ports `4317` for gRPC and `4318` for H
          endpoint: http://loki.telemetry.svc.cluster.local:3100/otlp
        prometheus:
          endpoint: 0.0.0.0:8889
-         resource_to_telemetry_conversion:
-           enabled: true
+         resource_constant_labels:
+           included: ["*"]
      service:
        pipelines:
          traces:
@@ -315,7 +311,7 @@ Install a collector that receives OTLP on ports `4317` for gRPC and `4318` for H
    EOF
    ```
 
-   The `resource_to_telemetry_conversion` setting copies OTel resource attributes, such as the service name, onto each metric as labels. Without it, you cannot tell which Agent Substrate component reported a metric.
+   The `resource_constant_labels` setting copies OTel resource attributes, such as the service name, onto each metric as labels. The `*` pattern copies every resource attribute. Without it, you cannot tell which Agent Substrate component reported a metric.
 
    {{< reuse "kagent-docs/snippets/signal-to-metrics-connector.md" >}}
 
@@ -406,8 +402,8 @@ Turn on the kagent trace, log, and metrics exporters, and point them at the coll
 
    {{< reuse "kagent-docs/snippets/review-table.md" >}}
 
-   | Setting | Description |
-   | ------- | ----------- |
+   | Field | Description |
+   | ----- | ----------- |
    | `config.telemetry` | The endpoint and protocol that the controller's own signals export to. An `http://` endpoint sends plaintext. For each field, see [Tracing]({{< link path="operations/observability/tracing#enable-tracing" >}}). |
    | `config.runtimeDefaults.telemetry` | The same set for every agent runtime that the controller starts. The controller's own settings do not propagate to a runtime, so both blocks name the collector. |
    | `telemetry.traces` | Exports traces. A signal exports when you set its endpoint, and stays off when you omit the endpoint, so neither block takes an `enabled` field. |
@@ -541,6 +537,77 @@ Log in to Grafana, and query each backend from the **Explore** view.
    For more metrics, see [Metrics]({{< link path="operations/observability/metrics" >}}).
    {{% /tab %}}
    {{< /tabs >}}
+
+{{% version exclude-if="1.0.x" %}}
+## Export kagent's own logs {#export-kagent-logs}
+
+By default, the kagent controller and the agent runtimes write their own logs only to the container output. The `telemetry.logs` exporter sends other log records, such as GenAI events. To also send kagent's own logs to Loki, set `bridgeLogs` to `true` in each telemetry block.
+
+Review the following behavior before you turn on the setting.
+
+- The setting takes effect only in a process that also has a logs endpoint, so keep `telemetry.logs` set in the same block.
+- The logs still go to the container output. If your collector also reads container output, such as with a `filelog` receiver, exclude the kagent pods from that receiver. Otherwise, every record arrives twice. The collector in this guide reads only OTLP, so it needs no change.
+- Each record carries its severity and its timestamp. A record that is written inside a span also carries the trace and span IDs of that span.
+- Records below the configured log level are dropped, as in the container output. A few records that a process writes before its telemetry starts go only to the container output.
+- As with the other telemetry settings, the change reaches an agent runtime only after kagent recompiles the Agent. Only a Session that you create after the recompile sends its logs.
+
+To send kagent's own logs to Loki, complete the following steps.
+
+1. Save the current revision of your Agent. A later step uses it to tell when kagent recompiles the Agent with the new setting.
+   ```bash
+   for i in $(seq 1 60); do
+     REVISIONS=$(kubectl get agent my-first-agent -n kagent \
+       -o jsonpath='{.status.desiredRevision} {.status.latestSuccessfulRevision}')
+     [ "${REVISIONS% *}" = "${REVISIONS#* }" ] && break
+     sleep 5
+   done
+   export OLD_REVISION=${REVISIONS#* }
+   echo "Current revision: $OLD_REVISION"
+   ```
+
+2. Upgrade the kagent Helm release.
+   ```bash
+   helm upgrade kagent \
+     {{< reuse "kagent-docs/snippets/helm-path.md" >}}/{{< reuse "kagent-docs/snippets/helm-kagent.md" >}} \
+     --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
+     --namespace kagent \
+     --reuse-values \
+     --set config.telemetry.bridgeLogs=true \
+     --set config.runtimeDefaults.telemetry.bridgeLogs=true
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `config.telemetry.bridgeLogs` | Sends the controller's logs over OTLP. |
+   | `config.runtimeDefaults.telemetry.bridgeLogs` | Sends the logs of every agent runtime over OTLP, including the `kagent`, `claude`, and `codex` harnesses and a `byo` image that is built on the kagent Python helpers. A `byo` image that turns off the helper's tracing, such as with `tracing=False`, sends no logs. For the `claude` and `codex` harnesses, the setting sends the harness runtime's own logs, not the output of the Claude Code or Codex CLI. |
+
+3. Wait for the controller to roll out.
+   ```bash
+   kubectl rollout status deployment/kagent-controller -n kagent --timeout=300s
+   ```
+
+4. Wait for kagent to recompile the Agent. A Session that you create before the rebuild finishes starts from the previous revision, without the new setting. The following command prints `Recompiled` when the new revision is ready.
+   ```bash
+   for i in $(seq 1 60); do
+     [ "$(kubectl get agent my-first-agent -n kagent \
+       -o jsonpath='{.status.latestSuccessfulRevision}')" != "$OLD_REVISION" ] \
+       && echo "Recompiled" && break
+     sleep 5
+   done
+   ```
+
+5. Create a Session and send a request, as in [Send a request](#send-a-request).
+
+6. In Grafana, select the **Loki** data source, and run the following query to show the controller's own logs.
+   ```text
+   {service_name="kagent-controller"}
+   ```
+
+   To show the logs of the agent runtime, query `{service_name="my-first-agent"}` instead. The runtime uses the name of its Agent as its service name.
+
+{{% /version %}}
 
 ## Clean up
 

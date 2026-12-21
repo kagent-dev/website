@@ -117,7 +117,7 @@ sidebar:
         tree: true
 ---
 
-{{< landing-hero title="Run Agent Substrate with kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-text="Overview of agents, models, and recent activity." ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
+{{< landing-hero title="Run Agent Substrate with kagent" ui-nav="Dashboard|Agents|Schedules|Models|MCP Servers|Policies" ui-product="kagent" ui-heading="Dashboard" ui-tiles="Agents::42::42 ready|Model configurations::6|MCP servers::14" >}}
 
 {{< cards cols="3" >}}
   {{< card title="Quickstart" path="/quickstart/" icon="terminal" >}}

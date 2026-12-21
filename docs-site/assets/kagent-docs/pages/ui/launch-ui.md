@@ -60,7 +60,7 @@ The UI service is a `ClusterIP` by default, so it is reachable only from inside 
 {{% /tab %}}
 {{< /tabs >}}
 
-The dashboard opens on a summary of what the controller has loaded. {{% version include-if="1.0.x" %}}On a fresh installation, the dashboard counts zero agents and zero conversations.{{% /version %}}{{% version exclude-if="1.0.x" %}}After `kagent install` with the default profile, the dashboard counts one agent, the example `platform-agent`, and zero conversations. A Helm installation that leaves `examples.enabled` set to `false` counts zero agents.{{% /version %}} The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
+The dashboard opens on a summary of what the controller has loaded. {{% version include-if="1.0.x" %}}On a fresh installation, the dashboard counts zero agents and zero conversations.{{% /version %}}{{% version exclude-if="1.0.x" %}}After `kagent install` with the default profile, the dashboard counts one agent, the example `platform-agent`, and zero conversations. When no agents and no AgentTemplates exist, such as after a Helm installation that leaves `examples.enabled` set to `false`, the dashboard shows a getting-started view with a **Get started** button. The button opens the [Quickstart wizard](#quickstart).{{% /version %}} The dashboard also counts the model configuration and the {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers that the chart installed.
 
 {{% version include-if="1.0.x" %}}
 {{< reuse-image-light src="img/kagent-ui-dashboard.png" alt="The kagent dashboard after a fresh installation" caption="Figure: The kagent dashboard after a fresh installation" >}}
@@ -129,6 +129,43 @@ Use the actions menu at the end of a row to create a resource from an existing o
 4. Change any other settings, then save the new resource.
 
 {{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+## Create the example agents with the Quickstart {#quickstart}
+
+The Quickstart wizard at `/agents/quickstart` creates the example Harness, AgentTemplates, and Agents that the chart ships, including the `platform-agent`. To open it, select **Quickstart** on the dashboard or the **Agents** page. The empty **Agents**, **Templates**, and **Harnesses** tabs also link to it.
+
+{{< reuse-image-light src="img/kagent-ui-quickstart.png" alt="The Harness step of the Quickstart wizard" caption="Figure: The Harness step of the Quickstart wizard" >}}
+{{< reuse-image-dark srcDark="img/kagent-ui-quickstart-dark.png" alt="The Harness step of the Quickstart wizard" caption="Figure: The Harness step of the Quickstart wizard" >}}
+
+1. In the **Harness** step, select an existing Harness, or create the example Harness on the default WorkerPool.
+2. In the **Model** step, select the ModelConfig that the new AgentTemplates use, or create one.
+3. In the **Templates** step, create the specialist AgentTemplates, such as the Kubernetes, Helm, and Istio specialists. Each template loads a built-in skill from the `kagent-tools` image. When the `examples.enabled` Helm value is `false`, the built-in skills are not installed, and the step shows a `helm upgrade` command to copy in place of a **Create** button. After you run the command, reload the page.
+4. In the **Agents** step, create the `platform-agent`, which passes each question to the specialist AgentTemplate for its area. To use the specialists directly, create one Agent for each template.
+5. In the **Summary** step, review the resources that the wizard created. Select a name to open the resource. You can start a conversation with an agent after it reports ready.
+
+### Customize the Quickstart for a private chart
+
+The Quickstart `helm upgrade` command, the documentation links in the UI, and the community links on the getting-started view assume an installation from the public chart. To change them, set the following environment variables in the `ui.env` Helm value. A variable that you omit or leave empty keeps its default.
+
+| Variable | Description | Default |
+| -------- | ---- | ------- |
+| `KAGENT_UI_CHART_REF` | The chart in the Quickstart `helm upgrade` command, such as a chart in a private registry. | `oci://ghcr.io/kagent-dev/kagent/helm/kagent` |
+| `KAGENT_UI_ENABLE_TOOLS_HINT` | Whether the command adds `--set kagent-tools.enabled=true`. When set to `false`, the Quickstart shows a note about the tool server and its cluster-admin default. | `true` |
+| `KAGENT_UI_DOCS_URL` | Where the UI's documentation links point, including the link to sandbox templates. | `https://kagent.dev/docs/kagent` |
+| `KAGENT_UI_SHOW_COMMUNITY_LINKS` | Whether the getting-started view shows the GitHub and Community links. | `true` |
+
+For example, the following values point the Quickstart at a mirrored chart and hide the community links. A values file replaces the whole `ui.env` list. Include any entries that you already set. For a Helm installation, save the current values and pass them to `helm upgrade` together with this file, as in [Prepare to upgrade]({{< link path="operations/run-and-maintain/upgrade#prepare-to-upgrade" >}}). For a CLI installation, set the values in the `install.kagent.values` field of the [CLI configuration file]({{< link path="setup/installation#cli-helm-values" >}}).
+
+```yaml
+ui:
+  env:
+    - name: KAGENT_UI_CHART_REF
+      value: oci://registry.example.com/kagent/helm/kagent
+    - name: KAGENT_UI_SHOW_COMMUNITY_LINKS
+      value: "false"
+```
+{{% /version %}}
+
 ## Read a conversation
 
 {{% version include-if="1.0.x" %}}Opening an agent{{% /version %}}{{% version exclude-if="1.0.x" %}}Starting a new conversation with an agent{{% /version %}} and sending a message creates a {{< gloss "Session" >}}Session{{< /gloss >}}, which is one conversation scheduled onto an Agent Substrate {{< gloss "Actor" >}}Actor{{< /gloss >}}. The conversation view shows the transcript, the tool calls that the agent made along the way, and the checkpoint controls for the conversation.

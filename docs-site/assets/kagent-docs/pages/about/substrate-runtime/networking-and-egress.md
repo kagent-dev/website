@@ -107,7 +107,7 @@ kagent builds these credentials from the following resources.
 
 - Every ModelConfig that sets `apiKeySecret` or `actorJwt` becomes a credential on the rule for that model's host.
 - Every RemoteMCPServer whose `headersFrom` reads a Secret, or that sets `actorJwt`, becomes a credential on the rule for its host.
-- Every EgressPolicy destination with an `authentication` block becomes a credential on the rule for its origin.
+- Every EgressPolicy destination that sets {{% version include-if="1.0.x" %}}`authentication` becomes a credential on the rule{{% /version %}}{{% version exclude-if="1.0.x" %}}`rules` adds one credential for each entry to the rule{{% /version %}} for its origin.
 
 kagent attaches the credential to the destination's own rule rather than adding a rule for it, and it refuses to compile a credential whose host is not already an allowed destination.
 

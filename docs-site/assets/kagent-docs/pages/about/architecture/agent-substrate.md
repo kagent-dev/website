@@ -1,6 +1,6 @@
 {{< tutorial-banner >}}
 
-{{< reuse "kagent-docs/snippets/about/agent-substrate-intro.md" >}}
+{{% reuse "kagent-docs/snippets/about/agent-substrate-intro.md" %}}
 
 ## ActorTemplate
 
@@ -33,7 +33,7 @@ Agent Substrate checks two things before it places an Actor on a Worker:
 * Whether the Worker has a free Actor slot. This check always runs.
 * Whether the Worker has enough spare CPU and memory. This check runs only when the ActorTemplate states how much CPU and memory one Actor needs.
 
-Every ActorTemplate that the kagent controller compiles states a CPU and memory limit for one Actor, so both checks run for a Session's Actor. The `config.runtimeDefaults.cpu` and `config.runtimeDefaults.memory` Helm values set this limit for every agent, and default to `1` CPU and `1Gi` of memory.
+Every ActorTemplate that the kagent controller compiles states a CPU and memory limit for one Actor, so both checks run for a Session's Actor. {{% version include-if="1.0.x" %}}The `config.runtimeDefaults.cpu` and `config.runtimeDefaults.memory` Helm values set this limit for every agent, and default to `1` CPU and `1Gi` of memory.{{% /version %}}{{% version exclude-if="1.0.x" %}}The `config.runtimeDefaults.cpu` and `config.runtimeDefaults.memory` Helm values set the default limit, which is `1` CPU and `1Gi` of memory. A Harness overrides either default with `spec.resources.cpu` or `spec.resources.memory`, and each override applies to every agent that uses that Harness.{{% /version %}}
 
 The CPU and memory check compares that limit against the capacity that the Worker reports. A WorkerPool sets no resource limits on its Workers by default, and a Worker with no limits reports its whole node as its own capacity. The check then ignores every other pod on the node, so node pressure surfaces as eviction rather than as a placement failure. To make the check reflect the Worker, [set resource limits on Workers]({{< link path="operations/run-and-maintain/tune-agent-substrate#set-resource-requests-on-workers" >}}).
 

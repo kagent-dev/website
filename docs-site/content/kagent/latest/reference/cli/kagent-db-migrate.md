@@ -1,7 +1,7 @@
 ---
 title: kagent db migrate
 description: Apply, roll back, and inspect database migrations.
-weight: 310
+weight: 320
 ---
 
 Apply, roll back, and inspect database migrations.
@@ -23,7 +23,7 @@ kagent db migrate [command]
 - `--db-role string` - Owner role to assume after authentication (required)
 - `--db-url string` - PostgreSQL connection URL for the owner login
 - `--db-url-file string` - File containing the owner login's PostgreSQL connection URL
-- `-h, --help` - help for migrate
+- `-h, --help[=true|false]` - help for migrate
 - `--source string` - Migration source for down, goto, or version
 
 **Global Flags:**

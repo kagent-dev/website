@@ -1,7 +1,7 @@
 ---
 title: kagent sandbox download
 description: Download a file, replacing the local destination only after success.
-weight: 410
+weight: 420
 ---
 
 Download a file, replacing the local destination only after success
@@ -11,7 +11,7 @@ kagent sandbox download ID REMOTE_PATH LOCAL_FILE [flags]
 ```
 
 **Flags:**
-- `-h, --help` - help for download
+- `-h, --help[=true|false]` - help for download
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -24,4 +24,4 @@ kagent sandbox download ID REMOTE_PATH LOCAL_FILE [flags]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output

@@ -1,7 +1,7 @@
 ---
 title: kagent completion
 description: Generate the autocompletion script for the specified shell.
-weight: 200
+weight: 210
 ---
 
 Generate the autocompletion script for kagent for the specified shell.
@@ -18,7 +18,7 @@ kagent completion [command]
 - [`kagent completion zsh`]({{< link path="reference/cli/kagent-completion-zsh" >}}) - Generate the autocompletion script for zsh
 
 **Flags:**
-- `-h, --help` - help for completion
+- `-h, --help[=true|false]` - help for completion
 
 **Global Flags:**
 - `--api-url string` - KAgent control-plane API URL (default "http://localhost:8083")
@@ -31,4 +31,4 @@ kagent completion [command]
 - `--server-name string` - TLS server name for KAgent endpoints
 - `--timeout duration` - Timeout (default 5m0s)
 - `--user-id string` - Caller identity used to select the server-side data partition (default "admin@kagent.dev")
-- `-v, --verbose` - Verbose output
+- `-v, --verbose[=true|false]` - Verbose output
