@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Putting Guardrails on Your Agents with kagent 1.1",
-  publishDate: "2026-12-15T00:00:00Z",
+  publishDate: "2026-12-21T00:00:00Z",
   description:
     "kagent 1.1 adds limits on what an agent can use and reach: CPU and memory per Harness, Linux capabilities, egress policies that fetch credentials from an external provider, and OTLP export of kagent's own logs. Here is how to set each one and what you see when it takes effect.",
   author: "Sebastian Maniak",
@@ -11,7 +11,7 @@ export const metadata = {
 
 The [Did My Agent Go Haywire?](/blog/did-my-agent-go-haywire) post shows how to tell, after a run, that an agent did worse than it should have. This post covers the limits you set before the run.
 
-Most of what has landed in the kagent 1.1 line controls what an agent can use and reach. You can now set how much CPU and memory an agent gets, which Linux capabilities it holds, which hosts it can call, and which credentials go out with those calls. You can also send kagent's own logs to the same backend as the rest of your platform. This post sets each of those limits on one agent and shows how each one tells you it's working.
+Much of what's new in kagent 1.1 controls what an agent can use and reach. You can now set how much CPU and memory an agent gets, which Linux capabilities it holds, which hosts it can call, and which credentials go out with those calls. You can also send kagent's own logs to the same backend as the rest of your platform. Below, I set each limit on one agent and show the status condition, admission error or log record that confirms it took effect.
 
 ![An agent actor runs inside a Harness that sets two limits: compute (resources cpu 2, memory 4Gi) and privileges (capabilities drop ALL). Every request from the actor goes through the egress gateway, which allows api.github.com and adds a token, and blocks example.com. A log bridge sends kagent's own logs to an OTLP collector.](/images/blog/kagent-1-1-agent-guardrails/guardrails-overview.png)
 
@@ -19,9 +19,7 @@ The limits live on two resources, and neither is part of the agent's prompt or t
 
 ## What you need
 
-Everything in this post ships in [kagent v1.1.0-beta2](https://github.com/kagent-dev/kagent/releases/tag/v1.1.0-beta2), released December 14, with one exception. Several credentials per destination ([#3762](https://github.com/kagent-dev/kagent/pull/3762)) merged to `main` after beta2 was cut, so it will arrive in the next 1.1 build. I mark that section when we get to it.
-
-These are beta APIs in `api.kagent.dev/v1alpha3`, and a field name can still change before 1.1.0. One already has: the field that #3762's title calls `authentications` merged as `rules`.
+Everything in this post ships in [kagent v1.1.0](https://github.com/kagent-dev/kagent/releases/tag/v1.1.0), released December 18. The resources are still `api.kagent.dev/v1alpha3`, so a field name can change in a later release. One already differs from its pull request: [#3762](https://github.com/kagent-dev/kagent/pull/3762) is titled `authentications`, but the field shipped as `rules`.
 
 You need a cluster running kagent 1.1 on Agent Substrate. If you don't have one yet, follow [Install Agent Substrate on Any Kubernetes Cluster](/blog/install-agent-substrate-any-cluster). The examples use the namespace `team-a` and the built-in `claude` harness. The `kagent`, `codex` and `byo` harnesses take the same fields.
 
@@ -58,11 +56,11 @@ kubectl get agent my-agent -n team-a \
   -o jsonpath='{range .status.conditions[?(@.type=="Compatible")]}{.status} {.reason}: {.message}{end}'
 ```
 
-Changing a limit doesn't touch a session that's already running. The limits are part of the Harness's revision digest, so an edit prepares a new revision for the Agents on that Harness. Sessions that already exist stay pinned to the revision they started on, and new sessions get the new one.
+The limits are part of the Harness's revision digest, so an edit prepares a new revision for the Agents on that Harness. A session that's already running stays pinned to the revision it started on, and only new sessions get the new limits.
 
 ![A timeline. Revision 1 uses the runtimeDefaults of cpu 1 and memory 1Gi. After a kubectl apply, revision 2 uses cpu 2 and memory 4Gi. Session A started before the edit and stays on revision 1. Session B started after the edit and runs on revision 2. Below the timeline, cpu "0" is refused at admission with the message cpu must be positive.](/images/blog/kagent-1-1-agent-guardrails/harness-revisions.png)
 
-You can lower a limit without cutting memory from an agent in the middle of a task. If you need a new limit to apply right away, start a new session.
+This means you can lower a limit without taking memory away from an agent in the middle of a task. If you need a new limit to apply right away, start a new session.
 
 ## 2. Drop Linux capabilities
 
@@ -121,9 +119,7 @@ spec:
           path: my-org/token
 ```
 
-That example uses the `rules` list from the next section. On beta2, write the same object under `authentication:` instead of as a `rules` item.
-
-kagent compiles the provider reference to `ate-secret://github-app.example.com/team-a/my-org/token`. When the agent calls `api.github.com`, the gateway fetches the token from the provider and puts it in the header. The agent sends a placeholder, and that's all it ever holds:
+The `rules` list in that example is covered at the end of this section. kagent compiles the provider reference to `ate-secret://github-app.example.com/team-a/my-org/token`. When the agent calls `api.github.com`, the gateway fetches the token from the provider and puts it in the header. The agent sends a placeholder, and that's all it ever holds:
 
 ```bash
 curl -H 'Authorization: token kagent-credential-injected' \
@@ -136,7 +132,7 @@ The gateway replaces a header that's already there and doesn't add a missing one
 
 All teams on the install share one provider, so two rules keep one team from reaching another team's credentials. First, the built-in providers can't be named: `k8s.io`, `kagent.dev` and anything under `kagent.dev` are refused at admission, so this field can't be used to read Kubernetes Secrets. Second, the policy can't choose the namespace. The first path segment is always the policy's own namespace, and `path` only allows plain segments, so `..`, empty and percent-encoded segments are refused.
 
-The namespace segment is a second check. The authorization happens in the provider, which receives the actor's SPIFFE ID with every `FetchSecret` call and has to decide from that whether to hand over the credential. If you write a provider, put your access check there.
+The namespace segment is only a backstop. The provider does the actual authorization: it receives the actor's SPIFFE ID with every `FetchSecret` call and has to decide from that whether to hand over the credential. If you write a provider, put your access check there.
 
 kagent doesn't keep a list of registered providers. A policy that names one the gateway doesn't know is accepted, and the request fails at the gateway. Test a new policy with a real request before you rely on it.
 
@@ -173,7 +169,7 @@ kubectl get agent my-agent -n team-a \
 | False | `InvalidKind` | A reference names a kind other than EgressPolicy. |
 | False | `EgressGrantConflict` | New grants are held back. Compatible grants that are still requested stay in place. |
 
-### Several credentials on one destination (after beta2)
+### Several credentials on one destination
 
 Some APIs want two headers on every request, such as a bearer token and a tenant key. [#3762](https://github.com/kagent-dev/kagent/pull/3762) lets a destination list up to 16 `rules`, one per header:
 
@@ -193,11 +189,11 @@ spec:
           key: tenant-key
 ```
 
-Header names have to be unique, ignoring case. The single `authentication` field still works but is deprecated, and a destination can't set both. To migrate, move the `authentication` object into a one-item `rules` list. This change is on `main` and not in beta2. The UI form doesn't edit `rules` yet.
+Header names have to be unique, ignoring case. The single `authentication` field still works but is deprecated, and a destination can't set both. To migrate, move the `authentication` object into a one-item `rules` list. The EgressPolicy form in the UI edits `rules` as well, with one card per header.
 
 ## 4. See it in your logs
 
-The limits above are enforced by the API server, by Substrate and by the egress gateway. kagent's own processes log what they're doing, but until now those logs only left the pod as JSON on stdout. If your pipeline is OTLP-only, the records arrived without a severity, so you couldn't filter or alert on errors.
+The API server, Substrate and the egress gateway enforce the limits above. kagent's own processes log what they're doing, but until now those logs only left the pod as JSON on stdout. If your pipeline is OTLP-only, the records arrived without a severity, so you couldn't filter or alert on errors.
 
 [#3974](https://github.com/kagent-dev/kagent/pull/3974) adds an opt-in bridge. Turn it on in your Helm values for the controller, the runtimes, or both:
 
@@ -217,14 +213,14 @@ config:
 
 ```bash
 helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
-  -n kagent --version 1.1.0-beta2 --reuse-values -f telemetry.yaml
+  -n kagent --version 1.1.0 --reuse-values -f telemetry.yaml
 ```
 
 ![A kagent process (the controller, the Go ADK, the Claude Code and Codex runtimes, and the Python runtimes) writes each log record to JSON on stdout, which is always on and unchanged. With bridgeLogs true, the record also goes to the OTLP logs exporter, the same exporter as the GenAI events. Each OTLP record carries SeverityText, SeverityNumber, TraceId and SpanId, the message as body, and the log fields as attributes.](/images/blog/kagent-1-1-agent-guardrails/log-bridge.png)
 
 Each record then also goes out over OTLP with `SeverityText` and `SeverityNumber` (`DEBUG` 5, `INFO` 9, `WARN` 13, `ERROR` 17), its timestamp, the `TraceId` and `SpanId` of the span it was logged in, the message as the body and its fields as attributes. You can alert on `ERROR` records from the controller, and go from a log line straight to the trace of the agent turn that wrote it.
 
-The Go processes came first in #3974, and the Python runtimes followed in [#3981](https://github.com/kagent-dev/kagent/pull/3981). Both are in beta2. A few things to know before you turn it on:
+The Go processes came first in #3974, and the Python runtimes followed in [#3981](https://github.com/kagent-dev/kagent/pull/3981). Some caveats before you turn it on:
 
 - Stdout logging stays on. Once the bridge is on, stop collecting stdout from the same pods, for example with an `exclude` in the Collector's `filelog` receiver, or every record arrives twice.
 - The bridge carries kagent's own logs. The output of the Claude Code and Codex CLIs isn't included, and neither is klog from the controller's Kubernetes client.
@@ -286,4 +282,4 @@ kubectl get agent code-reviewer -n team-a \
 | Hosts and credentials | `EgressPolicy`, picked by `Agent.spec.egressPolicyRefs` | The request fails for any origin no policy grants, and `EgressPoliciesApplied` explains a missing grant |
 | Logs | `config.telemetry` and `config.runtimeDefaults.telemetry` | Severity-tagged, trace-linked kagent records in your OTLP backend |
 
-These limits are set before the agent runs. To check what it did once it's running, use the evaluation workflow from [Did My Agent Go Haywire?](/blog/did-my-agent-go-haywire). If you try 1.1 beta2 and something doesn't behave as described here, open an issue on [kagent-dev/kagent](https://github.com/kagent-dev/kagent/issues) or ask in [Discord](https://discord.gg/Fu3k65f2k3).
+These limits are set before the agent runs. To check what it did once it's running, use the evaluation workflow from [Did My Agent Go Haywire?](/blog/did-my-agent-go-haywire). If you try 1.1 and something doesn't behave as described here, open an issue on [kagent-dev/kagent](https://github.com/kagent-dev/kagent/issues) or ask in [Discord](https://discord.gg/Fu3k65f2k3).
