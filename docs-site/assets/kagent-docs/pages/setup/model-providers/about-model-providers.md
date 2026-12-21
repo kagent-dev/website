@@ -97,6 +97,10 @@ To rotate a credential, update the Secret. The revision records the Secret name 
 
 When a request is made to a provider, the gateway puts the credential in the header that the provider expects. The destination is the endpoint that the ModelConfig resolves to.
 
+{{% version exclude-if="1.1.x,1.0.x,0.x" %}}
+For `OpenAI`, set `openAI.baseUrl` to use a custom endpoint as the egress destination. For `Anthropic`, set `anthropic.baseUrl` to use a custom endpoint as the egress destination. kagent adds the public provider host, such as `api.openai.com:443` or `api.anthropic.com:443`, only when the matching `baseUrl` field is unset.
+{{% /version %}}
+
 | Credential | Header |
 | ---------- | ------ |
 | `OpenAI` API key | `authorization: Bearer <key>` |
