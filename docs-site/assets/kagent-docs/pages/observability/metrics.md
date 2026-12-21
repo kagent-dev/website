@@ -95,7 +95,7 @@ When the kagent Helm release sets an endpoint in `config.runtimeDefaults.telemet
 
 The metric carries labels for the Agent name, model, and error type when those values exist. When the collector copies resource attributes to labels, the metric also carries labels such as `service_name`, `service_namespace`, `service_version`, `kagent_runtime`, and `gen_ai_main_agent_id`.
 {{% version exclude-if="1.0.x" %}}
-The `gen_ai_client_inference_*` metrics also have the `server_address` and `server_port` labels for the model endpoint. The value is the endpoint that the ModelConfig configures, not one observed per request. kagent resolves it from the ModelConfig's base URL, endpoint, or host, from the Amazon Bedrock region or Vertex AI location, or from the resolved Microsoft Foundry endpoint. When the ModelConfig sets none of these, kagent uses the provider's public endpoint.
+The `gen_ai_client_inference_*` metrics also have the `server_address` and `server_port` labels for the model endpoint. Use these labels to split inference latency and token usage by the configured endpoint. The value is the endpoint that the ModelConfig configures, not an endpoint observed per request. The endpoint comes from the ModelConfig's base URL, endpoint, or host, from the Amazon Bedrock region or Vertex AI location, or from the resolved Microsoft Foundry endpoint. When the ModelConfig sets none of these, the provider's public endpoint applies.
 {{% /version %}}
 
 ## Agent Substrate metrics
