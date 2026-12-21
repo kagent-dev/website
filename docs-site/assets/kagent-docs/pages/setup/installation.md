@@ -221,13 +221,13 @@ The kagent and Agent Substrate custom resource definitions (CRDs) install from t
 
 Agent Substrate authenticates its components with mutual Transport Layer Security (mTLS). You create the CA and JSON Web Token (JWT) pools that sign and verify those identities, and then install the controller that issues certificates from them. No Helm chart creates the pools. The `kubectl-ate` plugin writes each pool to a Kubernetes Secret, and the components that mount those Secrets stay in `ContainerCreating` until the pools exist.
 
-1. Create the CA and JWT pools. Each command writes one pool Secret that Agent Substrate reads when it signs or verifies an identity. `make-ca-pool` and `make-jwt-pool` fail when the pool Secret already exists. To rotate a pool, delete its Secret and run the command again.
+1. Create the CA and JWT pools. Each command writes one pool Secret that Agent Substrate reads when it signs or verifies an identity. The CA pools use P-384 keys. `make-ca-pool` and `make-jwt-pool` fail when the pool Secret already exists. To rotate a pool, delete its Secret and run the command again.
 
    1. Create the namespace that holds the signer pools, then the CA pools that sign service DNS certificates, database login certificates, and pod identity certificates.
       ```bash
       kubectl create namespace podcertificate-controller-system --dry-run=client -o yaml | kubectl apply -f -
       for pool in service-dns-ca-pool postgres-ca-pool pod-identity-ca-pool; do
-        kubectl ate admin make-ca-pool --ca-id=1 --key-type=ED25519 \
+        kubectl ate admin make-ca-pool --ca-id=1 --key-type=ECDSAP384 \
           --name=${pool} --secret-namespace=podcertificate-controller-system
       done
       ```
@@ -236,13 +236,13 @@ Agent Substrate authenticates its components with mutual Transport Layer Securit
       ```bash
       kubectl ate admin make-jwt-pool --key-id=1 \
         --name=actor-id-jwt-pool --secret-namespace=ate-system
-      kubectl ate admin make-ca-pool --ca-id=1 --key-type=ED25519 \
+      kubectl ate admin make-ca-pool --ca-id=1 --key-type=ECDSAP384 \
         --name=actor-id-ca-pool --secret-namespace=ate-system
       ```
 
    3. Create the egress CA pool. Agent Substrate terminates outbound TLS at its egress gateway to inject model provider and Model Context Protocol (MCP) credentials. Without this pool, every outbound HTTPS call from an agent fails.
       ```bash
-      kubectl ate admin make-ca-pool --ca-id=1 --key-type=ECDSAP256 \
+      kubectl ate admin make-ca-pool --ca-id=1 --key-type=ECDSAP384 \
         --name=egress-mitm-ca-pool --secret-namespace=ate-system
       ```
 
