@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@opennextjs/cloudflare": "^1.21.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
