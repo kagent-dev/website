@@ -1,0 +1,285 @@
+export const metadata = {
+  title: "Putting Guardrails on Your Agents with kagent 1.1",
+  publishDate: "2026-12-21T00:00:00Z",
+  description:
+    "kagent 1.1 adds limits on what an agent can use and reach: CPU and memory per Harness, Linux capabilities, egress policies that fetch credentials from an external provider, and OTLP export of kagent's own logs. Here is how to set each one and what you see when it takes effect.",
+  author: "Sebastian Maniak",
+  authorIds: ["sebastianmaniak"],
+};
+
+# Putting Guardrails on Your Agents with kagent 1.1
+
+The [Did My Agent Go Haywire?](/blog/did-my-agent-go-haywire) post shows how to tell, after a run, that an agent did worse than it should have. This post covers the limits you set before the run.
+
+Much of what's new in kagent 1.1 controls what an agent can use and reach. You can now set how much CPU and memory an agent gets, which Linux capabilities it holds, which hosts it can call, and which credentials go out with those calls. You can also send kagent's own logs to the same backend as the rest of your platform. Below, I set each limit on one agent and show the status condition, admission error or log record that confirms it took effect.
+
+![An agent actor runs inside a Harness that sets two limits: compute (resources cpu 2, memory 4Gi) and privileges (capabilities drop ALL). Every request from the actor goes through the egress gateway, which allows api.github.com and adds a token, and blocks example.com. A log bridge sends kagent's own logs to an OTLP collector.](/images/blog/kagent-1-1-agent-guardrails/guardrails-overview.png)
+
+The limits live on two resources, and neither is part of the agent's prompt or template. A Harness says how an agent runs, so compute and privileges go there, and the platform team usually owns it. An EgressPolicy says where an agent can send traffic, and each Agent picks its policies with `egressPolicyRefs`. Because of that split, two Agents can share one AgentTemplate and still get different limits.
+
+## What you need
+
+Everything in this post ships in [kagent v1.1.0](https://github.com/kagent-dev/kagent/releases/tag/v1.1.0), released December 18. The resources are still `api.kagent.dev/v1alpha3`, so a field name can change in a later release. One already differs from its pull request: [#3762](https://github.com/kagent-dev/kagent/pull/3762) is titled `authentications`, but the field shipped as `rules`.
+
+You need a cluster running kagent 1.1 on Agent Substrate. If you don't have one yet, follow [Install Agent Substrate on Any Kubernetes Cluster](/blog/install-agent-substrate-any-cluster). The examples use the namespace `team-a` and the built-in `claude` harness. The `kagent`, `codex` and `byo` harnesses take the same fields.
+
+## 1. Cap CPU and memory per Harness
+
+Before 1.1, every agent runtime got the controller-wide `runtimeDefaults.cpu` and `runtimeDefaults.memory`, which the chart sets to `"1"` and `1Gi`. A Harness whose image carries compilers and test runners couldn't get more without resizing every agent in the install. A light agent couldn't get less.
+
+[#3625](https://github.com/kagent-dev/kagent/pull/3625) adds `spec.resources` to the Harness:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: claude-guarded
+  namespace: team-a
+spec:
+  claude: {}
+  resources:
+    cpu: "2"
+    memory: 4Gi
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+```
+
+Each limit is optional. If you leave one out, it keeps its `runtimeDefaults` value, so you can raise memory and leave CPU alone.
+
+The API server checks the values when you apply them. Zero and negative quantities are refused, so `cpu: "0"` fails with `cpu must be positive`. Upper bounds come from Substrate: a value bigger than Substrate accepts leaves the Agent with `Compatible=False` and the reason `ActorTemplateInvalid`. Check it with:
+
+```bash
+kubectl get agent my-agent -n team-a \
+  -o jsonpath='{range .status.conditions[?(@.type=="Compatible")]}{.status} {.reason}: {.message}{end}'
+```
+
+The limits are part of the Harness's revision digest, so an edit prepares a new revision for the Agents on that Harness. A session that's already running stays pinned to the revision it started on, and only new sessions get the new limits.
+
+![A timeline. Revision 1 uses the runtimeDefaults of cpu 1 and memory 1Gi. After a kubectl apply, revision 2 uses cpu 2 and memory 4Gi. Session A started before the edit and stays on revision 1. Session B started after the edit and runs on revision 2. Below the timeline, cpu "0" is refused at admission with the message cpu must be positive.](/images/blog/kagent-1-1-agent-guardrails/harness-revisions.png)
+
+This means you can lower a limit without taking memory away from an agent in the middle of a task. If you need a new limit to apply right away, start a new session.
+
+## 2. Drop Linux capabilities
+
+[#3816](https://github.com/kagent-dev/kagent/pull/3816) adds `spec.securityContext.capabilities` to the Harness. It takes the same `add` and `drop` lists as a Kubernetes container's `securityContext`:
+
+```yaml
+spec:
+  securityContext:
+    capabilities:
+      drop: [ALL]
+```
+
+Drop applies first. So `drop: [ALL]` with `add: [SETUID, SETGID]` gives the actor exactly those two capabilities. Name them without the `CAP_` prefix.
+
+The `add` list only accepts the capabilities Substrate allows: `AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`, `SETFCAP`, `SETGID`, `SETPCAP`, `SETUID` and `SYS_CHROOT`. Anything else is refused at admission. Try to add `NET_ADMIN` and the error names it: `Unsupported value: "NET_ADMIN"`. The `drop` list is checked for spelling when kagent builds the actor template, so `CAP_KILL` leaves the Agent with `Compatible=False` and a message that names the capability.
+
+What dropping a capability does depends on the user the runtime runs as:
+
+- The built-in runtimes don't run as root, so their process holds none of these capabilities to begin with. The set limits what a setuid-root program started by the agent can gain. `drop: [ALL]` takes that away entirely.
+- A BYO image, or a workload image override, may run as root. Its process then holds the resulting set itself, so the drop list limits the agent directly.
+
+The `add` side exists for cases like rootless Docker inside an agent. `newuidmap` and `newgidmap` need `SETUID` and `SETGID`, and #3816 was tested with an agent that started a rootless daemon, built an image and ran it. The non-root behavior was verified on the gVisor sandbox class only.
+
+## 3. Control where the agent can go, and with which credentials
+
+Egress policies only add access. An Agent with no `egressPolicyRefs` can reach what kagent infers it needs, such as its model, its MCP servers, its artifact store and the control plane. It can't reach anything else. A standalone sandbox with no policies can reach nothing at all.
+
+I tested that from inside a sandbox in the [Policies UI walkthrough](/blog/kagent-policies-ui-egress-policy-walkthrough) on kagent 1.0.1. The same sandbox, with no restart between runs, gave these results:
+
+| State | `api.github.com` | `www.cisa.gov` and `example.com` |
+|----|----|----|
+| No policy attached | Blocked | Blocked |
+| `demo-github-zen` attached | 200 OK | Blocked |
+| `demo-github-zen` deleted | Blocked | Blocked |
+
+Version 1.1 makes three changes to these policies.
+
+### Credentials that don't live in a Secret
+
+Until now, an EgressPolicy could inject a credential from a Kubernetes Secret or an Actor JWT. That doesn't work for a credential that's minted on demand, such as a GitHub App installation token, which expires after an hour. [#3967](https://github.com/kagent-dev/kagent/pull/3967) adds a third source, `credentialProvider`, which names a provider registered with Substrate's egress gateway:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: github-read
+  namespace: team-a
+spec:
+  destinations:
+    - origin: https://api.github.com
+      rules:
+      - header: Authorization
+        prefix: "token "
+        credentialProvider:
+          name: github-app.example.com
+          path: my-org/token
+```
+
+The `rules` list in that example is covered at the end of this section. kagent compiles the provider reference to `ate-secret://github-app.example.com/team-a/my-org/token`. When the agent calls `api.github.com`, the gateway fetches the token from the provider and puts it in the header. The agent sends a placeholder, and that's all it ever holds:
+
+```bash
+curl -H 'Authorization: token kagent-credential-injected' \
+  https://api.github.com/repos/my-org/app
+```
+
+The gateway replaces a header that's already there and doesn't add a missing one, so the client has to send the placeholder.
+
+![A sequence diagram. The agent actor sends GET /repos/my-org/app with the header Authorization: token kagent-credential-injected to the egress gateway. The gateway calls FetchSecret on the credential provider with the URI ate-secret://github-app.example.com/team-a/my-org/token and the actor's SPIFFE ID. The provider checks the actor's identity and mints a short-lived token. The gateway sends the same request to api.github.com with the real token in the header. The agent only ever holds the placeholder string.](/images/blog/kagent-1-1-agent-guardrails/credential-provider-flow.png)
+
+All teams on the install share one provider, so two rules keep one team from reaching another team's credentials. First, the built-in providers can't be named: `k8s.io`, `kagent.dev` and anything under `kagent.dev` are refused at admission, so this field can't be used to read Kubernetes Secrets. Second, the policy can't choose the namespace. The first path segment is always the policy's own namespace, and `path` only allows plain segments, so `..`, empty and percent-encoded segments are refused.
+
+The namespace segment is only a backstop. The provider does the actual authorization: it receives the actor's SPIFFE ID with every `FetchSecret` call and has to decide from that whether to hand over the credential. If you write a provider, put your access check there.
+
+kagent doesn't keep a list of registered providers. A policy that names one the gateway doesn't know is accepted, and the request fails at the gateway. Test a new policy with a real request before you rely on it.
+
+The same `credentialProvider` source also works for the Git workspace on an Agent or SandboxTemplate. It has no `prefix` there, because Git usually wants `Basic` auth, so the provider returns the whole `Authorization` value.
+
+### References that say what they point at
+
+[#3965](https://github.com/kagent-dev/kagent/pull/3965) gives `egressPolicyRefs` optional `group` and `kind` fields, the same shape model and MCP server references got earlier:
+
+```yaml
+egressPolicyRefs:
+  - name: github-read
+  - name: ticket-api
+    group: api.kagent.dev
+    kind: EgressPolicy
+```
+
+Leave them out and nothing changes: the reference selects an EgressPolicy, just as `{name: x}` did in 1.0. For now EgressPolicy is the only kind that grants anything. A reference to any other kind grants nothing and sets the `EgressPoliciesApplied` condition to `False` with reason `InvalidKind`, while the other policies in the list still apply. The type ships first so that a second policy kind can follow in a later release.
+
+Before you roll back to v1.0.x, note that its controller ignores `group` and `kind` and selects the EgressPolicy with the same name, so remove references to other kinds first.
+
+When an agent can't reach a host, check this condition first. It names the policy at fault:
+
+```bash
+kubectl get agent my-agent -n team-a \
+  -o jsonpath='{range .status.conditions[?(@.type=="EgressPoliciesApplied")]}{.status} {.reason}: {.message}{end}'
+```
+
+| Status | Reason | Meaning |
+| --- | --- | --- |
+| True | `Applied` | All requested grants are admitted. |
+| False | `EgressPolicyNotFound` | A referenced policy is missing or being deleted. |
+| False | `InvalidEgressPolicy` | A policy, Secret reference, credential provider or reference list is invalid. |
+| False | `InvalidKind` | A reference names a kind other than EgressPolicy. |
+| False | `EgressGrantConflict` | New grants are held back. Compatible grants that are still requested stay in place. |
+
+### Several credentials on one destination
+
+Some APIs want two headers on every request, such as a bearer token and a tenant key. [#3762](https://github.com/kagent-dev/kagent/pull/3762) lets a destination list up to 16 `rules`, one per header:
+
+```yaml
+spec:
+  destinations:
+    - origin: https://tickets.example.com
+      rules:
+      - header: Authorization
+        prefix: "Bearer "
+        secretKeyRef:
+          name: ticket-auth
+          key: token
+      - header: X-Tenant-Key
+        secretKeyRef:
+          name: ticket-auth
+          key: tenant-key
+```
+
+Header names have to be unique, ignoring case. The single `authentication` field still works but is deprecated, and a destination can't set both. To migrate, move the `authentication` object into a one-item `rules` list. The EgressPolicy form in the UI edits `rules` as well, with one card per header.
+
+## 4. See it in your logs
+
+The API server, Substrate and the egress gateway enforce the limits above. kagent's own processes log what they're doing, but until now those logs only left the pod as JSON on stdout. If your pipeline is OTLP-only, the records arrived without a severity, so you couldn't filter or alert on errors.
+
+[#3974](https://github.com/kagent-dev/kagent/pull/3974) adds an opt-in bridge. Turn it on in your Helm values for the controller, the runtimes, or both:
+
+```yaml
+# telemetry.yaml
+config:
+  telemetry:
+    logs:
+      endpoint: http://otel-collector.observability:4317
+    bridgeLogs: true
+  runtimeDefaults:
+    telemetry:
+      logs:
+        endpoint: http://otel-collector.observability:4317
+      bridgeLogs: true
+```
+
+```bash
+helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+  -n kagent --version 1.1.0 --reuse-values -f telemetry.yaml
+```
+
+![A kagent process (the controller, the Go ADK, the Claude Code and Codex runtimes, and the Python runtimes) writes each log record to JSON on stdout, which is always on and unchanged. With bridgeLogs true, the record also goes to the OTLP logs exporter, the same exporter as the GenAI events. Each OTLP record carries SeverityText, SeverityNumber, TraceId and SpanId, the message as body, and the log fields as attributes.](/images/blog/kagent-1-1-agent-guardrails/log-bridge.png)
+
+Each record then also goes out over OTLP with `SeverityText` and `SeverityNumber` (`DEBUG` 5, `INFO` 9, `WARN` 13, `ERROR` 17), its timestamp, the `TraceId` and `SpanId` of the span it was logged in, the message as the body and its fields as attributes. You can alert on `ERROR` records from the controller, and go from a log line straight to the trace of the agent turn that wrote it.
+
+The Go processes came first in #3974, and the Python runtimes followed in [#3981](https://github.com/kagent-dev/kagent/pull/3981). Some caveats before you turn it on:
+
+- Stdout logging stays on. Once the bridge is on, stop collecting stdout from the same pods, for example with an `exclude` in the Collector's `filelog` receiver, or every record arrives twice.
+- The bridge carries kagent's own logs. The output of the Claude Code and Codex CLIs isn't included, and neither is klog from the controller's Kubernetes client.
+- The bridge only takes effect when the process has a logs exporter. `OTEL_LOGS_EXPORTER` still controls the GenAI events and doesn't turn the bridge on.
+- Errors from the OpenTelemetry SDK itself, such as a failed export, go only to stdout, so a broken collector doesn't cause a loop of failed exports.
+
+The bridge doesn't add a log line for every blocked request. The egress gateway enforces the network limits, and the agent sees a refused request as an error from its HTTP client. The controller's records and the status conditions above tell you why access is missing.
+
+## Putting it together
+
+Here is one agent with all four limits. Replace `code-review` with your own AgentTemplate:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: claude-guarded
+  namespace: team-a
+spec:
+  claude: {}
+  resources:
+    cpu: "2"
+    memory: 4Gi
+  securityContext:
+    capabilities:
+      drop: [ALL]
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: code-reviewer
+  namespace: team-a
+spec:
+  template:
+    ref:
+      name: code-review
+  harnessRef:
+    name: claude-guarded
+  egressPolicyRefs:
+    - name: github-read
+```
+
+Apply it together with the `github-read` policy from section 3 and the telemetry values from section 4. Then check that both conditions report `True`:
+
+```bash
+kubectl get agent code-reviewer -n team-a \
+  -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
+```
+
+| Limit | Where you set it | What you see when it takes effect |
+| --- | --- | --- |
+| CPU and memory | `Harness.spec.resources` | `cpu must be positive` at admission, `Compatible=False` with `ActorTemplateInvalid` above Substrate's limits, and a new revision on change |
+| Linux capabilities | `Harness.spec.securityContext.capabilities` | `Unsupported value` at admission for a capability Substrate refuses, `Compatible=False` for a misspelled drop |
+| Hosts and credentials | `EgressPolicy`, picked by `Agent.spec.egressPolicyRefs` | The request fails for any origin no policy grants, and `EgressPoliciesApplied` explains a missing grant |
+| Logs | `config.telemetry` and `config.runtimeDefaults.telemetry` | Severity-tagged, trace-linked kagent records in your OTLP backend |
+
+These limits are set before the agent runs. To check what it did once it's running, use the evaluation workflow from [Did My Agent Go Haywire?](/blog/did-my-agent-go-haywire). If you try 1.1 and something doesn't behave as described here, open an issue on [kagent-dev/kagent](https://github.com/kagent-dev/kagent/issues) or ask in [Discord](https://discord.gg/Fu3k65f2k3).
