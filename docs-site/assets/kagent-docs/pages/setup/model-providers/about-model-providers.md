@@ -267,7 +267,7 @@ The following steps set up each condition.
    EOF
    ```
 
-5. Create an Agent in the admitted namespace that pairs the AgentTemplate with a Harness. The Harness must be in the same namespace as the Agent, and the Harness's WorkerPool must be in that namespace too. For a WorkerPool outside the kagent namespace, see [Keep placement scoped to the pool's namespace]({{< link path="operations/run-and-maintain/tune-agent-substrate#workerpool-placement-labels" >}}).
+5. Create an Agent in the admitted namespace that pairs the AgentTemplate with a Harness. The Harness and its WorkerPool must be in the same namespace as the Agent.{{% version exclude-if="1.0.x" %}} To instead use a pool in another namespace, see [Place Actors on a WorkerPool in another namespace]({{< link path="operations/run-and-maintain/multiple-namespaces#place-actors-on-a-workerpool-in-another-namespace" >}}).{{% /version %}} For a WorkerPool outside the kagent namespace, see [Keep placement scoped to the pool's namespace]({{< link path="operations/run-and-maintain/tune-agent-substrate#workerpool-placement-labels" >}}).
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
