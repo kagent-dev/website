@@ -530,7 +530,7 @@ The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is di
 
 ## UI ServiceAccount token {#ui-serviceaccount-token}
 
-The chart renders `serviceAccountName: <release>-ui` for the UI Deployment. The chart also sets `automountServiceAccountToken: false` on the pod template. The static UI and API proxy do not receive a default Kubernetes API token.
+The UI Deployment runs as the `<fullname>-ui` ServiceAccount, where `<fullname>` is the full name of the release. The chart sets `automountServiceAccountToken: false` on the UI pod template, so the static UI and API proxy receive no Kubernetes API token. No Helm value re-enables token automounting.
 
 ## Customize UI probes {#customize-ui-probes}
 
