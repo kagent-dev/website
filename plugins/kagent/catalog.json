@@ -9,8 +9,8 @@
     {
       "name": "agent-substrate-troubleshoot",
       "adaptedFrom": [
-        "https://github.com/agent-substrate/substrate/tree/dedfcd48dec839cbd09b42d300bfcb99ea7ea90d/.agents/skills/troubleshoot",
-        "https://github.com/agent-substrate/substrate/tree/dedfcd48dec839cbd09b42d300bfcb99ea7ea90d/.agents/skills/actor-lifecycle-triage"
+        "https://github.com/agent-substrate/substrate/tree/6a1ae7c539e9280124dd001422422a39f1132a7a/.agents/skills/troubleshoot",
+        "https://github.com/agent-substrate/substrate/tree/6a1ae7c539e9280124dd001422422a39f1132a7a/.agents/skills/actor-lifecycle-triage"
       ]
     }
   ]
