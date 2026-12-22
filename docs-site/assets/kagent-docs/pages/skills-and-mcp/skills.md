@@ -105,3 +105,80 @@ kagent checks skill names before it fetches anything. These rules apply to every
 
 - A name must be a single path component. A name containing a slash, or a name of `.` or `..`, is rejected.
 - Names must be unique across the whole AgentTemplate. Because standalone skills and plugin skills are mounted into the same place, a standalone skill cannot reuse the name of an enabled plugin skill, and two plugins cannot both contribute the same name.
+
+{{% version exclude-if="1.0.x" %}}
+## Built-in skills and the platform-agent example
+
+The Helm chart ships six built-in skills in the `kagent-tools` 0.3.2 image, pinned by digest:
+
+```text
+ghcr.io/kagent-dev/kagent/tools@sha256:93d24e2686abdffb5acf5bf5767e421637bb9b0e81779d1524d473bf89005a91
+```
+
+When `examples.enabled` is `true`, the chart creates one specialist AgentTemplate per skill, plus a `platform-agent` AgentTemplate and Agent. The example objects require both `examples.enabled` and `examples.platformAgent.enabled` to be `true`; setting either to `false` creates none of them. The Prometheus skill and its specialist appear only when `kagent-tools.tools.prometheus.url` is set.
+
+| Skill | Specialist AgentTemplate | Covers |
+| ----- | ------------------------ | ------ |
+| `k8s-troubleshooting` | `platform-kubernetes` | Unhealthy pods, deployments, and services: CrashLoopBackOff, Pending, ImagePullBackOff, OOMKilled, failing readiness, and unreachable Services. |
+| `helm-release-management` | `platform-helm` | Inspecting, upgrading, rolling forward, and uninstalling Helm releases, and managing chart repositories. |
+| `istio-traffic-debugging` | `platform-istio` | Service-mesh traffic failures: 503s, mTLS failures, routing that does not take effect, and sidecar or ambient/waypoint issues. |
+| `argo-rollouts-progressive-delivery` | `platform-argo-rollouts` | Canary and blue-green Rollouts: status, promote, pause, and image changes. |
+| `kubescape-security-posture` | `platform-kubescape` | Cluster security posture from Kubescape results: configuration scans, image vulnerabilities, and workload behavior. |
+| `prometheus-observability` | `platform-prometheus` | Cluster and application metrics with PromQL: error rates, latency, saturation, and scrape health. |
+
+`platform-agent` calls no cluster tools itself. Its only tools are `subAgent` bindings, one per specialist AgentTemplate, and it sends each task to the specialist that owns it. Tools that change the cluster, such as `k8s_scale` or `helm_upgrade`, are listed under a separate MCP binding with `requireApproval: true`, so each such call waits for approval.
+
+### Attach a built-in skill to your own AgentTemplate
+
+A skill names MCP tools but does not bind them. The AgentTemplate must list the `kagent-tools` tools that the skill uses. Set `skills[].source.oci` to the catalog image digest and `skills[].source.path` to the skill's path inside that image:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: my-kubernetes-agent
+  namespace: kagent
+spec:
+  modelConfig:
+    name: default-model-config
+  systemPrompt: You troubleshoot Kubernetes workloads.
+  skills:
+    - name: k8s-troubleshooting
+      source:
+        oci: ghcr.io/kagent-dev/kagent/tools@sha256:93d24e2686abdffb5acf5bf5767e421637bb9b0e81779d1524d473bf89005a91
+        path: opt/kagent-tools-skills/skills/k8s-troubleshooting
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - k8s_get_resources
+          - k8s_get_events
+          - k8s_get_pod_logs
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        requireApproval: true
+        tools:
+          - k8s_scale
+```
+
+Replace the three read tools and the one write tool with the full set the skill uses; a skill whose tools are not bound cannot call them. The other five skills use the same shape, with the `path` and the tool names for their area.
+
+### Enable the examples on an existing release
+
+`helm upgrade --reuse-values` renders no examples: the previous release's values carry over, so `examples.enabled` stays off. Use `--reset-then-reuse-values` so the new chart's defaults apply, then set the examples explicitly:
+
+```bash
+helm upgrade --reset-then-reuse-values kagent <chart> \
+  --namespace kagent \
+  --set examples.enabled=true \
+  --set kagent-tools.enabled=true \
+  --set harnesses.enabled=true \
+  --set harnesses.kagent.enabled=true
+```
+
+The `platform-agent` also needs the `kagent-tools` and `kagent` Harness settings above. To add the Prometheus specialist, also set `kagent-tools.tools.prometheus.url` to an `http://` or `https://` URL.
+{{% /version %}}
