@@ -398,8 +398,9 @@ kagent reaches a model provider through the egress gateway, which reads the cred
 Some supported combinations still carry restrictions.
 
 | Combination | Restriction |
-| ----------- | ----------- |
-| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and does not accept any other `openAI` setting beyond `baseUrl`. |
+| ----------- | ----------- |{{% version include-if="1.1.x,1.0.x" %}}
+| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}
+| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and accepts `openAI.reasoningEffort` to set the model reasoning effort. When `openAI.reasoningEffort` is omitted, the selected model's default effort applies. The combination does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}
 | `codex` with `Bedrock` | Accepts only OpenAI `gpt-*` model IDs, and does not accept any `bedrock` setting beyond `region`. |
 | `claude` with `Anthropic` | Does not accept any `anthropic` setting beyond `baseUrl`. |
 | `claude` with `Bedrock` | Does not accept any `bedrock` setting beyond `region`. |
