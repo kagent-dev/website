@@ -84,7 +84,12 @@ The left menu groups the console pages by the resource that each page reads.
 | **MCP Servers** | Connected {{< gloss "RemoteMCPServer" >}}RemoteMCPServer{{< /gloss >}} resources and the tools discovered from each. |
 | **Policies** | The [EgressPolicy]({{< link path="features/policies" >}}) resources, which list the extra HTTP(S) hosts that agents and sandbox templates can reach. The page has one tab, **Egress Policies**. For more information, see [Manage policies in the UI]({{< link path="features/policies#manage-policies-in-the-ui" >}}). |
 | **Prompts** | Prompt libraries, which store reusable fragments that an AgentTemplate includes in its instructions. |
-| **Substrate** | WorkerPools, Actors, and Workers, read from both Kubernetes and the Agent Substrate API. |
+| **Substrate** | WorkerPools, Actors, and Workers, read from both Kubernetes and the Agent Substrate API. |{{% version exclude-if="1.1.x,1.0.x" %}}
+| **Settings** | Information about this kagent installation, at `/settings`. The page has one tab, **About**. The tab shows the running version, the build date when the image records one, and a link to the `kagent-dev/kagent` repository. A tagged release also has a **View release notes** button. A local build shows its commit hash in place of the version. |{{% /version %}}
+
+{{% version exclude-if="1.1.x,1.0.x" %}}
+To check which version of kagent is running, select the version at the bottom of the sidebar. The version opens the **About** tab of the **Settings** page. The UI reports the Helm chart version, so an override of the UI image tag does not change the reported version.
+{{% /version %}}
 
 Start at the **Agents** page to review your agents and the resources behind them. The page lists each resource kind on its own tab: **Agents**, **Templates**, and **Harnesses**.
 
@@ -116,7 +121,7 @@ The Harness, MCP server, and Model pages show the resource's configuration. The 
 {{% version exclude-if="1.0.x" %}}
 The Agent form asks for the Harness first and preselects one. When no suitable Harness exists, **New harness** opens the Harness form inline, and the Agent form keeps what you entered. The form warns you when the chosen Harness and ModelConfig are incompatible, and it shows a field's validation error after you leave or fill in that field. When you save, the form shows every remaining error. When the last update of an Agent failed, the agent's page shows the reason.
 
-The **Harnesses** tab creates Harnesses and edits them in place. For the kagent, Codex, and Claude runtimes, the image is optional, because each runtime has a default. The worker pool field suggests the WorkerPools in the cluster as you type, and the snapshot location starts with a default value that you can change.
+The **Harnesses** tab creates Harnesses and edits them in place. For the kagent, Codex, and Claude runtimes, the image is optional, because each runtime has a default. The worker pool field suggests the WorkerPools in the Harness's namespace as you type. The snapshot location starts with a default value that you can change. To [place Actors on a WorkerPool in another namespace]({{< link path="operations/run-and-maintain/multiple-namespaces#place-actors-on-a-workerpool-in-another-namespace" >}}), set `spec.substrate.workerPoolRef.namespace` in the Harness YAML. When you edit a Harness that uses a WorkerPool in another namespace, the form shows that namespace. When you save, the form keeps the reference unless you select a different WorkerPool.
 
 Use the actions menu at the end of a row to create a resource from an existing one. Use the menu when you want a variant of a resource, such as a second Harness with a different worker pool.
 

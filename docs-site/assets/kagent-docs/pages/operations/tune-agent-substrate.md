@@ -442,5 +442,5 @@ The following constraints apply to a pool that already serves traffic.
 {{< cards >}}
   {{< card link=`{{< link path="operations/runtime/suspend-and-resume" >}}` title="Suspend and resume" subtitle="Learn when an Actor releases its Worker and how it resumes from a snapshot." >}}
   {{< card link=`{{< link path="operations/runtime/sandboxing" >}}` title="Sandboxing" subtitle="Compare what the gvisor and microvm sandbox classes isolate." >}}
-  {{< card link=`{{< link path="operations/run-and-maintain/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare a WorkerPool and a credential policy in each namespace that runs agents." >}}
+  {{< card link=`{{< link path="operations/run-and-maintain/multiple-namespaces" >}}` title="Run agents in multiple namespaces" subtitle="Prepare namespaces to run agents, and restrict the controller to the namespaces that you choose." >}}
 {{< /cards >}}
