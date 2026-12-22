@@ -528,6 +528,10 @@ ui:
 
 The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is disabled, because oauth2-proxy fronts the UI Service. The `kagent dashboard` command also requires the UI Service. Without the UI, use the [kagent CLI]({{< link path="reference/cli" >}}) or [call agents over A2A]({{< link path="tutorials/connect-agents/a2a-agents" >}}).
 
+## UI ServiceAccount token {#ui-serviceaccount-token}
+
+The UI Deployment runs as the `<fullname>-ui` ServiceAccount, where `<fullname>` is the full name of the release. The chart sets `automountServiceAccountToken: false` on the UI pod template, so the static UI and API proxy receive no Kubernetes API token. No Helm value re-enables token automounting.
+
 ## Customize UI probes {#customize-ui-probes}
 
 The UI image runs on a distroless base that has no shell and no `curl`, so an `exec` probe cannot run in the UI container. When you override `ui.startupProbe` or `ui.readinessProbe`, use an `httpGet` or `tcpSocket` probe. An override replaces the chart's default probe entirely. The defaults call `/health` on the `http` port.

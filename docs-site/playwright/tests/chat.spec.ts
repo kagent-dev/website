@@ -37,17 +37,18 @@ test('conversation: the seeded transcript', async ({ page }) => {
   // reproduce exactly.
   await pinClock(page);
 
-  await gotoUI(page, `/agents/${SEEDED_INSTANCE}/chat`);
+  // v1.1.0 renamed chat to conversation, routes and test ids alike (kagent-dev/kagent#3776).
+  await gotoUI(page, `/agents/${SEEDED_INSTANCE}/conversation`);
 
   // The composer mounts alongside the loading skeletons, so it proves only that the
-  // shell has rendered. The session list and the absence of every skeleton are the
+  // shell has rendered. The conversation list and the absence of every skeleton are the
   // signal that the conversation itself has loaded.
-  await expect(page.getByTestId('chat-composer')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('chat-input')).toBeVisible();
-  await expect(page.getByTestId('chat-sessions-list')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('conversation-composer')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('conversation-input')).toBeVisible();
+  await expect(page.getByTestId('rail-conversations-list')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.ant-skeleton')).toHaveCount(0, { timeout: 30_000 });
   // Guards against capturing the empty state, which renders the same chrome.
-  await expect(page.getByTestId('chat-empty')).toHaveCount(0);
+  await expect(page.getByTestId('conversation-empty')).toHaveCount(0);
   await settle(page);
 
   await expect(page).toHaveScreenshot('kagent-ui-chat.png', { fullPage: true });
