@@ -109,6 +109,10 @@ When a request is made to a provider, the gateway puts the credential in the hea
 | `Mistral` API key | `authorization: Bearer <key>` |
 | A Secret-backed `RemoteMCPServer` header | The header that the server names |
 
+{{% version exclude-if="1.1.x,1.0.x,0.x" %}}
+When an `OpenAI` or `Anthropic` ModelConfig sets `baseUrl`, that endpoint is the only egress destination. kagent adds `api.openai.com:443` or `api.anthropic.com:443` only when `baseUrl` is unset.
+{{% /version %}}
+
 Agent Substrate matches a destination on the exact DNS hostname, without path, port, or scheme. Two credentials that target the same hostname and header are rejected, including a conflict between an agent's model, a memory embedding model, and an MCP server. Give such origins distinct DNS names. A destination given as an IP address cannot carry an injected credential at all.
 
 ### Credentials that kagent rejects {#credentials-that-kagent-rejects}
