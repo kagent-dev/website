@@ -424,6 +424,8 @@ kubectl delete harness my-byo-harness -n kagent
 
 ## Known limitations
 
+The following limitations apply to BYO agents.
+
 - **The A2A interface is fixed.** kagent advertises `http://127.0.0.1:80` over gRPC, and `spec.byo` does not take a field that changes the address, the port, or the protocol. An image that serves A2A over only HTTP JSON-RPC cannot run on this harness.{{% version include-if="1.0.x" %}}
 - **In kagent 1.0.0 and 1.0.1, the LangGraph, CrewAI, and OpenAI adapters do not satisfy the contract.** The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages in those releases each build a FastAPI application with A2A JSON-RPC routes, without a gRPC server. Upgrade to kagent 1.0.2 or later, or serve A2A over gRPC yourself, as the **Any other language** tab in [Build the image](#build-the-image) describes.{{% /version %}}
 - **Skills load only when the image reads them.** kagent mounts each skill and plugin that an AgentTemplate attaches, and describes them in the agent configuration. The Go helper reads that description. The Python helper does not yet read it, so a Python image runs without its skills.

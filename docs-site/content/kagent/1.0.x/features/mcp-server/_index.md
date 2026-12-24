@@ -96,7 +96,7 @@ Discover agents, hold conversations, read back what an agent did, and checkpoint
 
 ### Sandboxes
 
-Create a Sandbox from a template, move files in and out, and run processes in it. The MCP tools move data through the model's context, so their limits are tighter than the CLI's and the gRPC API's. For the limits, see [Limits]({{< link path="features/mcp-server/sandboxes#limits" >}}).
+Create a Sandbox from a template, move files in and out, and run processes in it. The MCP tools move data through the model's context, so their limits are tighter than the CLI's and the gRPC API's. For the limits, see [Limits]({{< link path="features/mcp-server/sandboxes#sandbox-tool-limits" >}}).
 
 {{< reuse "kagent-docs/snippets/sandbox-mcp-tools.md" >}}
 

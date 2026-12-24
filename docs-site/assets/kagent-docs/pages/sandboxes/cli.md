@@ -10,6 +10,8 @@ The `kagent sandbox` commands give a person or a script a scratch environment on
 
 ## Create a Sandbox
 
+Create a Sandbox from a SandboxTemplate, and wait until it is ready for commands. The later sections of this guide run against the Sandbox that you create here.
+
 1. List the templates that you can create a Sandbox from. The list includes only the templates in the namespace that `--namespace` selects, which defaults to `kagent`.
    ```bash
    kagent sandbox templates
@@ -50,6 +52,8 @@ The `kagent sandbox` commands give a person or a script a scratch environment on
    To see every Sandbox that you own, run `kagent sandbox list`. The list does not include other users' Sandboxes.
 
 ## Run commands and move files
+
+Run a command in the Sandbox, and then move files across it. You upload a script and an input file, run the script, and download the result to your machine.
 
 1. Run a command. The CLI prints the process ID when the process starts, streams the output, and reports the exit code when the process finishes.
    ```bash

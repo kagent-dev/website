@@ -192,7 +192,7 @@ The following steps make the same calls that a client makes for you, so you can 
 
 A tool call that fails can return HTTP success and a result with `isError` set to `true`. Its text content carries the error, such as `Sandbox or process not found`. Filtering directly to `structuredContent` hides that error, so the helper checks it first. Stop at a failed step and correct the error before using its output in another call.
 
-## Limits
+## Sandbox tool limits
 
 The MCP tools move data through the model's context, so their limits are tighter than the CLI's and the gRPC API's. For a larger file, use the CLI or the gRPC API, which stream files up to 64 MiB.
 

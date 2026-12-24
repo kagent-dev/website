@@ -244,6 +244,8 @@ Changing `ttlDays` on the Harness applies to memories written by Sessions create
 
 ## Known limitations
 
+The following limitations apply to agent memory.
+
 - **Memories are deleted for an agent and user together.** `Delete` clears everything for that pair, and no call removes a single memory.
 - **Memories are not shared between agents.** Each agent has its own store, so one agent cannot read what another learned, even on the same Harness and for the same user.
 - **The memory implementation is not pluggable.** kagent builds on the Google Agent Development Kit (ADK) memory implementation, and it cannot be swapped for another memory system. To use an alternative, run it as a Model Context Protocol (MCP) server, [bind it as a tool]({{< link path="features/skills-and-mcp/about-tools" >}}), and instruct the agent to use that instead of the built-in tools.

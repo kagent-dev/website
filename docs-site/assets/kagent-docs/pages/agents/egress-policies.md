@@ -450,35 +450,6 @@ EOF
 The gateway does not add a missing header. Send each header in the request with a placeholder value.
 {{% /version %}}
 
-## Troubleshoot a grant
-
-The `EgressPoliciesApplied` condition on the Agent or SandboxTemplate reports whether kagent admitted the grants. This condition is independent of `Ready`. An Agent with a missing or invalid policy still reports `Ready`, and it still serves Sessions with its inferred destinations. The UI follows the same rule, so an Agent whose condition is `False` does not appear as failed.
-
-The condition message names the affected policies, and the reason identifies the problem.
-
-| Status | Reason | Meaning |
-| ------ | ------ | ------- |
-| `True` | `Applied` | kagent admitted every selected policy. |
-| `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
-| `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
-| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
-| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. |{{% /version %}}
-
-A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
-
-A grant conflict happens in the following cases:
-
-- Two policies set a different Secret or prefix for the same origin and header.
-- A grant sets a credential for an origin that already has a credential from the model or a tool. The credential from the model or the tool always takes precedence.
-- A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
-- The compiled policy would exceed 256 rules.
-
-The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
-
-In a Session or a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`, and BusyBox `wget` reports `bad address`. A plain HTTP request that still reaches the gateway, such as one sent to an IP address, is refused with `403 Forbidden`. An HTTPS request to an IP address fails during the TLS handshake. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="operations/runtime/networking-and-egress#diagnose-a-denied-request" >}}).
-
-A destination that redirects to another origin needs a grant for that origin as well. For example, a package registry often serves downloads from a separate host, so an install fails at that host until the policy grants it too.
-
 ## Origin format and limits {#origin-format}
 
 An origin can have only one value for each scheme, host, and port. The scheme must be `http` or `https`. When the port is omitted, kagent uses `443` for `https` and `80` for `http`. The API server rejects an origin that contains a path, a query, a fragment, user information, or an IP address.
@@ -523,6 +494,35 @@ To control who can read and change EgressPolicy resources through the **Policies
 {{% /downstream %}}
 
 The gateway keeps a credential out of the sandbox, but it cannot stop an allowed destination from returning the credential in a response. Grant a credential only to a destination that you trust with it.
+
+## Troubleshooting
+
+The `EgressPoliciesApplied` condition on the Agent or SandboxTemplate reports whether kagent admitted the grants. This condition is independent of `Ready`. An Agent with a missing or invalid policy still reports `Ready`, and it still serves Sessions with its inferred destinations. The UI follows the same rule, so an Agent whose condition is `False` does not appear as failed.
+
+The condition message names the affected policies, and the reason identifies the problem.
+
+| Status | Reason | Meaning |
+| ------ | ------ | ------- |
+| `True` | `Applied` | kagent admitted every selected policy. |
+| `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
+| `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
+| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
+| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. |{{% /version %}}
+
+A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
+
+A grant conflict happens in the following cases:
+
+- Two policies set a different Secret or prefix for the same origin and header.
+- A grant sets a credential for an origin that already has a credential from the model or a tool. The credential from the model or the tool always takes precedence.
+- A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
+- The compiled policy would exceed 256 rules.
+
+The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
+
+In a Session or a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`, and BusyBox `wget` reports `bad address`. A plain HTTP request that still reaches the gateway, such as one sent to an IP address, is refused with `403 Forbidden`. An HTTPS request to an IP address fails during the TLS handshake. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="operations/runtime/networking-and-egress#diagnose-a-denied-request" >}}).
+
+A destination that redirects to another origin needs a grant for that origin as well. For example, a package registry often serves downloads from a separate host, so an install fails at that host until the policy grants it too.
 
 ## Clean up
 

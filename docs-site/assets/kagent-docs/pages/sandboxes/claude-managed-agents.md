@@ -77,6 +77,8 @@ The launcher runs the `ant` CLI inside the Sandbox, so the template's tools imag
 
 ## Turn on the launcher
 
+The launcher runs in the kagent controller and claims work from your Anthropic environment. Store the environment key in a Secret, and then set the launcher's environment variables on the controller through a Helm upgrade.
+
 1. Store the environment key in a Secret in the controller's namespace.
    ```bash
    kubectl create secret generic anthropic-environment-key -n kagent \
@@ -132,6 +134,8 @@ The launcher runs the `ant` CLI inside the Sandbox, so the template's tools imag
    ```
 
 ## Run a Claude Session
+
+Create a Claude Managed Agent and a Session in your self-hosted environment, and then watch the launcher back that Session with a kagent Sandbox. The steps also show the Sandbox suspend when the worker is idle, keep its files across the resume, and block a destination that the EgressPolicy does not allow.
 
 1. Create a Claude Managed Agent, and save its ID.
    ```bash
