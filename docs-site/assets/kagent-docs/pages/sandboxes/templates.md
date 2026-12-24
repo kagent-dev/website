@@ -179,6 +179,18 @@ When you edit a template, kagent prepares a new revision. New Sandboxes use the 
 
 When you delete a template, callers can no longer create Sandboxes from it. Sandboxes that already exist keep running until they are deleted or expire.
 
+## Clean up
+
+> [!IMPORTANT]
+> Other guides start Sandboxes from the `python` template, including [Give an agent a sandbox]({{< link path="features/sandboxes/agent-sandbox-tools" >}}) and [Run commands with the CLI]({{< link path="features/sandboxes/cli" >}}). Unless you are finished with those guides, keep the template.
+
+Delete the templates and the Secret that you created. Sandboxes that already exist keep running until they are deleted or expire.
+
+```bash
+kubectl delete sandboxtemplate python repo-python -n kagent --ignore-not-found
+kubectl delete secret github-git -n kagent --ignore-not-found
+```
+
 ## Next steps
 
 {{< cards >}}
