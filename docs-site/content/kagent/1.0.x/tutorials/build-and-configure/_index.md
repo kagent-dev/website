@@ -10,8 +10,6 @@ disableCards: true
 
 {{< tutorial-banner >}}
 
-Create an agent, then change how and when it runs.
-
 {{< cards cols="3" >}}
   {{< card title="Build your first agent" subtitle="Create an agent, talk to it, move it to another model, and share its behavior." path="/build-your-first-agent/" icon="/icons/tutorial-agent.svg" >}}
   {{< card title="Create a prompt library" subtitle="Keep reusable prompt text in one place." path="/tutorials/build-and-configure/prompt-library/" icon="/icons/tutorial-prompts.svg" >}}

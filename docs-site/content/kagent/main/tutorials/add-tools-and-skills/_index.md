@@ -10,8 +10,6 @@ disableCards: true
 
 {{< tutorial-banner >}}
 
-Give an agent tools from an MCP server, and know-how that it can reuse.
-
 {{< cards cols="2" >}}
   {{< card title="Add an MCP server" subtitle="Register a server and give its tools to an agent." path="/tutorials/add-tools-and-skills/add-an-mcp-server/" icon="/icons/tutorial-mcp.svg" >}}
   {{< card title="Add a skill" subtitle="Package know-how as a skill and attach it." path="/tutorials/add-tools-and-skills/add-a-skill/" icon="/icons/tutorial-skill.svg" >}}
