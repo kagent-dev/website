@@ -109,28 +109,28 @@ kagent checks skill names before it fetches anything. These rules apply to every
 {{% version exclude-if="1.0.x" %}}
 ## Built-in skills and the platform-agent example
 
-The Helm chart ships six built-in skills in the `kagent-tools` 0.3.2 image, pinned by digest:
+The kagent Helm chart includes a catalog of built-in skills from the `kagent-tools` 0.3.2 image. The chart pins the image by digest.
 
 ```text
 ghcr.io/kagent-dev/kagent/tools@sha256:93d24e2686abdffb5acf5bf5767e421637bb9b0e81779d1524d473bf89005a91
 ```
 
-When `examples.enabled` is `true`, the chart creates one specialist AgentTemplate per skill, plus a `platform-agent` AgentTemplate and Agent. The example objects require both `examples.enabled` and `examples.platformAgent.enabled` to be `true`; setting either to `false` creates none of them. The Prometheus skill and its specialist appear only when `kagent-tools.tools.prometheus.url` is set.
+When `examples.enabled` is set to `true` and `examples.platformAgent.enabled` keeps its default of `true`, the chart creates one specialist AgentTemplate per skill, plus a `platform-agent` AgentTemplate and Agent. The `prometheus-observability` skill and the `platform-prometheus` specialist appear only when `kagent-tools.tools.prometheus.url` is set to a URL that starts with `http://` or `https://`. For the other values that the examples require, see [Install kagent with Helm]({{< link path="setup/installation#install-kagent-helm" >}}).
 
 | Skill | Specialist AgentTemplate | Covers |
 | ----- | ------------------------ | ------ |
-| `k8s-troubleshooting` | `platform-kubernetes` | Unhealthy pods, deployments, and services: CrashLoopBackOff, Pending, ImagePullBackOff, OOMKilled, failing readiness, and unreachable Services. |
-| `helm-release-management` | `platform-helm` | Inspecting, upgrading, rolling forward, and uninstalling Helm releases, and managing chart repositories. |
-| `istio-traffic-debugging` | `platform-istio` | Service-mesh traffic failures: 503s, mTLS failures, routing that does not take effect, and sidecar or ambient/waypoint issues. |
-| `argo-rollouts-progressive-delivery` | `platform-argo-rollouts` | Canary and blue-green Rollouts: status, promote, pause, and image changes. |
-| `kubescape-security-posture` | `platform-kubescape` | Cluster security posture from Kubescape results: configuration scans, image vulnerabilities, and workload behavior. |
-| `prometheus-observability` | `platform-prometheus` | Cluster and application metrics with PromQL: error rates, latency, saturation, and scrape health. |
+| `k8s-troubleshooting` | `platform-kubernetes` | Unhealthy pods, deployments, and Services, such as pods in CrashLoopBackOff, Pending, ImagePullBackOff, or OOMKilled, failing readiness probes, and unreachable Services. |
+| `helm-release-management` | `platform-helm` | Helm releases and chart repositories, including inspect, upgrade, roll forward, and uninstall operations. |
+| `istio-traffic-debugging` | `platform-istio` | Service mesh traffic failures, such as HTTP 503 errors, mutual TLS (mTLS) failures, routing rules that do not take effect, and sidecar, ambient, or waypoint issues. |
+| `argo-rollouts-progressive-delivery` | `platform-argo-rollouts` | Canary and blue-green Rollouts, including status checks, promotion, pausing, and image changes. |
+| `kubescape-security-posture` | `platform-kubescape` | Cluster security posture from Kubescape results, including configuration scans, image vulnerabilities, and workload behavior. |
+| `prometheus-observability` | `platform-prometheus` | Cluster and app metrics in PromQL, such as error rates, latency, saturation, and scrape health. |
 
-`platform-agent` calls no cluster tools itself. Its only tools are `subAgent` bindings, one per specialist AgentTemplate, and it sends each task to the specialist that owns it. Tools that change the cluster, such as `k8s_scale` or `helm_upgrade`, are listed under a separate MCP binding with `requireApproval: true`, so each such call waits for approval.
+`platform-agent` does not call cluster tools. Its only tools are `subAgent` bindings, one per specialist AgentTemplate, and it sends each task to the specialist that owns the task. Specialists that have tools that change the cluster, such as `k8s_scale` or `helm_upgrade`, list those tools in a separate Model Context Protocol (MCP) binding with `requireApproval: true`. Each call to one of those tools waits for approval.
 
 ### Attach a built-in skill to your own AgentTemplate
 
-A skill names MCP tools but does not bind them. The AgentTemplate must list the `kagent-tools` tools that the skill uses. Set `skills[].source.oci` to the catalog image digest and `skills[].source.path` to the skill's path inside that image:
+A skill names MCP tools but does not bind them. The AgentTemplate must list the `kagent-tools` tools that the skill uses. Set `skills[].source.oci` to the catalog image digest and `skills[].source.path` to the skill's path inside that image.
 
 ```yaml
 apiVersion: api.kagent.dev/v1alpha3
@@ -165,20 +165,25 @@ spec:
           - k8s_scale
 ```
 
-Replace the three read tools and the one write tool with the full set the skill uses; a skill whose tools are not bound cannot call them. The other five skills use the same shape, with the `path` and the tool names for their area.
+Replace the tools in the example with the tools that the skill uses. A skill cannot call a tool that the AgentTemplate does not bind. To get the full tool list, the image reference, and the tool server name for your installation, copy them from the specialist AgentTemplate for the skill, such as `platform-kubernetes`. The specialist AgentTemplates exist only when the examples are enabled. To enable them, see [Enable the examples on an existing release](#enable-the-examples-on-an-existing-release).
+
+```bash
+kubectl get agenttemplate platform-kubernetes -n kagent -o yaml
+```
+
+The image reference differs from the example when the chart uses a registry mirror. The tool server name depends on the Helm release name. The other skills use the same shape, with the `path` and the tool names for their area.
 
 ### Enable the examples on an existing release
 
-`helm upgrade --reuse-values` renders no examples: the previous release's values carry over, so `examples.enabled` stays off. Use `--reset-then-reuse-values` so the new chart's defaults apply, then set the examples explicitly:
+`helm upgrade --reuse-values` does not apply the defaults of the new chart. On an upgrade from a release before 1.1, the release values do not include `examples.platformAgent.enabled`, so the chart does not render the examples, even when you set `examples.enabled=true`. To apply the new defaults and keep your values, use `--reset-then-reuse-values`.
 
 ```bash
-helm upgrade --reset-then-reuse-values kagent <chart> \
+helm upgrade --reset-then-reuse-values kagent \
+  {{< reuse "kagent-docs/snippets/helm-path.md" >}}/{{< reuse "kagent-docs/snippets/helm-kagent.md" >}} \
+  --version {{< reuse "kagent-docs/versions/kagent.md" >}} \
   --namespace kagent \
-  --set examples.enabled=true \
-  --set kagent-tools.enabled=true \
-  --set harnesses.enabled=true \
-  --set harnesses.kagent.enabled=true
+  --set examples.enabled=true
 ```
 
-The `platform-agent` also needs the `kagent-tools` and `kagent` Harness settings above. To add the Prometheus specialist, also set `kagent-tools.tools.prometheus.url` to an `http://` or `https://` URL.
+The `platform-agent` example also requires `kagent-tools.enabled`, `harnesses.enabled`, and `harnesses.kagent.enabled` to be set to `true` in the release. The `harnesses.kagent.enabled` value creates the `kagent-default` Harness, and `harnesses.enabled` requires a WorkerPool in the release namespace. When a required value is missing, the upgrade fails with an error that names the value. To add the `platform-prometheus` specialist, also set `kagent-tools.tools.prometheus.url` to an `http://` or `https://` URL.
 {{% /version %}}
