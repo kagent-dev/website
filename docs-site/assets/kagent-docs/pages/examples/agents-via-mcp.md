@@ -22,56 +22,19 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 
 3. Install [grpcurl](https://github.com/fullstorydev/grpcurl) to delete the checkpoint in [Clean up](#clean-up).
 
+4. {{< reuse "kagent-docs/snippets/sandbox-api-auth.md" >}}
+
 ## Connect a client
 
 A client reaches the MCP server through a port-forward to the controller's HTTP port. After the port-forward runs, register the endpoint in your client, or confirm the endpoint with a `curl` request.
 
-1. Port-forward the controller's HTTP port, and leave the command running.
-   ```bash
-   kubectl port-forward -n kagent svc/kagent-controller 8083:8083
-   ```
+1. {{< reuse "kagent-docs/snippets/sandbox-api-port-forward.md" >}}
 
 2. Add `http://localhost:8083/mcp` to your client.
-   {{< tabs >}}
-   {{% tab name="Claude Code" %}}
-   To limit the entry to the current project, add `--scope project`.
-   ```bash
-   claude mcp add --transport http kagent http://localhost:8083/mcp
-   ```
 
-   Continue with the steps in [Use agents from Claude Code or Cursor](#use-agents-from-claude-code-or-cursor).
-   {{% /tab %}}
-   {{% tab name="Cursor" %}}
-   Add the server to your Cursor MCP settings.
-   ```json
-   {
-     "mcpServers": {
-       "kagent": {
-         "url": "http://localhost:8083/mcp"
-       }
-     }
-   }
-   ```
+   {{< reuse "kagent-docs/snippets/mcp-client-connect.md" >}}
 
-   Continue with the steps in [Use agents from Claude Code or Cursor](#use-agents-from-claude-code-or-cursor).
-   {{% /tab %}}
-   {{% tab name="curl" %}}
-   A `curl` client does not need to register the server. Before you continue, confirm the endpoint. Streamable HTTP replies are framed as events, so each response arrives on a `data:` line.
-   ```bash
-   curl -s -X POST http://localhost:8083/mcp \
-     -H 'Content-Type: application/json' \
-     -H 'Accept: application/json, text/event-stream' \
-     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
-   ```
-   Example output:
-   ```console
-   event: message
-   data: {"jsonrpc":"2.0","id":1,"result":{"capabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}},"tools":{"listChanged":true}},"protocolVersion":"2025-06-18","serverInfo":{"name":"kagent","version":"v1.0.0"}}}
-   ```
-
-   Continue with the steps in [Use agents from curl](#use-agents-from-curl).
-   {{% /tab %}}
-   {{< /tabs >}}
+For Claude Code, Codex, or Cursor, continue with [Use agents from Claude Code or Cursor](#use-agents-from-claude-code-or-cursor). For `curl`, continue with [Use agents from curl](#use-agents-from-curl).
 
 ## Use agents from Claude Code or Cursor
 

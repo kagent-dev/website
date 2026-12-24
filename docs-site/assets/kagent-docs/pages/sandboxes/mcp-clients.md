@@ -24,54 +24,9 @@ A prompt only returns instructions to the client. It does not call any tool by i
 
 Add `http://localhost:8083/mcp` to your client. {{% upstream %}}If your installation requires authentication, send the token from the prerequisites as an `Authorization: Bearer <token>` header.{{% /upstream %}}{{% downstream %}}Send the token from the prerequisites as an `Authorization: Bearer <token>` header.{{% /downstream %}} The client examples show how to configure the header. The curl helper adds it automatically from `TOKEN`.
 
-{{< tabs >}}
-{{% tab name="Claude Code" %}}
-To limit the entry to the current project, add `--scope project`.
-{{% upstream %}}
-```bash
-claude mcp add --transport http kagent http://localhost:8083/mcp
-```
-{{% /upstream %}}
+{{< reuse "kagent-docs/snippets/mcp-client-connect.md" >}}
 
-For an authenticated connection, add the token as a header.
-```bash
-claude mcp add --transport http kagent http://localhost:8083/mcp \
-  --header "Authorization: Bearer $TOKEN"
-```
-{{% /tab %}}
-{{% tab name="Codex" %}}
-Add the server to the [Codex CLI](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
-{{% upstream %}}
-```bash
-codex mcp add kagent --url http://localhost:8083/mcp
-```
-{{% /upstream %}}
-
-For an authenticated connection, configure Codex to read the token from the `TOKEN` environment variable. Export that variable in the shell where you run Codex.
-```bash
-codex mcp add kagent --url http://localhost:8083/mcp \
-  --bearer-token-env-var TOKEN
-```
-{{% /tab %}}
-{{% tab name="Cursor" %}}
-Add the server to your Cursor MCP settings. {{% upstream %}}If your installation does not require authentication, omit `headers`.{{% /upstream %}}
-```json
-{
-  "mcpServers": {
-    "kagent": {
-      "url": "http://localhost:8083/mcp",
-      "headers": {
-        "Authorization": "Bearer <token>"
-      }
-    }
-  }
-}
-```
-{{% /tab %}}
-{{% tab name="curl" %}}
-A `curl` client does not need to register the server. Continue with [Run a task by using curl](#run-a-task-by-using-curl) to define the request helper and initialize the client. The helper adds the bearer header from `TOKEN` and reads the JSON from the server's `data:` event lines.
-{{% /tab %}}
-{{< /tabs >}}
+For `curl`, continue with [Run a task by using curl](#run-a-task-by-using-curl) to define the request helper. The helper adds the bearer header from `TOKEN` and reads the JSON from the server's `data:` event lines.
 
 ## Run a task from Claude Code, Codex, or Cursor
 
