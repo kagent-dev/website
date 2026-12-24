@@ -16,7 +16,7 @@ The manifest's `$schema` must be exactly `https://agent-plugins.org/schemas/1.0.
 
 ## Before you begin
 
-1. Publish the plugin to a source that kagent can fetch, and note its pinned reference. The example on this page uses a Git repository pinned to a full commit ID. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable). To bundle and publish a plugin, see [Add a plugin]({{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}).
+1. Publish the plugin to a source that kagent can fetch, and note its pinned reference. The example on this page uses a Git repository pinned to a full commit ID. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable).{{% upstream %}} To bundle and publish a plugin, see [Add a plugin]({{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}).{{% /upstream %}}
 
 2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}. kagent creates `default-model-config` from the model provider API key that you give at installation.
 
@@ -127,7 +127,9 @@ kubectl delete agenttemplate incident-responder -n kagent
 ## Next steps
 
 {{< cards >}}
+{{% upstream %}}
   {{< card link=`{{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}` title="Add a plugin" subtitle="Bundle skills into a plugin, publish it as an image, and attach it to an agent." >}}
+{{% /upstream %}}
   {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Attach a skill that is published on its own." >}}
   {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind MCP tools and subagents alongside the plugin's skills." >}}
 {{< /cards >}}
