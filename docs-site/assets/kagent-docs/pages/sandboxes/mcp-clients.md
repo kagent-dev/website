@@ -26,7 +26,7 @@ Add `http://localhost:8083/mcp` to your client. {{% upstream %}}If your installa
 
 {{< reuse "kagent-docs/snippets/mcp-client-connect.md" >}}
 
-For `curl`, continue with [Run a task by using curl](#run-a-task-by-using-curl) to define the request helper. The helper adds the bearer header from `TOKEN` and reads the JSON from the server's `data:` event lines.
+For `curl`, continue with [Run a task by using curl](#run-a-task-by-using-curl) to define the request helper.
 
 ## Run a task from Claude Code, Codex, or Cursor
 

@@ -145,7 +145,7 @@ To serve the UI at the root again, remove the base path in the following steps.
 
 2. Remove the `location /ui/` block from your reverse proxy configuration.
 
-3. If you use oauth2-proxy, point `OIDC_REDIRECT_URL` and the redirect URI at your identity provider back to the root path. Then restart the oauth2-proxy pod, for the reason that [Configure oauth2-proxy](#configure-oauth2-proxy) describes.
+3. If you use oauth2-proxy, point `OIDC_REDIRECT_URL` and the redirect URI at your identity provider back to the root path. Then restart the oauth2-proxy pod, for the reason described in [Configure oauth2-proxy](#configure-oauth2-proxy).
 
 ## Next steps
 

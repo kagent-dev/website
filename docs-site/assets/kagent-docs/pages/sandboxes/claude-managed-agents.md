@@ -77,7 +77,7 @@ The launcher runs the `ant` CLI inside the Sandbox, so the template's tools imag
 
 ## Turn on the launcher
 
-The launcher runs in the kagent controller and claims work from your Anthropic environment. Store the environment key in a Secret, and then set the launcher's environment variables on the controller through a Helm upgrade.
+Store the environment key in a Secret, and then set the launcher's environment variables on the controller through a Helm upgrade.
 
 1. Store the environment key in a Secret in the controller's namespace.
    ```bash
@@ -135,7 +135,7 @@ The launcher runs in the kagent controller and claims work from your Anthropic e
 
 ## Run a Claude Session
 
-Create a Claude Managed Agent and a Session in your self-hosted environment, and then watch the launcher back that Session with a kagent Sandbox. The steps also show the Sandbox suspend when the worker is idle, keep its files across the resume, and block a destination that the EgressPolicy does not allow.
+Create a Claude Managed Agent and a Session in your self-hosted environment, and check that the Session's tools run in a kagent Sandbox. The steps then follow the Sandbox through suspension and an egress denial.
 
 1. Create a Claude Managed Agent, and save its ID.
    ```bash
@@ -225,7 +225,7 @@ Only the leader controller replica polls Anthropic and launches workers. When le
 
 Remove the launcher and the resources that you created in the following steps.
 
-1. Turn off the launcher. In `anthropic-launcher-values.yaml`, set `EXPERIMENTAL_ANTHROPIC_SELF_HOSTED_SANDBOXES_ENABLED` to `"false"`, and then run the `helm upgrade` command from [Turn on the launcher](#turn-on-the-launcher) again. With the value set to `false`, the launcher stays off and ignores the other variables.
+1. Turn off the launcher. In `anthropic-launcher-values.yaml`, set `EXPERIMENTAL_ANTHROPIC_SELF_HOSTED_SANDBOXES_ENABLED` to `"false"`, and then run the `helm upgrade` command from [Turn on the launcher](#turn-on-the-launcher) again.
 
 2. Delete each Sandbox that the launcher created. Use the `USER_ID` from [View the Sandboxes](#view-the-sandboxes), and the IDs that `kagent sandbox list` returns for that identity.
    ```bash

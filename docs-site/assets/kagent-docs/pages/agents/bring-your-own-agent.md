@@ -2,7 +2,7 @@ The `byo` harness runs a container image that you build, and treats what is insi
 
 ## About BYO agents
 
-A BYO agent splits the work between your image and kagent at an A2A boundary. The following sections describe what each side owns, the contract that your image must meet, and how a BYO agent differs from a declarative agent.
+A BYO agent splits the work between your image and kagent at an A2A boundary.
 
 ### Responsibilities on each side of the A2A boundary
 
@@ -423,8 +423,6 @@ kubectl delete harness my-byo-harness -n kagent
 ```
 
 ## Known limitations
-
-The following limitations apply to BYO agents.
 
 - **The A2A interface is fixed.** kagent advertises `http://127.0.0.1:80` over gRPC, and `spec.byo` does not take a field that changes the address, the port, or the protocol. An image that serves A2A over only HTTP JSON-RPC cannot run on this harness.{{% version include-if="1.0.x" %}}
 - **In kagent 1.0.0 and 1.0.1, the LangGraph, CrewAI, and OpenAI adapters do not satisfy the contract.** The `kagent-langgraph`, `kagent-crewai`, and `kagent-openai` packages in those releases each build a FastAPI application with A2A JSON-RPC routes, without a gRPC server. Upgrade to kagent 1.0.2 or later, or serve A2A over gRPC yourself, as the **Any other language** tab in [Build the image](#build-the-image) describes.{{% /version %}}

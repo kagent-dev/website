@@ -184,7 +184,7 @@ When you delete a template, callers can no longer create Sandboxes from it. Sand
 > [!IMPORTANT]
 > Other guides start Sandboxes from the `python` template, including [Give an agent a sandbox]({{< link path="features/sandboxes/agent-sandbox-tools" >}}) and [Run commands with the CLI]({{< link path="features/sandboxes/cli" >}}). Unless you are finished with those guides, keep the template.
 
-Delete the templates and the Secret that you created. Sandboxes that already exist keep running until they are deleted or expire.
+Delete the templates and the Secret that you created.
 
 ```bash
 kubectl delete sandboxtemplate python repo-python -n kagent --ignore-not-found

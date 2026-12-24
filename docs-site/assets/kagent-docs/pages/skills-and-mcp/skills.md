@@ -12,7 +12,10 @@ A skill can be published on its own, or bundled with other skills in a {{< gloss
 
 1. Publish the skill to a source that kagent can fetch, and note its pinned reference. The example on this page uses an OCI image pinned by digest. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable). To package and publish a skill, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
 
-2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}. kagent creates `default-model-config` from the model provider API key that you give at installation.
+2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}, which kagent creates from the model provider API key that you give at installation. The command returns the ModelConfig.
+   ```bash
+   kubectl get modelconfig default-model-config -n kagent
+   ```
 
 ## Attach skills to an AgentTemplate
 

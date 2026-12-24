@@ -2,7 +2,7 @@ A Harness defines how an agent is allowed to run. It names what executes the age
 
 ## About harnesses
 
-A Harness separates how an agent runs from what the agent does. The AgentTemplate holds the behavior, and the Harness holds the runtime, so one AgentTemplate can run on several Harnesses. This page covers the Harness schema and the four harnesses. This page also lists the model providers and AgentTemplate features that each harness accepts. For the concept and how it relates to the other resources, see the [core concepts]({{< link path="overview/core-concepts#harness" >}}).
+Because the AgentTemplate supplies the behavior, one AgentTemplate can run on several Harnesses. For the concept and how it relates to the other resources, see the [core concepts]({{< link path="overview/core-concepts#harness" >}}).
 
 ## Before you begin
 

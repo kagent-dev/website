@@ -4,7 +4,7 @@ Some agents only answer questions, and those can run unattended. Others call too
 
 A working HITL setup needs support from both the agent and the client. To make the agent pause, set `requireApproval` on a tool binding in an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. The client must support the Agent2Agent (A2A) human-in-the-loop extension, so that the client can present the request to a person and return the decision to the agent. Before you configure an agent to pause, confirm that the client that you plan to use supports the extension. For the clients that support the extension, see [Client support](#client-support).
 
-The following table lists the requests that an agent can raise when it pauses. For the payload of each request and response, see [Read the pause]({{< link path="features/agents/human-in-the-loop-client#read-the-pause" >}}).
+Each pause raises one of the following requests, and the client answers it with the matching response. For the payload of each request and response, see [Read the pause]({{< link path="features/agents/human-in-the-loop-client#read-the-pause" >}}).
 
 An agent pauses either to get permission before it acts or to ask a question. A tool approval and a question raise different requests, but both pause and resume in the same way. A client that handles one handles the other with a different payload.
 

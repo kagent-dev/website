@@ -18,7 +18,10 @@ The manifest's `$schema` must be exactly `https://agent-plugins.org/schemas/1.0.
 
 1. Publish the plugin to a source that kagent can fetch, and note its pinned reference. The example on this page uses a Git repository pinned to a full commit ID. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable).{{% upstream %}} To bundle and publish a plugin, see [Add a plugin]({{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}).{{% /upstream %}}
 
-2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}. kagent creates `default-model-config` from the model provider API key that you give at installation.
+2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}, which kagent creates from the model provider API key that you give at installation. The command returns the ModelConfig.
+   ```bash
+   kubectl get modelconfig default-model-config -n kagent
+   ```
 
 ## Attach a plugin to an AgentTemplate
 

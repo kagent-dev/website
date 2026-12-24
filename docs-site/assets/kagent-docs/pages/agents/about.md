@@ -28,7 +28,7 @@ Each harness supports a different set of model providers and template features. 
 
 ## What an agent can use
 
-An agent draws on the following parts. Each part has its own page.
+An agent draws on the following parts.
 
 - **A model**, through a ModelConfig that names the provider and model. See [Configure models]({{< link path="setup/model-providers" >}}).
 - **A system prompt**, inline or from a ConfigMap, that sets its behavior. See [System prompts]({{< link path="features/agents/system-prompts" >}}).

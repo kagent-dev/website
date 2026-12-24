@@ -251,7 +251,7 @@ The following rules control when an execution runs and what its record stores.
 
 ## Clean up
 
-Delete each schedule that you created. The execution history and the Sessions that the executions started remain.
+Delete each schedule that you created.
 
 * For a schedule that you created in the UI, open its page, and then click **Delete schedule** in the **Danger zone** section.
 * For a schedule that you created with the API, call `DeleteScheduledRun`, as in step 8 of [Manage schedules with the API](#manage-schedules-with-the-api).
