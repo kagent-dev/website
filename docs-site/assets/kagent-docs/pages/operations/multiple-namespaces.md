@@ -308,7 +308,7 @@ The following rules apply to a pool in another namespace:
 
 * The pool changes only where the Actors run. The Actors, Sessions, and Sandboxes stay in the Agent Substrate atespace for the namespace of the Agent or SandboxTemplate, and kagent still applies the credential policy of that namespace.
 * A Harness or SandboxTemplate can reference any pool, because a WorkerPool does not have an `allowedNamespaces` field. By default, RBAC on Harnesses and SandboxTemplates controls who can choose a pool. When tenants write their own Harnesses, restrict the allowed pools with an admission policy, such as a ValidatingAdmissionPolicy on `spec.substrate.workerPoolRef`.
-* When the controller watches specific namespaces, the pool's namespace must be in `global.watchNamespaces`, or references to the pool fail with `WorkerPoolNotFound`. That value sets both the watch scope and the RBAC scope, as described in [Restrict kagent to specific namespaces](#restrict-kagent-to-specific-namespaces).
+* When the controller watches specific namespaces, the pool's namespace must be in the watch scope. Otherwise, references to the pool fail with `WorkerPoolNotFound`. If you use `global.watchNamespaces`, add the pool's namespace to that list, which sets both the watch scope and the RBAC scope. If you set `rbac.namespaces` or `config.kubernetes.watchNamespaces`, add the pool's namespace to each key that you set. For more information, see [Set the RBAC and watch scopes separately](#set-the-rbac-and-watch-scopes-separately).
 * The pool's namespace is part of the Agent's revision, so moving a Harness to another pool prepares a new revision.
 {{% /version %}}
 
