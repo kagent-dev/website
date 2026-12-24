@@ -97,6 +97,12 @@ With `curl` you build each request yourself, so every field is visible, includin
 
 Do not put `io.modelcontextprotocol/protocolVersion` in a request's `_meta`. If a request includes it, the server requires a matching `Mcp-Protocol-Version` header and rejects the call without one. None of these requests need either field.
 
+Every request in this section passes the `MCP_AUTH` array to `curl`. The array holds the bearer header when `TOKEN` is set, and is empty otherwise. Define the array in the shell where you run the requests.
+```bash
+MCP_AUTH=()
+if [ -n "${TOKEN:-}" ]; then MCP_AUTH=(-H "Authorization: Bearer $TOKEN"); fi
+```
+
 ### List and invoke an agent by using curl
 
 Each request in this section is a blocking `tools/call`. The reply returns after the agent finishes the turn.
@@ -104,6 +110,7 @@ Each request in this section is a blocking `tools/call`. The reply returns after
 1. List the Agents that you can see. To limit the list to one namespace, add a `namespace` argument.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -129,6 +136,7 @@ Each request in this section is a blocking `tools/call`. The reply returns after
 2. Start a Session by sending the Agent a message, and wait for the reply. The `agent` argument takes a reference from the `list_agents` result. A blocking call does not need `_meta`, because by default the tool does not require a client capability.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -165,6 +173,7 @@ Each request in this section is a blocking `tools/call`. The reply returns after
 4. Send `Multiply that by 10.` to the same Session. This time, `session_id` replaces `agent`, because the call takes exactly one of the two. The word "that" points back to the earlier answer. The model can follow the reference because the transcript belongs to the Session. In the reply, `session_id` and `context_id` are unchanged and `task_id` is new, so the second turn continued the same Session. Save the new task ID.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -201,6 +210,7 @@ Declaring the `io.modelcontextprotocol/tasks` extension changes the same tool's 
 1. Invoke the agent with the extension declared in `params._meta`. If you omit the declaration, the tool blocks, as in [List and invoke an agent by using curl](#list-and-invoke-an-agent-by-using-curl). {{% version exclude-if="1.0.x" %}}A URL elicitation pauses the agent in the `TASK_STATE_AUTH_REQUIRED` state. A blocking call cannot answer a URL elicitation. If the agent might ask a person to open a URL, use the tasks extension.{{% /version %}}
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -243,6 +253,7 @@ Declaring the `io.modelcontextprotocol/tasks` extension changes the same tool's 
 3. Poll the task with `tasks/get`. Include the same `_meta` declaration on every poll. The server rejects a poll that omits it with `-32021 tasks capability required but not declared by client`.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -335,6 +346,7 @@ When an agent pauses to ask something, the task's status becomes `input_required
 3. Send the answer with `tasks/update`, keying `inputResponses` by the same request ID. An `accept` result sends the answers to the agent. A `decline` or `cancel` result tells the agent that the person refused. {{% version exclude-if="1.0.x" %}}To answer a URL elicitation, send only the `action`, and omit `content`.{{% /version %}} If the response key does not match the `inputRequests` key, the server rejects the response with an `Invalid params` error (`-32602`), and the task stays `input_required`. Read the key from `tasks/get`, and do not reuse a task ID or a checkpoint ID.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -384,6 +396,7 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
 1. Create a checkpoint of the latest finished turn. `expected_head_task_id` identifies the turn to pin. If the Session has advanced past that turn, the call fails. Use the `$HEAD_TASK_ID` from the latest turn. The `v1.` task ID that `tasks/get` uses fails with `conversation advanced beyond the expected task`. `request_id` is an idempotency key, so a repeated call with the same value returns the existing checkpoint.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -423,6 +436,7 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
 3. List the Session's checkpoints.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -465,6 +479,7 @@ The checkpoint tools pin a Session's state. These tools do not need the tasks ex
 4. Start a second Session from the checkpoint. `request_id` is an idempotency key, as in the checkpoint request. For what a fork replays and where it diverges, see [Suspend and resume]({{< link path="operations/runtime/suspend-and-resume#checkpoints" >}}).
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -501,9 +516,12 @@ You can now safely [clean up these resources](#clean-up).
 
 ## Clean up
 
+The `curl` requests in the following steps pass the `MCP_AUTH` array. If you followed the Claude Code or Cursor steps, define the array first, as described in [Use agents from curl](#use-agents-from-curl).
+
 1. If you started a Session from the checkpoint, delete that Session with the `delete_session` tool. A checkpoint cannot be deleted while a Session that was started from it exists. While that Session exists, `delete_session_checkpoint` returns `Checkpoint not found`.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
@@ -522,6 +540,7 @@ You can now safely [clean up these resources](#clean-up).
 2. Delete the checkpoint that you created with the `delete_session_checkpoint` tool. If you used Claude Code or Cursor, set `CHECKPOINT_ID` to the ID that the client reported, or ask the client to delete the checkpoint.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
+     "${MCP_AUTH[@]}" \
      -H 'Content-Type: application/json' \
      -H 'Accept: application/json, text/event-stream' \
      -d '{
