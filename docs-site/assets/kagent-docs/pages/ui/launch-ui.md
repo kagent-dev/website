@@ -129,6 +129,24 @@ Use the actions menu at the end of a row to create a resource from an existing o
 4. Change any other settings, then save the new resource.
 
 {{% /version %}}
+{{% version exclude-if="1.1.x,1.0.x" %}}
+### Check which version is running {#check-version}
+
+The bottom of the sidebar shows the running kagent version next to the **Version** label. For a local build, the sidebar shows the first seven characters of the commit instead. Select the version to open the **About** tab of the **Settings** page. You can also select **Settings** at the bottom of the sidebar.
+
+The **About** tab lists the following details.
+
+| Row | Shows |
+| --- | ----- |
+| **Version** | The version of the kagent Helm chart that installed the UI, with a **Copy** button. If you override the UI image tag, the row still shows the chart version. A local build shows a **Commit** row with the full commit hash of the UI image instead. |
+| **Build Date** | The date in UTC when the UI image was built. The row is hidden when the image has no build date. |
+| **Repository** | A link to the `kagent-dev/kagent` GitHub repository. |
+
+For a tagged release, the **View release notes** button below the details opens the GitHub release page for that version. When neither a version nor a commit is set, the sidebar shows no version. The **About** tab shows `Version unknown.` instead of the details.
+
+To check the version from the command line, run [`kagent version`]({{< link path="reference/cli/kagent-version" >}}).
+
+{{% /version %}}
 {{% version exclude-if="1.0.x" %}}
 ## Create the example agents with the Quickstart {#quickstart}
 
