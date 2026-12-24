@@ -125,3 +125,11 @@ Every interface reaches the same service, so a Sandbox that you create with one 
 | The `kagent.api.v1.SandboxService` gRPC API, with the Agent Substrate process and file services | Applications | 64 MiB per file, streamed |
 
 The installation sets the CPU, memory, default lifetime, and maximum lifetime for every Sandbox. A SandboxTemplate cannot override them. The defaults are one CPU, 1 GiB of memory, a one-hour lifetime, and a 24-hour maximum.
+
+## Next steps
+
+{{< cards >}}
+  {{< card link=`{{< link path="features/sandboxes/templates" >}}` title="Set up sandbox templates" subtitle="Turn on Sandboxes and create the SandboxTemplate that every Sandbox starts from." >}}
+  {{< card link=`{{< link path="features/sandboxes/cli" >}}` title="Run commands with the CLI" subtitle="Create a Sandbox, run commands, and move files in and out." >}}
+  {{< card link=`{{< link path="features/sandboxes/agent-sandbox-tools" >}}` title="Give an agent a sandbox" subtitle="Let an agent run the code that it writes in a separate Sandbox." >}}
+{{< /cards >}}

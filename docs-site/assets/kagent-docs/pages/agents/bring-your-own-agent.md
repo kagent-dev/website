@@ -1,6 +1,10 @@
 The `byo` harness runs a container image that you build, and treats what is inside it as opaque. {{< reuse "kagent-docs/snippets/name-product.md" >}} still builds a {{< gloss "Revision" >}}revision{{< /gloss >}} from the {{< gloss "Harness" >}}Harness{{< /gloss >}} and the {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}, schedules that revision onto {{< gloss "Agent Substrate" >}}Agent Substrate{{< /gloss >}}, and routes conversations to it. What the image does with a message is yours to decide. Choose this harness when you already have an agent that is built with an agent framework, and you want to run that agent in kagent.
 
-## Responsibilities on each side of the A2A boundary
+## About BYO agents
+
+A BYO agent splits the work between your image and kagent at an A2A boundary.
+
+### Responsibilities on each side of the A2A boundary
 
 {{< gloss "A2A" >}}A2A{{< /gloss >}} (Agent2Agent) is the contract between kagent and a BYO agent.
 
@@ -20,7 +24,7 @@ kagent runs a BYO agent exactly as it runs one on a managed harness, and owns th
 
 Because Agent Substrate snapshots the whole Actor, an image that keeps conversation state in memory keeps it across a suspend. Your image does not need to persist anything to survive the gap between turns.
 
-## The A2A contract
+### The A2A contract
 
 Both the Harness and the image must meet the following requirements, and kagent enforces them at different moments. Nothing checks the A2A service until a caller invokes the agent, so a misconfigured image reaches a healthy-looking state first. For examples of how to satisfy each requirement, see the steps in [Configure a BYO Harness](#configure-a-byo-harness) and [Build the image](#build-the-image).
 
@@ -35,7 +39,7 @@ Both the Harness and the image must meet the following requirements, and kagent 
 > [!WARNING]
 > **An image that serves A2A on another port still reports `READY`.** Agent Substrate probes readiness on port 8081. That probe succeeds whether or not the A2A service on port 80 works, so the mismatch stays hidden until the first invoke. The invoke then fails in the gateway with `Connect: tunnel failed`. That message reports only that the gateway could not open a connection to the agent. It does not name a port. To bind the right port, read the `runtime.port` field of the configuration that kagent delivers. An image that ignores the configuration must bind port 80 itself.
 
-## Compare BYO and declarative agents
+### Compare BYO and declarative agents
 
 kagent resolves the AgentTemplate in the same way for a BYO agent as for a [declarative agent]({{< link path="features/agents/declarative-agents" >}}), then publishes the result as a JSON document in the revision's bootstrap bundle. Both harnesses resolve a ModelConfig through the same code, so the same model providers work and the same ones are rejected. For the provider matrix, see [Model provider support]({{< link path="features/agents/agent-harness#model-provider-support" >}}).
 
@@ -85,93 +89,9 @@ The `runtime` object is the root of the configuration document, and subagents in
 | `log_level` | `debug`, `info`, `warn`, or `error`, from the `config.runtimeDefaults.logging.level` Helm value. |
 | `max_content_length` | The largest A2A request body to accept, in bytes. Zero means unlimited, and an absent field keeps the helper's own default. |
 
-## Configure a BYO Harness
+## Before you begin
 
-A `byo` Harness takes the same fields as any other Harness. Its own block, `spec.byo`, is an empty object, because the image defines the behavior that the other harnesses take settings for.
-
-Save your image, pinned by its `sha256` digest, in an environment variable.
-
-```bash
-export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
-```
-
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: api.kagent.dev/v1alpha3
-kind: Harness
-metadata:
-  name: my-byo-harness
-  namespace: kagent
-spec:
-  byo: {}
-  workload:
-    image: $AGENT_IMAGE
-    command: ["/my-agent"]
-  substrate:
-    workerPoolRef:
-      name: kagent-default
-    snapshotPolicy:
-      location: s3://ate-snapshots/kagent/
-EOF
-```
-
-{{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
-
-| Field | Required | Description |
-| ----- | -------- | ----------- |
-| `byo` | Yes | Selects this harness. The object is always empty, and naming a second harness alongside it is rejected. |
-| `workload.image` | Yes | Your image, pinned by `sha256` digest. A tag alone is rejected, because a revision must be reproducible. |{{% version include-if="1.0.x" %}}
-| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for every other harness. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for the `kagent` harness. The `claude` and `codex` harnesses reject this field. |{{% /version %}}
-| `env` | No | Any setting that your image reads. Each entry takes a literal `value` only. Put credentials in a ModelConfig or a RemoteMCPServer instead. |
-
-An opaque agent's AgentTemplate sets only a description for the agent card. An Agent then pairs it with the Harness.
-
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: api.kagent.dev/v1alpha3
-kind: AgentTemplate
-metadata:
-  name: my-byo-template
-  namespace: kagent
-spec:
-  description: An agent that my own image implements.
----
-apiVersion: api.kagent.dev/v1alpha3
-kind: Agent
-metadata:
-  name: my-byo-agent
-  namespace: kagent
-spec:
-  template:
-    ref:
-      name: my-byo-template
-  harnessRef:
-    name: my-byo-harness
-EOF
-```
-
-To configure the agent from Kubernetes instead, add the fields that any AgentTemplate takes, and read `/config/config.json` in the image. For what those fields mean, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
-
-## Create a BYO Harness in the UI
-
-{{% version include-if="1.0.x" %}}
-The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
-{{% /version %}}
-{{% version exclude-if="1.0.x" %}}
-The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New** > **Harness**, and then select `byo` under **Runtime adapter**.
-{{% /version %}}
-
-{{% version include-if="1.0.x" %}}
-The form asks for the two fields that a `byo` Harness must set, as described in [The A2A contract](#the-a2a-contract): **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create harness** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection. The UI enforces the rule when you author the Harness, and the API enforces it when you apply it.
-{{% /version %}}
-{{% version exclude-if="1.0.x" %}}
-The form asks for the two fields that a `byo` Harness must set, as described in [The A2A contract](#the-a2a-contract): **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection. The UI enforces the rule when you author the Harness, and the API enforces it when you apply it.
-{{% /version %}}
-
-The **Harnesses** tab reports the runtime of each Harness, and shows `byo` for a bring-your-own one.
-
-A BYO image decides its own model calls, so the model is optional on a `byo` agent. The Agent form asks for a model configuration only when the selected Harness is not `byo`, and it warns when the Harness you pair a template with still needs one.
+Get push access to a container registry that your cluster can pull images from. The Harness in [Configure a BYO Harness](#configure-a-byo-harness) pins the image that you push by its `sha256` digest.
 
 ## Build the image
 
@@ -403,6 +323,104 @@ Implement the contract directly:
 The kagent helpers also save the bundle to `/data/kagent/bootstrap/bundle.pb`, and read that file on a restart without calling the service again.
 {{% /tab %}}
 {{< /tabs >}}
+
+## Configure a BYO Harness
+
+A `byo` Harness takes the same fields as any other Harness. Its own block, `spec.byo`, is an empty object, because the image defines the behavior that the other harnesses take settings for.
+
+Save your image, pinned by its `sha256` digest, in an environment variable.
+
+```bash
+export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
+```
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: my-byo-harness
+  namespace: kagent
+spec:
+  byo: {}
+  workload:
+    image: $AGENT_IMAGE
+    command: ["/my-agent"]
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+EOF
+```
+
+{{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
+
+| Field | Required | Description |
+| ----- | -------- | ----------- |
+| `byo` | Yes | Selects this harness. The object is always empty, and naming a second harness alongside it is rejected. |
+| `workload.image` | Yes | Your image, pinned by `sha256` digest. A tag alone is rejected, because a revision must be reproducible. |{{% version include-if="1.0.x" %}}
+| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for every other harness. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for the `kagent` harness. The `claude` and `codex` harnesses reject this field. |{{% /version %}}
+| `env` | No | Any setting that your image reads. Each entry takes a literal `value` only. Put credentials in a ModelConfig or a RemoteMCPServer instead. |
+
+An opaque agent's AgentTemplate sets only a description for the agent card. An Agent then pairs it with the Harness.
+
+```yaml
+kubectl apply -f - <<EOF
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: my-byo-template
+  namespace: kagent
+spec:
+  description: An agent that my own image implements.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: my-byo-agent
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: my-byo-template
+  harnessRef:
+    name: my-byo-harness
+EOF
+```
+
+To configure the agent from Kubernetes instead, add the fields that any AgentTemplate takes, and read `/config/config.json` in the image. For what those fields mean, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
+
+## Create a BYO Harness in the UI
+
+{{% version include-if="1.0.x" %}}
+The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New Harness**, and then select `byo` under **Runtime adapter**.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The [kagent UI]({{< link path="features/ui/launch-ui" >}}) is another route to the same contract. On the **Agents** page, select **New** > **Harness**, and then select `byo` under **Runtime adapter**.
+{{% /version %}}
+
+{{% version include-if="1.0.x" %}}
+The form asks for the two fields that a `byo` Harness must set, as described in [The A2A contract](#the-a2a-contract): **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create harness** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection. The UI enforces the rule when you author the Harness, and the API enforces it when you apply it.
+{{% /version %}}
+{{% version exclude-if="1.0.x" %}}
+The form asks for the two fields that a `byo` Harness must set, as described in [The A2A contract](#the-a2a-contract): **Workload image**, pinned by `sha256` digest, and **Command**, which overrides the image entrypoint. Enter each part of the command and press Enter. **Arguments** is optional. **Create** stays disabled while the form reports a problem, so a `byo` Harness with no command cannot be submitted from the UI either. The rule is the same as the API's `BYO harnesses must specify workload.command` rejection. The UI enforces the rule when you author the Harness, and the API enforces it when you apply it.
+{{% /version %}}
+
+The **Harnesses** tab reports the runtime of each Harness, and shows `byo` for a bring-your-own one.
+
+A BYO image decides its own model calls, so the model is optional on a `byo` agent. The Agent form asks for a model configuration only when the selected Harness is not `byo`, and it warns when the Harness you pair a template with still needs one.
+
+## Clean up
+
+Delete the Agent, the AgentTemplate, and the Harness that you created in [Configure a BYO Harness](#configure-a-byo-harness).
+
+```bash
+kubectl delete agent my-byo-agent -n kagent
+kubectl delete agenttemplate my-byo-template -n kagent
+kubectl delete harness my-byo-harness -n kagent
+```
 
 ## Known limitations
 

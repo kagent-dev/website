@@ -271,7 +271,7 @@ Different components between the browser and the model enforce the attachment li
 
 The UI falls back to the file extension when the browser does not report a media type for a file, or reports the wrong one. For example, browsers do not report a media type for `.md` files.
 
-If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#proxy-shapes" >}}).
+If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#configure-the-reverse-proxy" >}}).
 
 ## Check Agent Substrate capacity
 
@@ -348,6 +348,12 @@ ui:
 ```
 
 The `parentRefs` field is required when `enabled` is `true`, and it must reference a `Gateway` that already exists. The `HTTPRoute` resource also requires the Gateway API custom resource definitions (`gateway.networking.k8s.io/v1`) in the cluster.
+
+{{% version exclude-if="1.0.x" %}}
+## Clean up
+
+If you created the example agents with the [Quickstart](#quickstart), delete the resources that its **Summary** step listed.
+{{% /version %}}
 
 ## Next steps
 

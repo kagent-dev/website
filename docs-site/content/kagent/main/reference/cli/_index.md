@@ -4,6 +4,8 @@ description: Review the reference docs for the kagent CLI commands.
 weight: 30
 ---
 
+{{< tutorial-banner >}}
+
 Review the commands and flags of the kagent CLI.
 
 - [`kagent agent`]({{< link path="reference/cli/kagent-agent" >}}) - Discover agents and work with their conversations

@@ -62,6 +62,8 @@ The lifecycle methods follow these rules.
 
 ## Create a Sandbox
 
+Find a template, and then create a Sandbox from it or reuse a ready Sandbox that you already have. The request ID makes the create call safe to retry.
+
 1. List the templates in the `kagent` namespace.
    ```bash
    grpcurl -plaintext -d '{"namespace":"kagent"}' \
@@ -147,6 +149,8 @@ The lifecycle methods follow these rules.
    ```
 
 ## Run a program against a file
+
+Write an input file into the Sandbox, start a process that reads it, and stream the process's output until it exits. Then read the result file back from the Sandbox.
 
 1. Write an input file into the Sandbox. The `chunk` field takes the file content in base64, and a relative `path` resolves against `/data/workspace`. The `mode` field takes decimal Unix permission bits, such as `420` for `0644`.
    ```bash

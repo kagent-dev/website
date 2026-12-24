@@ -31,6 +31,8 @@ Review the following table of kagent tools. Bind only the tools that the agent n
 
 ## Create the agent
 
+Create an agent whose AgentTemplate binds the sandbox tools from the `kagent-api` MCP server. Its system prompt tells the agent to create one Sandbox for each request, run the program in it, and delete the Sandbox before it answers.
+
 1. Apply an AgentTemplate that binds the sandbox tools, and an Agent that pairs it with a Harness.
    ```yaml
    kubectl apply -f - <<EOF
@@ -108,6 +110,8 @@ Review the following table of kagent tools. Bind only the tools that the agent n
    ```
 
 ## Run code through the agent
+
+Send the agent a request that it can answer only by running code. Then check the tools that the agent called, and confirm that it deleted the Sandbox that it created.
 
 1. Start a Session with the agent, and send it a request.
    ```bash

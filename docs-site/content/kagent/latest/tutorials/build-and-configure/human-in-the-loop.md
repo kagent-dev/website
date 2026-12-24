@@ -100,7 +100,7 @@ EOF
 {{% /tab %}}
 
 {{% tab name="YAML" %}}
-You approve or reject a call in the chat of the kagent UI. Follow the steps in the kagent UI tab. To answer a pause from a client of your own instead, see [Implement a client that supports human approval]({{< link path="features/agents/human-in-the-loop#implement-a-client-that-supports-human-approval" >}}).
+You approve or reject a call in the chat of the kagent UI. Follow the steps in the kagent UI tab. To answer a pause from a client of your own instead, see [Implement a client that supports human approval]({{< link path="features/agents/human-in-the-loop-client#implement-a-client-that-supports-human-approval" >}}).
 {{% /tab %}}
 {{< /tabs >}}
 
