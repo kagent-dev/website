@@ -102,6 +102,7 @@ The AgentTemplate decides that a turn pauses, and the client that raised the tur
 
 | Client | HITL |
 | ------ | ---- |
+| The {{< reuse "kagent-docs/snippets/name-product.md" >}} UI | Supported. The UI requests the extension on every message, shows each pause in the conversation, and sends the person's answer.{{% upstream %}} For a walkthrough, see the [Human in the loop tutorial]({{< link path="tutorials/build-and-configure/human-in-the-loop" >}}).{{% /upstream %}} |
 | Your own A2A client | Supported. Request the extension URI and handle every payload type. |
 | An {{< gloss "MCP" >}}MCP{{< /gloss >}} client that supports tasks | Supported. The `invoke_agent` tool returns a task, and input requests surface as MCP elicitations. |
 | The kagent CLI | Not supported. `kagent agent invoke` does not request the extension, so a turn that pauses stays at `INPUT_REQUIRED` and the CLI cannot answer it. The CLI reports `Input required to continue this Session.` and stops there. |
