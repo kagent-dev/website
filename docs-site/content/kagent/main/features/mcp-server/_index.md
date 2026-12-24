@@ -47,7 +47,7 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
    ```
    {{% /tab %}}
    {{% tab name="Codex" %}}
-   Add the server to the [Codex CLI](https://developers.openai.com/codex/mcp/).
+   Add the server to the [Codex CLI](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
    ```bash
    codex mcp add kagent --url http://localhost:8083/mcp
    ```
