@@ -271,7 +271,7 @@ Different components between the browser and the model enforce the attachment li
 
 The UI falls back to the file extension when the browser does not report a media type for a file, or reports the wrong one. For example, browsers do not report a media type for `.md` files.
 
-If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#proxy-shapes" >}}).
+If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#configure-the-reverse-proxy" >}}).
 
 ## Check Agent Substrate capacity
 
