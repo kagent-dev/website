@@ -24,9 +24,9 @@ Every ModelConfig has the following fields, regardless of the provider that it n
 | `stream` | Whether the agent streams its model calls. Defaults to `true`. To understand when to turn streaming off, see [Turn off model streaming](#turn-off-model-streaming). |
 | Provider block | A block named after the provider, such as `openAI` or `bedrock`, holding the settings that only that provider takes. An empty block is valid when the provider does not take extra settings. |
 
-Credentials typically come from a Kubernetes Secret in the same namespace as the ModelConfig. The `apiKeySecret` field names the Secret, and `apiKeySecretKey` names the key within that Secret. Instead, a ModelConfig can forward the caller's token or send a token that identifies the Actor, as the following sections describe.
+Credentials typically come from a Kubernetes Secret in the same namespace as the ModelConfig. The `apiKeySecret` field names the Secret, and `apiKeySecretKey` names the key within that Secret. Instead, a ModelConfig can forward the caller's token{{% version exclude-if="1.0.x" %}}, exchange the Actor token for a provider token{{% /version %}}, or send a token that identifies the Actor, as the following sections describe.
 
-A ModelConfig sets at most one of `apiKeySecret`, `tokenPassthrough`, and `actorJwt`. Omit the fields that you do not use, because `tokenPassthrough: false` still counts as a set field. To review every ModelConfig field, including its type, default, and validation rules, see the [API reference]({{< link path="reference/api-ref#modelconfigspec" >}}).
+{{% version include-if="1.0.x" %}}A ModelConfig sets at most one of `apiKeySecret`, `tokenPassthrough`, and `actorJwt`.{{% /version %}}{{% version exclude-if="1.0.x" %}}A ModelConfig sets at most one of `apiKeySecret`, `tokenPassthrough`, `actorJwt`, and `tokenExchange`.{{% /version %}} Omit the fields that you do not use, because `tokenPassthrough: false` still counts as a set field. To review every ModelConfig field, including its type, default, and validation rules, see the [API reference]({{< link path="reference/api-ref#modelconfigspec" >}}).
 
 ### Forward the caller's token
 
@@ -66,6 +66,37 @@ The following fields set the token that the endpoint receives.{{% upstream %}} F
 | `actorJwt.expirationSeconds` | Optional. The token lifetime, between 300 and 3600 seconds. Defaults to 900. |
 
 Use `actorJwt` only with an endpoint that you configure, because the endpoint must accept a token that Agent Substrate issues. kagent does not exchange the Actor token for a provider credential. The API server rejects `actorJwt` on the `Bedrock`, `Ollama`, `GeminiVertexAI`, `AnthropicVertexAI`, and `SAPAICore` providers, because those providers require provider-issued credentials. On the `Gemini` provider, the gateway sends the token as `Authorization: Bearer <token>` instead of in the `x-goog-api-key` header. When `actorJwt` is set, `defaultHeaders` cannot override the credential header.
+
+{{% version exclude-if="1.0.x" %}}
+### Exchange the Actor token {#exchange-the-actor-token}
+
+Some model endpoints trust only a token endpoint, not the Agent Substrate issuer directly. For these endpoints, set `tokenExchange` on the ModelConfig. The egress gateway mints an Actor token, exchanges that token at the token endpoint, and sends the exchanged token in the provider's credential header.
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: llm-gateway
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: gpt-4.1-mini
+  openAI:
+    baseUrl: https://llm-gateway.example.com/v1
+  tokenExchange:
+    tokenUrl: https://sts.example.com/v1/token
+    subjectActorJwt:
+      audiences: [model-sts]
+      expirationSeconds: 900
+    audiences: [llm-gateway]
+    scopes: [invoke]
+```
+
+The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}). The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. If the endpoint uses a private certificate authority, configure that trust on the Agent Substrate egress gateway with the Substrate chart's `atenetEgress.tokenExchangeCABundle` value.
+
+The API server rejects `tokenExchange` on the `Bedrock`, `Ollama`, `GeminiVertexAI`, `AnthropicVertexAI`, and `SAPAICore` providers. On the `Gemini` provider, the gateway sends the exchanged token as `Authorization: Bearer <token>` instead of in the `x-goog-api-key` header. When `tokenExchange` is set, `defaultHeaders` cannot override the credential header.
+
+{{% /version %}}
 
 ### Turn off model streaming
 

@@ -105,6 +105,36 @@ The following fields set the token that the server receives.{{% upstream %}} For
 
 A RemoteMCPServer sets at most one of `actorJwt` and `tokenPassthrough`, and `headersFrom` cannot set an `Authorization` header alongside `actorJwt`. Because the controller does not have an Actor token, kagent turns off controller-side tool discovery for this server automatically. The server does not need a `kagent.dev/discovery` label. The server's tools do not appear in the UI tool picker, and the agent discovers them at runtime. To bind specific tools, name them in the binding's `tools` list.
 
+{{% version exclude-if="1.0.x" %}}
+### Token exchange authentication {#token-exchange-authentication}
+
+Some MCP servers trust only a token endpoint, not the Agent Substrate issuer directly. For these servers, set `tokenExchange` on the RemoteMCPServer. The egress gateway mints an Actor token, exchanges that token at the token endpoint, and sends the exchanged token as `Authorization: Bearer <token>`.
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: agent-mcp-server
+  namespace: kagent
+spec:
+  description: An MCP server that authenticates exchanged Actor tokens.
+  url: https://mcp.example.com/mcp
+  protocol: STREAMABLE_HTTP
+  tokenExchange:
+    tokenUrl: https://sts.example.com/v1/token
+    subjectActorJwt:
+      audiences: [mcp-sts]
+      expirationSeconds: 900
+    audiences: [agent-mcp]
+    scopes: [tools]
+```
+
+The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}). The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. If the endpoint uses a private certificate authority, configure that trust on the Agent Substrate egress gateway with the Substrate chart's `atenetEgress.tokenExchangeCABundle` value.
+
+A RemoteMCPServer sets at most one of `actorJwt`, `tokenExchange`, and `tokenPassthrough`. The `headersFrom` field cannot set an `Authorization` header alongside `tokenExchange`. Because the controller does not have an Actor token to exchange, kagent turns off controller-side tool discovery for this server automatically. The server's tools do not appear in the UI tool picker, and the agent discovers them at runtime.
+
+{{% /version %}}
+
 ### Share an MCP server across namespaces
 
 A platform team can run one RemoteMCPServer in a shared namespace and let agents in other namespaces bind it. Sharing works only when every one of the following conditions is met:
