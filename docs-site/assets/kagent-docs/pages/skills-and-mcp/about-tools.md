@@ -129,7 +129,7 @@ spec:
     scopes: [tools]
 ```
 
-The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}). The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. If the endpoint uses a private certificate authority, configure that trust on the Agent Substrate egress gateway with the Substrate chart's `atenetEgress.tokenExchangeCABundle` value.
+The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions and the setup for a token endpoint with a private certificate authority, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}).
 
 A RemoteMCPServer sets at most one of `actorJwt`, `tokenExchange`, and `tokenPassthrough`. The `headersFrom` field cannot set an `Authorization` header alongside `tokenExchange`. Because the controller does not have an Actor token to exchange, kagent turns off controller-side tool discovery for this server automatically. The server's tools do not appear in the UI tool picker, and the agent discovers them at runtime.
 

@@ -164,7 +164,7 @@ The gateway intercepts HTTPS so that it can authorize each request and inject cr
 - Revoking a grant stops new connections only. An open connection continues until either side closes it or the Actor suspends.
 - The server name is the only name that the gateway checks. Behind a shared address, such as a content delivery network, a client can name a granted host in the handshake and reach another site inside the connection.
 
-Prefer a `destinations` entry whenever the client can trust the gateway certificate authority.
+Prefer a `destinations` entry whenever the client can trust the gateway CA.
 
 1. Create an EgressPolicy with a `tlsPassthrough` entry. The following policy grants HTTPS access to the npm registry and passes TLS through to the build cache.
    ```yaml
@@ -367,9 +367,9 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
 {{% version exclude-if="1.0.x" %}}
 ### Exchange the Actor token {#exchange-the-actor-token}
 
-Some destinations trust only a token endpoint, not the Agent Substrate issuer directly. For these destinations, use `tokenExchange` to exchange the Actor token for an access token that the destination accepts. The gateway does not send client credentials to the token endpoint, so the endpoint must accept the Actor token as the only credential.
+Some destinations trust only a token endpoint, not the Agent Substrate issuer directly. For these destinations, use `tokenExchange` to exchange the Actor token for an access token that the destination accepts, as defined by OAuth 2.0 Token Exchange (RFC 8693). The gateway does not send client credentials to the token endpoint, so the endpoint must accept the Actor token as the only credential. When the token endpoint uses a private CA, store the CA in a ClusterTrustBundle named `atenet-token-exchange-ca`. To use another ClusterTrustBundle or a ConfigMap key in the Agent Substrate namespace, set the Substrate chart's `atenetEgress.tokenExchangeCABundle` value. The gateway reads the CA at startup, so restart the `atenet-egress` Deployment after each change.
 
-1. Create an EgressPolicy with a credential rule that sets `tokenExchange`. The gateway mints the Actor token and sends the token to the token endpoint as the `subject_token`. The gateway replaces the header's placeholder value with the access token that the endpoint returns.
+1. Create an EgressPolicy with a credential rule that sets `tokenExchange`. The gateway sends the Actor token to the token endpoint as the `subject_token`, and replaces the header's placeholder value with the returned access token.
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: api.kagent.dev/v1alpha3
@@ -401,9 +401,9 @@ Some destinations trust only a token endpoint, not the Agent Substrate issuer di
    | ----- | ----------- |
    | `rules[].tokenExchange.tokenUrl` | The HTTPS token endpoint. The URL must use a DNS hostname and cannot include user information, a query string, or a fragment. The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. |
    | `rules[].tokenExchange.subjectActorJwt.audiences` | The audiences for the Actor token that the gateway sends to the token endpoint. The token endpoint checks this audience. The API server rejects the reserved value `kagent-runtime`. |
-   | `rules[].tokenExchange.subjectActorJwt.expirationSeconds` | Optional. The Actor token lifetime, between 300 and 3600 seconds. Defaults to 900. |
+   | `rules[].tokenExchange.subjectActorJwt.expirationSeconds` | Optional. The Actor token lifetime, between 300 and 3600 seconds. Defaults to 900. Some token endpoints end the exchanged token when the Actor token expires. |
    | `rules[].tokenExchange.audiences` | Optional. Target services of the exchanged token. Each value is sent as a separate `audience` parameter. |
-   | `rules[].tokenExchange.resources` | Optional. Target resources of the exchanged token. Each value must be an absolute URI without a fragment, and is sent as a separate `resource` parameter. |
+   | `rules[].tokenExchange.resources` | Optional. Target resources of the exchanged token. Each value must be an absolute Uniform Resource Identifier (URI) without a fragment, and is sent as a separate `resource` parameter. |
    | `rules[].tokenExchange.scopes` | Optional. Permissions to request on the exchanged token. The gateway joins the values into the `scope` parameter. |
    | `rules[].tokenExchange.requestedTokenType` | Optional. The `requested_token_type` parameter, such as `urn:ietf:params:oauth:token-type:access_token`. |
    | `rules[].tokenExchange.additionalParameters` | Optional. Extra form parameters for the token endpoint, up to 16 entries. Names can repeat, but parameter names cannot be RFC 8693 parameters that `tokenExchange` sets through its own fields, such as `subject_token`, `resource`, `audience`, `scope`, or `requested_token_type`. Parameter values are stored in plain text, so do not put secrets in them. |
@@ -429,8 +429,6 @@ Some destinations trust only a token endpoint, not the Agent Substrate issuer di
    curl -H 'Authorization: Bearer kagent-credential-injected' \
      https://tickets.example.com/tickets
    ```
-
-If the token endpoint uses a private certificate authority, configure that trust on the Agent Substrate egress gateway. Set the Substrate chart's `atenetEgress.tokenExchangeCABundle` value to add the certificate authority to the gateway's roots. The gateway reads the trust bundle at startup. Restart the `atenet-egress` Deployment after you change the value.
 
 ### Use an external credential provider {#use-an-external-credential-provider}
 

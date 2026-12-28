@@ -92,7 +92,7 @@ spec:
     scopes: [invoke]
 ```
 
-The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}). The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. If the endpoint uses a private certificate authority, configure that trust on the Agent Substrate egress gateway with the Substrate chart's `atenetEgress.tokenExchangeCABundle` value.
+The `tokenExchange` field uses the same settings that an EgressPolicy credential rule uses. For the field descriptions and the setup for a token endpoint with a private certificate authority, see [Exchange the Actor token]({{< link path="features/policies#exchange-the-actor-token" >}}).
 
 The API server rejects `tokenExchange` on the `Bedrock`, `Ollama`, `GeminiVertexAI`, `AnthropicVertexAI`, and `SAPAICore` providers. On the `Gemini` provider, the gateway sends the exchanged token as `Authorization: Bearer <token>` instead of in the `x-goog-api-key` header. When `tokenExchange` is set, `defaultHeaders` cannot override the credential header.
 
