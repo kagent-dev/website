@@ -54,9 +54,8 @@ Each runtime creates spans for the request, the agent invocation, the model call
 
 | Span | Runtime | When it is created |
 | ---- | ------- | ------------------ |
-| `lf.a2a.v1.A2AService/SendMessage` | `kagent`, `codex`, `claude` | Once per request, as the root of the runtime's half of the trace. The runtime creates it when it accepts the A2A call from the controller. The controller reports spans of the same name for its own side of the call. |{{% version include-if="1.1.x,1.0.x" %}}
-| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the `a2a.method` and `a2a.task.state` attributes. |{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}
-| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the `a2a.method.name` and `a2a.task.state` attributes. |{{% /version %}}
+| `lf.a2a.v1.A2AService/SendMessage` | `kagent`, `codex`, `claude` | Once per request, as the root of the runtime's half of the trace. The runtime creates it when it accepts the A2A call from the controller. The controller reports spans of the same name for its own side of the call. |
+| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the {{% version include-if="1.1.x,1.0.x" %}}`a2a.method`{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}`a2a.method.name`{{% /version %}} and `a2a.task.state` attributes. |
 | `invoke_agent <agent>` | `kagent`, `codex`, `claude` | Once per request, named for the {{< gloss "Agent" >}}Agent{{< /gloss >}} that serves it, with each hyphen replaced by an underscore. The Agent `my-first-agent` produces `invoke_agent my_first_agent`, while its service name keeps the hyphens, so the two spellings differ. On the `codex` and `claude` runtimes, this span is the request span, in place of `a2a.request`. |
 | `generate_content <model>` | `kagent` | Once per model call, named for the model that was called. |
 | `chat <model>` | `codex`, `claude` | Once per model call, named for the model that was called. One span covers a call and its automatic retries. For a retried call, the span includes `kagent.inference.retry.count`. For a call that ends without final usage, the span includes `kagent.inference.usage_partial=true`, so its output tokens are a lower bound. |{{% version include-if="1.0.x" %}}
