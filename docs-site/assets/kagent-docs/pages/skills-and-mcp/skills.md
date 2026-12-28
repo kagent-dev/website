@@ -1,12 +1,21 @@
 A **{{< gloss "Skill" >}}skill{{< /gloss >}}** packages a piece of know-how that an agent can pick up: a set of instructions, together with whatever scripts, command-line tools, or reference files those instructions depend on. You attach a skill to an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} by specifying where it comes from, and kagent fetches it and places it where the agent can find it.
 
-## About
+## About skills
 
 A skill is a directory whose root holds a `SKILL.md` file. That file carries front matter naming the skill and describing what it is for, followed by the instructions themselves.
 
 The description makes a skill usable. When an agent starts, it reads the front matter of every skill that is attached to it. The agent then offers those skills to the model as tools that the model can call. The model chooses a skill from its description in the same way that it chooses any other tool. A description that states plainly when to use the skill therefore matters more than the length of the instructions behind it.
 
 A skill can be published on its own, or bundled with other skills in a {{< gloss "Plugin" >}}plugin{{< /gloss >}}. For what a plugin contains and how to attach one, see [Plugins]({{< link path="features/skills-and-mcp/plugins" >}}).
+
+## Before you begin
+
+1. Publish the skill to a source that kagent can fetch, and note its pinned reference. The example on this page uses an OCI image pinned by digest. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable). To package and publish a skill, see [Add a skill]({{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}).
+
+2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}, which kagent creates from the model provider API key that you give at installation. The command returns the ModelConfig.
+   ```bash
+   kubectl get modelconfig default-model-config -n kagent
+   ```
 
 ## Attach skills to an AgentTemplate
 
@@ -105,3 +114,19 @@ kagent checks skill names before it fetches anything. These rules apply to every
 
 - A name must be a single path component. A name containing a slash, or a name of `.` or `..`, is rejected.
 - Names must be unique across the whole AgentTemplate. Because standalone skills and plugin skills are mounted into the same place, a standalone skill cannot reuse the name of an enabled plugin skill, and two plugins cannot both contribute the same name.
+
+## Clean up
+
+Delete the AgentTemplate that you created in [Attach skills to an AgentTemplate](#attach-skills-to-an-agenttemplate).
+
+```bash
+kubectl delete agenttemplate incident-responder -n kagent
+```
+
+## Next steps
+
+{{< cards >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/add-a-skill" >}}` title="Add a skill" subtitle="Package know-how as a skill, publish it as an image, and attach it to an agent." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/plugins" >}}` title="Plugins" subtitle="Attach several skills and MCP servers as one bundle." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind MCP tools and subagents alongside the agent's skills." >}}
+{{< /cards >}}

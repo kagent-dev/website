@@ -1,5 +1,18 @@
 The `kagent sandbox` commands give a person or a script a scratch environment on demand. In this guide, you create a Sandbox, run a script against a file that you upload, download the result, and then walk the Sandbox through its lifecycle.
 
+## About the sandbox commands
+
+The `kagent sandbox` commands call the same Sandbox services as the gRPC API and the MCP server. Each command acts as your identity, so `kagent sandbox list` returns only the Sandboxes that you created. The commands fall into four groups, one for each part of the Sandbox service that they reach.
+
+| Group | Commands | What they cover |
+| ----- | -------- | --------------- |
+| Templates | `templates` | Lists the SandboxTemplates in a namespace. |
+| Lifecycle | `create`, `get`, `list`, `suspend`, `resume`, `delete` | Creates a Sandbox, reads its state, and moves it through its lifecycle. |
+| Processes | `exec`, `process`, `wait`, `kill` | Runs a command in a Sandbox, reads the state of a process, waits for a process to exit, and stops a process. |
+| Files | `upload`, `download` | Copies files between your machine and a Sandbox. |
+
+A Sandbox lives until you delete it or its time to live (TTL) expires. The TTL defaults to one hour, and the installation caps it at 24 hours. An operator can change both values.
+
 ## Before you begin
 
 1. {{< reuse "kagent-docs/snippets/install-cli.md" >}}
@@ -9,6 +22,8 @@ The `kagent sandbox` commands give a person or a script a scratch environment on
 3. To read the Sandbox ID from the CLI's JSON output, install [`jq`](https://jqlang.org/download/).
 
 ## Create a Sandbox
+
+Create a Sandbox from a SandboxTemplate, and wait until it is ready for commands. The later sections of this guide run against the Sandbox that you create here.
 
 1. List the templates that you can create a Sandbox from. The list includes only the templates in the namespace that `--namespace` selects, which defaults to `kagent`.
    ```bash
@@ -50,6 +65,8 @@ The `kagent sandbox` commands give a person or a script a scratch environment on
    To see every Sandbox that you own, run `kagent sandbox list`. The list does not include other users' Sandboxes.
 
 ## Run commands and move files
+
+Run a command in the Sandbox, and then move files across it. You upload a script and an input file, run the script, and download the result to your machine.
 
 1. Run a command. The CLI prints the process ID when the process starts, streams the output, and reports the exit code when the process finishes.
    ```bash

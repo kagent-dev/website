@@ -308,6 +308,8 @@ jobs:
               # No --link-prefix on 0.x: it is not rebased into the enterprise
               # hub, so its generated cross-links stay root-relative URLs.
               KAGENT_CLI_LINK_PREFIX=""
+              # 0.x section landing pages carry no tutorial banner.
+              KAGENT_CLI_BANNER=false
               # 0.x predates Harness and pins no runtime image, and its pages
               # read none of the 1.x-only conrefs.
               WITH_RUNTIME_IMAGES=false
@@ -331,6 +333,8 @@ jobs:
               # pages are rebased into the enterprise docs hub, so their
               # cross-links must not hardcode the version segment.
               KAGENT_CLI_LINK_PREFIX=reference/cli
+              # Every 1.x section landing page opens with a tutorial banner.
+              KAGENT_CLI_BANNER=true
               WITH_RUNTIME_IMAGES=true
               WITH_KMCP=true
               # The flat conrefs are read by latest/ and main/ pages alike, so
@@ -351,6 +355,7 @@ jobs:
             echo "KAGENT_CLI_DIR=docs-site/content/kagent/$LINE/$SECTION/cli"
             echo "KAGENT_CLI_URL_PREFIX=/docs/kagent/$LINE/$SECTION/cli"
             echo "KAGENT_CLI_LINK_PREFIX=$KAGENT_CLI_LINK_PREFIX"
+            echo "KAGENT_CLI_BANNER=$KAGENT_CLI_BANNER"
             echo "API_TITLE=$API_TITLE"
             echo "API_LINK_TITLE=$API_LINK_TITLE"
             echo "API_DESC=$API_DESC"
@@ -1241,12 +1246,17 @@ jobs:
           if [ -n "$KAGENT_CLI_LINK_PREFIX" ]; then
             LINK_PREFIX_ARG=(--link-prefix "$KAGENT_CLI_LINK_PREFIX")
           fi
+          BANNER_ARG=()
+          if [ "$KAGENT_CLI_BANNER" = "true" ]; then
+            BANNER_ARG=(--banner)
+          fi
           python3 scripts/generate-cli-docs.py \
             --binary /tmp/kagent-cli \
             --display-name kagent \
             --out-dir "$KAGENT_CLI_DIR" \
             --url-prefix "$KAGENT_CLI_URL_PREFIX" \
             "${LINK_PREFIX_ARG[@]}" \
+            "${BANNER_ARG[@]}" \
             --weight "$CLI_WEIGHT"
 
       - name: Generate kmcp CLI reference docs

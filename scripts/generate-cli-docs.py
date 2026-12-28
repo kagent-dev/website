@@ -422,6 +422,14 @@ def main() -> int:
             "below are independent of this and always start at 10."
         ),
     )
+    parser.add_argument(
+        "--banner",
+        action="store_true",
+        help=(
+            "Open _index.md with the tutorial-banner shortcode, as every 1.x "
+            "section landing page does. Omit for 0.x, whose pages carry none."
+        ),
+    )
     args = parser.parse_args()
     url_prefix = args.url_prefix.rstrip("/")
 
@@ -465,6 +473,10 @@ def main() -> int:
         yaml.safe_dump(index_frontmatter_data, sort_keys=False, allow_unicode=True).rstrip("\n"),
         "---",
         "",
+    ]
+    if args.banner:
+        index_lines += ["{{< tutorial-banner >}}", ""]
+    index_lines += [
         f"Review the commands and flags of the {args.display_name} CLI.",
         "",
     ]

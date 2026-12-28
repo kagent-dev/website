@@ -10,8 +10,6 @@ disableCards: true
 
 {{< tutorial-banner >}}
 
-Have agents hand work to each other, and call any agent over the Agent2Agent (A2A) protocol.
-
 {{< cards cols="3" >}}
   {{< card title="Delegate work to another agent" subtitle="Example: bind one AgentTemplate to another as a subagent tool." path="/tutorials/connect-agents/agent-delegation/" icon="/icons/example-delegation.svg" >}}
   {{< card title="Call an agent over A2A" subtitle="Example: read an Agent's card, send it a message, and stream a reply." path="/tutorials/connect-agents/a2a-agents/" icon="/icons/example-a2a.svg" >}}

@@ -2,7 +2,7 @@ A {{< gloss "Session" >}}Session{{< /gloss >}} remembers its own conversation, b
 
 Memory is configured on the Harness rather than on an AgentTemplate, so it applies to every agent that the Harness runs.
 
-## How an agent uses memory
+## About agent memory
 
 Enabling memory adds three tools to every agent on the Harness, and appends a short instruction to its system prompt telling it that the tools exist.
 
@@ -247,6 +247,16 @@ Changing `ttlDays` on the Harness applies to memories written by Sessions create
 - **Memories are deleted for an agent and user together.** `Delete` clears everything for that pair, and no call removes a single memory.
 - **Memories are not shared between agents.** Each agent has its own store, so one agent cannot read what another learned, even on the same Harness and for the same user.
 - **The memory implementation is not pluggable.** kagent builds on the Google Agent Development Kit (ADK) memory implementation, and it cannot be swapped for another memory system. To use an alternative, run it as a Model Context Protocol (MCP) server, [bind it as a tool]({{< link path="features/skills-and-mcp/about-tools" >}}), and instruct the agent to use that instead of the built-in tools.
+
+## Clean up
+
+Turn off memory and delete the embedding ModelConfig. Removing the `memory` block builds a new revision for every Agent that uses the Harness. The memory tables stay in the database.
+
+```bash
+kubectl patch harness my-first-harness -n kagent --type=json \
+  -p='[{"op": "remove", "path": "/spec/kagent/memory"}]'
+kubectl delete modelconfig embedding-model-config -n kagent
+```
 
 ## Next steps
 

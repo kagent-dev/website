@@ -1,6 +1,12 @@
 A Harness defines how an agent is allowed to run. It names what executes the agent, the container image to start from, and the Agent Substrate capacity and snapshot storage that the agent runs on. A Harness runs nothing by itself. To run an agent, create an Agent that references a Harness and an AgentTemplate, which supplies the system prompt, the model, and the tools.
 
-This page covers the Harness schema, the four harnesses, and what each one supports. For the concept and how it relates to the other resources, see the [core concepts]({{< link path="overview/core-concepts#harness" >}}).
+## About harnesses
+
+Because the AgentTemplate supplies the behavior, one AgentTemplate can run on several Harnesses. For the concept and how it relates to the other resources, see the [core concepts]({{< link path="overview/core-concepts#harness" >}}).
+
+## Before you begin
+
+Install kagent, as described in [Install kagent]({{< link path="setup" >}}). The installation creates the `kagent-default` WorkerPool that the examples on this page schedule onto.
 
 ## Configure a Harness
 
@@ -132,6 +138,55 @@ The agent chat in the kagent UI offers file attachments only on the `kagent` har
 {{% version exclude-if="1.0.x" %}}
 In the kagent UI, the conversation view offers file attachments only for agents on the `kagent` harness. For an agent on a `byo`, `codex`, or `claude` Harness, you cannot attach files to a message. For the file types and size limits that the UI enforces, see [Attach files to a message]({{< link path="features/ui/launch-ui#attach-files-to-a-message" >}}).
 {{% /version %}}
+
+### Model provider support
+
+The harness that an agent runs on decides which ModelConfig it can use. The following table covers every value that the ModelConfig `provider` field accepts, including the three that no harness accepts with a credential Secret.
+
+| Provider | `kagent` | `byo` | `codex` | `claude` |
+| -------- | :------: | :---: | :-----: | :------: |
+| `OpenAI` | ✅ | ✅ | ✅ | ❌ |
+| `Anthropic` | ✅ | ✅ | ❌ | ✅ |
+| `Bedrock` | ✅ | ✅ | ✅ | ✅ |
+| `AzureOpenAI` | ✅ | ✅ | ❌ | ❌ |
+| `Gemini` | ✅ | ✅ | ❌ | ❌ |
+| `Mistral` | ✅ | ✅ | ❌ | ❌ |
+| `Ollama` | ✅ | ✅ | ❌ | ❌ |
+| `Foundry` | ✅ | ✅ | ❌ | ❌ |
+| `AnthropicVertexAI` | ❌ | ❌ | ❌ | ❌ |
+| `GeminiVertexAI` | ❌ | ❌ | ❌ | ❌ |
+| `SAPAICore` | ❌ | ❌ | ❌ | ❌ |
+
+kagent reaches a model provider through the egress gateway, which reads the credential and adds it to each request as an HTTP header. However, the following providers authenticate in a way that this design cannot serve:
+
+* `AnthropicVertexAI` and `GeminiVertexAI` authenticate with a Google service account key, which kagent would have to mount as a file. An Actor does not take volumes, so a ModelConfig that names a credential Secret is rejected with `ModelConfig requires volume mounts unsupported by Substrate ActorTemplate`.
+* `SAPAICore` authenticates with an OAuth client ID and secret, which the runtime exchanges for a token itself. A ModelConfig that names a credential Secret is rejected with `environment credential "<name>" cannot use gateway header injection`.
+
+Some supported combinations still carry restrictions.
+
+| Combination | Restriction |
+| ----------- | ----------- |{{% version include-if="1.1.x,1.0.x" %}}
+| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}
+| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and accepts `openAI.reasoningEffort` to set the model reasoning effort. When `openAI.reasoningEffort` is omitted, the selected model's default effort applies. The combination does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}
+| `codex` with `Bedrock` | Accepts only OpenAI `gpt-*` model IDs, and does not accept any `bedrock` setting beyond `region`. |
+| `claude` with `Anthropic` | Does not accept any `anthropic` setting beyond `baseUrl`. |
+| `claude` with `Bedrock` | Does not accept any `bedrock` setting beyond `region`. |
+| `Bedrock` on any harness | The Secret must contain an `AWS_BEARER_TOKEN_BEDROCK` key. A Secret of IAM access keys is rejected with `cannot use gateway header injection`, because IAM signs each request locally. |
+| `codex` and `claude` with any provider | Neither harness accepts a ModelConfig that sets `defaultHeaders`, `tls`, or `tokenPassthrough`. |
+
+### Tool and skill support
+
+The `kagent` harness accepts every AgentTemplate feature. Codex and Claude run agentic loops of their own, so each constrains what an AgentTemplate can ask for. The `byo` harness takes the same set as the `kagent` harness, apart from structured output.
+
+| Constraint | Applies to |
+| ---------- | ---------- |
+| A subagent binding cannot itself carry tools, skills, plugins, or nested agents, and must use the same provider and credentials as the agent that binds it. | `codex`, `claude` |
+| The agent sees every tool that an {{< gloss "MCP" >}}MCP{{< /gloss >}} server offers, because Claude does not support partial tool selection. A binding that names a subset of tools binds the whole server instead. The Agent still reconciles, and reports the decision in `status.warnings` as `Claude RemoteMCPServer "<name>" does not support partial tool selection`. | `claude` |
+| A RemoteMCPServer must use the `STREAMABLE_HTTP` protocol. `SSE` is rejected. | `codex` |
+| A RemoteMCPServer that sets `tokenPassthrough` is rejected. | `codex`, `claude` |
+| Structured output is rejected, with `Harness runtime "<name>" does not support structured output`. | `codex`, `claude`, `byo` |
+
+For more information about what an AgentTemplate can bind, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
 
 ### kagent harness
 
@@ -372,55 +427,6 @@ Each new Session gets an independent writable copy of the prepared checkout. Whe
 
 {{% /version %}}
 
-## Model provider support
-
-The harness that an agent runs on decides which ModelConfig it can use. The following table covers every value that the ModelConfig `provider` field accepts, including the three that no harness accepts with a credential Secret.
-
-| Provider | `kagent` | `byo` | `codex` | `claude` |
-| -------- | :------: | :---: | :-----: | :------: |
-| `OpenAI` | ✅ | ✅ | ✅ | ❌ |
-| `Anthropic` | ✅ | ✅ | ❌ | ✅ |
-| `Bedrock` | ✅ | ✅ | ✅ | ✅ |
-| `AzureOpenAI` | ✅ | ✅ | ❌ | ❌ |
-| `Gemini` | ✅ | ✅ | ❌ | ❌ |
-| `Mistral` | ✅ | ✅ | ❌ | ❌ |
-| `Ollama` | ✅ | ✅ | ❌ | ❌ |
-| `Foundry` | ✅ | ✅ | ❌ | ❌ |
-| `AnthropicVertexAI` | ❌ | ❌ | ❌ | ❌ |
-| `GeminiVertexAI` | ❌ | ❌ | ❌ | ❌ |
-| `SAPAICore` | ❌ | ❌ | ❌ | ❌ |
-
-kagent reaches a model provider through the egress gateway, which reads the credential and adds it to each request as an HTTP header. However, the following providers authenticate in a way that this design cannot serve:
-
-* `AnthropicVertexAI` and `GeminiVertexAI` authenticate with a Google service account key, which kagent would have to mount as a file. An Actor does not take volumes, so a ModelConfig that names a credential Secret is rejected with `ModelConfig requires volume mounts unsupported by Substrate ActorTemplate`.
-* `SAPAICore` authenticates with an OAuth client ID and secret, which the runtime exchanges for a token itself. A ModelConfig that names a credential Secret is rejected with `environment credential "<name>" cannot use gateway header injection`.
-
-Some supported combinations still carry restrictions.
-
-| Combination | Restriction |
-| ----------- | ----------- |{{% version include-if="1.1.x,1.0.x" %}}
-| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}
-| `codex` with `OpenAI` | Requires `openAI.apiFormat: responses`, and accepts `openAI.reasoningEffort` to set the model reasoning effort. When `openAI.reasoningEffort` is omitted, the selected model's default effort applies. The combination does not accept any other `openAI` setting beyond `baseUrl`. |{{% /version %}}
-| `codex` with `Bedrock` | Accepts only OpenAI `gpt-*` model IDs, and does not accept any `bedrock` setting beyond `region`. |
-| `claude` with `Anthropic` | Does not accept any `anthropic` setting beyond `baseUrl`. |
-| `claude` with `Bedrock` | Does not accept any `bedrock` setting beyond `region`. |
-| `Bedrock` on any harness | The Secret must contain an `AWS_BEARER_TOKEN_BEDROCK` key. A Secret of IAM access keys is rejected with `cannot use gateway header injection`, because IAM signs each request locally. |
-| `codex` and `claude` with any provider | Neither harness accepts a ModelConfig that sets `defaultHeaders`, `tls`, or `tokenPassthrough`. |
-
-## Tool and skill support
-
-The `kagent` harness accepts every AgentTemplate feature. Codex and Claude run agentic loops of their own, so each constrains what an AgentTemplate can ask for. The `byo` harness takes the same set as the `kagent` harness, apart from structured output.
-
-| Constraint | Applies to |
-| ---------- | ---------- |
-| A subagent binding cannot itself carry tools, skills, plugins, or nested agents, and must use the same provider and credentials as the agent that binds it. | `codex`, `claude` |
-| The agent sees every tool that an {{< gloss "MCP" >}}MCP{{< /gloss >}} server offers, because Claude does not support partial tool selection. A binding that names a subset of tools binds the whole server instead. The Agent still reconciles, and reports the decision in `status.warnings` as `Claude RemoteMCPServer "<name>" does not support partial tool selection`. | `claude` |
-| A RemoteMCPServer must use the `STREAMABLE_HTTP` protocol. `SSE` is rejected. | `codex` |
-| A RemoteMCPServer that sets `tokenPassthrough` is rejected. | `codex`, `claude` |
-| Structured output is rejected, with `Harness runtime "<name>" does not support structured output`. | `codex`, `claude`, `byo` |
-
-For more information about what an AgentTemplate can bind, see [About tools]({{< link path="features/skills-and-mcp/about-tools" >}}).
-
 ## Telemetry content settings
 
 By default, kagent's telemetry records that a model call happened, without the prompt or the reply. Two settings in the kagent Helm chart add that content, and both default to `false`. `captureContent` adds the prompts and assistant replies. `captureRawApiBodies` adds the complete provider request and response bodies. Neither takes effect until you enable tracing or log export, and anyone who can read your telemetry backend can read whatever you capture.
@@ -512,7 +518,6 @@ Review and plan for the following considerations.
 * kagent never copies a baggage member onto a span. To make these values searchable, add a baggage-to-attributes span processor to the service that receives the request or to its OpenTelemetry Collector.
 
 When an agent requires an MCP server, the first tool listing or tool call opens a session with the MCP server, and every later request to that server shares it. The session makes three requests: the event stream, the replies to server requests, and the close. These requests do not carry trace context or baggage, because these name a request that has already ended.
-
 ## Check that an agent can run
 
 To check the status of a Harness, AgentTemplate, or Agent, check the status of only the Agent. The Agent's status reports for all three resources, because neither a Harness nor an AgentTemplate reports a status of its own.
@@ -532,6 +537,18 @@ The following conditions report the three stages that an Agent passes through.
 | `Ready` | Whether Agent Substrate finished preparing the agent's capacity. |
 
 An Agent can also reconcile and still report a non-blocking decision in `status.warnings`, such as Claude binding every tool on an MCP server. For the conditions in full, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}).
+
+## Clean up
+
+Delete the resources for each example that you applied. The `--ignore-not-found` flag skips the examples that you did not apply.
+
+```bash
+kubectl delete agent codex-agent claude-agent byo-agent workspace-agent -n kagent --ignore-not-found
+kubectl delete agenttemplate codex-template claude-template byo-template -n kagent --ignore-not-found
+kubectl delete harness my-harness rootless-docker codex-harness claude-harness byo-harness -n kagent --ignore-not-found
+kubectl delete modelconfig codex-model-config claude-model-config -n kagent --ignore-not-found
+kubectl delete secret github-git -n kagent --ignore-not-found
+```
 
 ## Next steps
 
