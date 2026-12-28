@@ -17,6 +17,11 @@ export const CATEGORIES = [
 
 export type Category = (typeof CATEGORIES)[number];
 
+/* Topics a post can carry on top of its one category. Each gets its own filter. */
+export const TAGS = ["Agent Substrate"] as const;
+
+export type Tag = (typeof TAGS)[number];
+
 export type BlogCardPost = {
   title: string;
   description: string;
@@ -24,6 +29,7 @@ export type BlogCardPost = {
   href: string;
   isExternal: boolean;
   category: Category;
+  tags?: Tag[];
   /* A 1200x630 thumbnail under /images/blog/thumbnails. Posts without one get the generated cover. */
   image?: string;
   authorName: string;
@@ -108,10 +114,15 @@ function Card({ post }: { post: BlogCardPost }) {
     <article className="group relative flex h-full flex-col rounded-2xl border border-ks-line bg-ks-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-400/60 hover:shadow-[0_20px_60px_-15px_rgba(139,92,246,0.4)] md:p-7">
       <Cover post={post} />
 
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${BADGE[post.category]}`}>
           {post.category}
         </span>
+        {post.tags?.map((tag) => (
+          <span key={tag} className="inline-flex items-center rounded-full border border-ks-line px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/70">
+            {tag}
+          </span>
+        ))}
       </div>
 
       <div className="mb-4 flex items-center gap-2.5 text-sm font-medium text-ks-muted">
@@ -147,14 +158,16 @@ function Card({ post }: { post: BlogCardPost }) {
 }
 
 export function BlogIndex({ posts }: { posts: BlogCardPost[] }) {
-  const [active, setActive] = useState<Category | "All">("All");
+  const [active, setActive] = useState<Category | Tag | "All">("All");
 
-  const filters = ["All" as const, ...CATEGORIES.filter((c) => posts.some((p) => p.category === c))];
-  const visible = active === "All" ? posts : posts.filter((p) => p.category === active);
+  const matches = (post: BlogCardPost, filter: Category | Tag) =>
+    post.category === filter || (post.tags?.some((tag) => tag === filter) ?? false);
+  const filters = ["All" as const, ...[...TAGS, ...CATEGORIES].filter((f) => posts.some((p) => matches(p, f)))];
+  const visible = active === "All" ? posts : posts.filter((p) => matches(p, active));
 
   return (
     <>
-      <div role="group" aria-label="Filter posts by category" className="mb-8 flex flex-wrap gap-2 md:mb-10 md:gap-3">
+      <div role="group" aria-label="Filter posts by category or topic" className="mb-8 flex flex-wrap gap-2 md:mb-10 md:gap-3">
         {filters.map((f) => {
           const on = f === active;
           return (

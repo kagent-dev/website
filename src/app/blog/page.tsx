@@ -5,9 +5,9 @@ import { getAuthorById } from "./authors";
 import { DISCORD_LINK, GITHUB_LINK } from "@/data/links";
 import Discord from "@/components/icons/discord";
 import Github from "@/components/icons/github";
-import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/blog-index";
+import { BlogIndex, type BlogCardPost, type Category, type Tag } from "@/components/blog/blog-index";
 
-const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
+const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; tags?: Tag[]; image?: string }[] = [
     {
         slug: 'deep-dive-egress-policies-agent-substrate',
         image: '/images/blog/thumbnails/deep-dive-egress-policies-agent-substrate.webp',
@@ -16,6 +16,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: "What can this Agent access? A deep dive into Egress Policies in Agent Substrate: what an EgressPolicy is, where it's enforced, how agentgateway controls what an Actor can do, how credentials and token exchange stay out of the sandbox, and the full traffic flow, with two example policies.",
         authorId: 'michaellevan',
         category: 'Deep Dive',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'java-agent-kagent-byo-harness',
@@ -25,6 +26,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Build an agent in Java with Quarkus and LangChain4j, run it on your laptop, then run the same image in an Agent Substrate sandbox through kagent\'s bring-your-own Harness and chat with it in the kagent UI.',
         authorId: 'hugoguerrero',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'kagent-1-1-agent-guardrails',
@@ -43,6 +45,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: "Agent Substrate keeps credentials out of the sandbox and now does RFC 8693 token exchange on egress. Actor tokens are meant to be exchanged, and for agents acting on behalf of a user, the exchange you want is delegation. Here's how kagent builds on Substrate to do it.",
         authorId: 'christianposta',
         category: 'Deep Dive',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'did-my-agent-go-haywire',
@@ -61,6 +64,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Running Claude Code in an OpenShell sandbox? Move it to kagent 1.x and Agent Substrate with no image to build: the Claude runtime is built in, and idle agents stop holding compute.',
         authorId: 'hugoguerrero',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'troubleshoot-agent-substrate-kagent',
@@ -69,6 +73,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Troubleshoot Agent Substrate with kagent OSS: fix Harness, SandboxTemplate, Sandbox, WorkerPool, and egress errors with the commands that confirm each cause.',
         authorId: 'sebastianmaniak',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'instrumenting-agentic-observability',
@@ -78,6 +83,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Most of what you know about monitoring and observability carries over to agents, with a few new things to watch. Stand up traces, metrics, logs, and evaluations for kagent, Agent Substrate, and agentgateway with Grafana, Prometheus, Loki, Tempo, OpenTelemetry, and agentevals.',
         authorId: 'michaellevan',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'kagent-agents-as-mcp-tasks',
@@ -87,6 +93,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'kagent serves every agent over MCP and implements the MCP Tasks extension. Hand an agent a long job, get a task handle back in half a second, answer its questions, cancel it, and collect the result later. A live run on a local cluster, including a task that survives a controller restart, and why Agent Substrate makes it work.',
         authorId: 'sebastianmaniak',
         category: 'Feature',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'kagent-policies-ui-egress-policy-walkthrough',
@@ -96,6 +103,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'The open source kagent UI has a Policies page for EgressPolicy, the allow-list that decides which HTTP(S) hosts a sandboxed agent can reach on Agent Substrate. A walkthrough of every screen, the three authentication modes, and a live test from inside a sandbox: blocked, allowed, then blocked again, with no restart.',
         authorId: 'sebastianmaniak',
         category: 'Feature',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'install-kagent-with-the-cli',
@@ -104,6 +112,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'The fastest way to get kagent running: create a cluster, set a model API key, and run one command. The kagent CLI installs the CRDs, Agent Substrate, a development PostgreSQL database, and kagent for you.',
         authorId: 'sebastianmaniak',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'kagent-cve-agent-substrate-secure-sandbox',
@@ -113,6 +122,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'An agent that tracks vulnerabilities has to read the internet, which makes it the agent you least want running loose in your cluster. Build cve-watch the safe way: one egress policy for www.cisa.gov, one agent, and one schedule, running in a gVisor sandbox with default-deny egress on Agent Substrate.',
         authorId: 'sebastianmaniak',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'personal-ai-assistant-kagent-agent-substrate',
@@ -122,6 +132,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'A hands-on tutorial: build a personal AI assistant in the kagent UI with a personality, a weather tool, and a morning routine. Along the way, see why Agent Substrate is the engine underneath: it sandboxes the assistant, suspends it when it waits, and resumes it on the next message.',
         authorId: 'sebastianmaniak',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'install-agent-substrate-any-cluster',
@@ -131,6 +142,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Agentic infrastructure shouldn\'t be tied to one cloud. The universal kubectl-ate installer sets up Agent Substrate on any Kubernetes cluster, including Kind, Minikube, AKS, EKS, and GKE, with no cloud-specific workarounds.',
         authorId: 'michaellevan',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'anthropic-self-managed-sandboxes',
@@ -149,6 +161,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'kagent 1.0 is out, and every agent now runs on Agent Substrate: sandboxed by default, suspended when idle, and resumed on the next message. Why Pods don\'t fit agents, what Substrate and kagent each do, and how to get started.',
         authorId: 'sebastianmaniak',
         category: 'Release',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'agent-sandboxes-four-axes',
@@ -167,6 +180,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: "Isolation, security, and scale are what stand between an agent demo and an agent in production. Here is how Agent Substrate sandboxes agents with gVisor and microVMs, and how to run those sandboxed agents with kagent.",
         authorId: 'michaellevan',
         category: 'Deep Dive',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'blacksmith-ci',
@@ -202,6 +216,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Agent sessions are bursty and idle most of the time. Agent Substrate multiplexes gVisor-sandboxed actors onto a small pool of warm workers with sub-second suspend/resume. This guide explains the model, the use cases, and how to stand up kagent OSS with substrate on a kind cluster.',
         authorId: 'sebastianmaniak',
         category: 'Tutorial',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'community-nginx-khook-kagent',
@@ -314,6 +329,7 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'How kagent evolved from one runtime hosting many agents to agent-substrate—and why Pods may be the right execution unit, but not the right deployment model, for AI agents.',
         authorId: 'linsun',
         category: 'Deep Dive',
+        tags: ['Agent Substrate'],
     },
     {
         slug: 'the-future-of-kagent',
@@ -322,10 +338,11 @@ const posts: { slug: string; publishDate: string; title: string; description: st
         description: 'Thousands of agents per cluster, resuming in milliseconds, sandboxed by default. kagent is rebuilding its runtime on Agent Substrate to get there.',
         authorId: 'eitanya',
         category: 'Announcement',
+        tags: ['Agent Substrate'],
     }
 ]
 
-type ExternalYamlPost = { title: string; description: string; publishDate: string; url: string; author: string; category?: Category };
+type ExternalYamlPost = { title: string; description: string; publishDate: string; url: string; author: string; category?: Category; tags?: Tag[] };
 
 export default async function BlogPage() {
     const internalPosts: BlogCardPost[] = posts.map((p) => {
@@ -337,6 +354,7 @@ export default async function BlogPage() {
             href: `/blog/${p.slug}`,
             isExternal: false,
             category: p.category,
+            tags: p.tags,
             image: p.image,
             authorName: author?.name ?? "Unknown Author",
             authorPhoto: author?.photo,
@@ -351,6 +369,7 @@ export default async function BlogPage() {
         href: p.url,
         isExternal: true,
         category: p.category ?? "Community",
+        tags: p.tags,
         authorName: p.author,
     }));
     const allPosts = [...internalPosts, ...externalPosts].sort((a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime());
