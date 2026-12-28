@@ -74,6 +74,10 @@ def fetch() -> list[dict]:
 
 
 _MD = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["linkify", "table", "strikethrough"])
+# Link only text that carries a scheme or starts with www. Fuzzy matching turns
+# file names and identifiers into dead links, because .md and .id are TLDs:
+# "STYLE.md" became http://STYLE.md and "user.id" became http://user.id.
+_MD.linkify.set({"fuzzy_link": False})
 
 _TAGS = {
     "p", "br", "ul", "ol", "li", "strong", "em", "del", "code", "pre", "blockquote",

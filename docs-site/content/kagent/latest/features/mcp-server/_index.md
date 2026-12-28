@@ -33,56 +33,7 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 
 3. Add `http://localhost:8083/mcp` to your client.
 
-   {{< tabs >}}
-   {{% tab name="Claude Code" %}}
-   To limit the entry to the current project, add `--scope project`.
-   ```bash
-   claude mcp add --transport http kagent http://localhost:8083/mcp
-   ```
-
-   For an authenticated connection, add the token as a header.
-   ```bash
-   claude mcp add --transport http kagent http://localhost:8083/mcp \
-     --header "Authorization: Bearer $TOKEN"
-   ```
-   {{% /tab %}}
-   {{% tab name="Codex" %}}
-   Add the server to the [Codex CLI](https://developers.openai.com/codex/mcp/).
-   ```bash
-   codex mcp add kagent --url http://localhost:8083/mcp
-   ```
-
-   For an authenticated connection, configure Codex to read the token from the `TOKEN` environment variable.
-   ```bash
-   codex mcp add kagent --url http://localhost:8083/mcp \
-     --bearer-token-env-var TOKEN
-   ```
-   {{% /tab %}}
-   {{% tab name="Cursor" %}}
-   Add the server to your Cursor MCP settings. If your installation does not require authentication, omit `headers`.
-   ```json
-   {
-     "mcpServers": {
-       "kagent": {
-         "url": "http://localhost:8083/mcp",
-         "headers": {
-           "Authorization": "Bearer <token>"
-         }
-       }
-     }
-   }
-   ```
-   {{% /tab %}}
-   {{% tab name="curl" %}}
-   A `curl` client does not need to register the server. Confirm the endpoint instead. Streamable HTTP replies are framed as events, so each response arrives on a `data:` line.
-   ```bash
-   curl -s -X POST http://localhost:8083/mcp \
-     -H 'Content-Type: application/json' \
-     -H 'Accept: application/json, text/event-stream' \
-     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
-   ```
-   {{% /tab %}}
-   {{< /tabs >}}
+   {{< reuse "kagent-docs/snippets/mcp-client-connect.md" >}}
 
 4. Ask your client to list your agents, for example `Which kagent agents can I use?`. The client calls `list_agents` and shows the Agents that you can see.
 
@@ -96,7 +47,7 @@ Discover agents, hold conversations, read back what an agent did, and checkpoint
 
 ### Sandboxes
 
-Create a Sandbox from a template, move files in and out, and run processes in it. The MCP tools move data through the model's context, so their limits are tighter than the CLI's and the gRPC API's. For the limits, see [Limits]({{< link path="features/mcp-server/sandboxes#limits" >}}).
+Create a Sandbox from a template, move files in and out, and run processes in it. The MCP tools move data through the model's context, so their limits are tighter than the CLI's and the gRPC API's. For the limits, see [Sandbox tool limits]({{< link path="features/mcp-server/sandboxes#sandbox-tool-limits" >}}).
 
 {{< reuse "kagent-docs/snippets/sandbox-mcp-tools.md" >}}
 

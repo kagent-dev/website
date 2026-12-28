@@ -1,0 +1,506 @@
+export const metadata = {
+  title: "Bring Your Own Java Agent to kagent with Quarkus and LangChain4j",
+  publishDate: "2026-12-23T00:00:00Z",
+  description:
+    "Build an agent in Java with Quarkus and LangChain4j, run it on your laptop, then run the same image in an Agent Substrate sandbox through kagent's bring-your-own Harness and chat with it in the kagent UI.",
+  author: "Hugo Guerrero",
+  authorIds: ["hugoguerrero"],
+};
+
+# Bring Your Own Java Agent to kagent with Quarkus and LangChain4j
+
+![A Quarkus and LangChain4j agent, packaged as an image, running inside a sandboxed actor on kagent and Agent Substrate](/images/blog/java-agent-kagent-byo-harness/00-hero.png)
+
+*A hands-on tutorial. You build a Java agent, run it on your laptop, then run the same image in a sandbox on kagent and Agent Substrate, and chat with it in the kagent UI.*
+
+A lot of teams run on the JVM. The services, the libraries, the people who know how to operate them: all Java. When those teams want an agent, they usually want to write it in the language they already ship, with the framework they already trust.
+
+kagent has built-in harnesses for its own declarative agents, for Claude Code, and for Codex. For everything else there is the **bring-your-own (BYO) Harness**: you build a container image, and kagent runs whatever is inside it, in a sandbox, without caring what language it is written in.
+
+In this post you will build exactly that, step by step. The agent is a small note-taker written with [Quarkus](https://quarkus.io) and [LangChain4j](https://docs.langchain4j.dev).
+
+## What you will build
+
+You will:
+
+1. Run it on your machine like any Quarkus app.
+2. Put it in a sandbox on kagent and [Agent Substrate](https://github.com/agent-substrate/substrate), and chat with it in the kagent UI.
+3. Watch it suspend when it is idle and come back with its memory and files.
+4. See what the sandbox changes: a closed network, a key the agent never holds, and a system prompt you edit in the cluster.
+5. Read the Java that makes it work, so you can do the same for your own agent.
+
+Everything here comes from a working example, [`quarkus-agent` in kagent-examples](https://github.com/hguerrero/kagent-examples/tree/main/quarkus-agent). It has the full code, the manifests, and a troubleshooting page. This post is the guided tour.
+
+## Before you begin
+
+You need:
+
+- **For Part 1 (local):** Java 17 or later, `curl`, `jq`, and an [Anthropic API key](https://console.anthropic.com/). You do not need Maven: the project carries the Maven wrapper.
+- **For Part 2 (sandbox):** a Kubernetes cluster at version 1.37 or later with kagent and Agent Substrate installed, plus `kubectl`, the `kagent` CLI, and Docker. The kagent [Quickstart](https://kagent.dev/docs/kagent/latest/quickstart/) installs kagent and Agent Substrate together with one command, `kagent install`, and shows how to create a local `kind` cluster at 1.37. If you have not installed them yet, follow it with the Anthropic provider and come back. For the install options, see [Advanced Install](https://kagent.dev/docs/kagent/latest/setup/installation/).
+- **kagent 1.1.0.** The example needs kagent 1.1.0, which installs Agent Substrate 1.1.0. After the install, run `kagent version` and check that it reports 1.1.0. The resources are `v1alpha3`, so check field names against your version if you use a later release.
+
+Get the code:
+
+```bash
+git clone https://github.com/hguerrero/kagent-examples ~/git/kagent-examples
+cd ~/git/kagent-examples/quarkus-agent
+```
+
+The example has two folders on purpose. `agent/` is the Java project and its `Dockerfile`. `manifests/` is the kagent configuration. They meet in one place: the image reference in `manifests/agent.yaml`.
+
+## What kagent asks of your image
+
+A BYO Harness treats your image as a black box, but a black box still has to plug into something. kagent asks for four things, and one optional extra.
+
+![A diagram of what kagent asks of a bring-your-own image. The kagent gateway sends A2A over gRPC to an A2A server on port 80. Substrate probes GET /readyz on port 8081. In the middle, the agent loop is the part you write. The controller client talks gRPC to the kagent controller. The agent calls the model through the egress gateway over HTTPS. State lives under /data, the only directory that survives a suspend.](/images/blog/java-agent-kagent-byo-harness/01-contract.png)
+
+1. **An A2A server on port 80.** The kagent gateway talks to an agent with the [A2A protocol](https://a2a-protocol.org), over gRPC. The port is fixed.
+2. **`GET /readyz` on port 8081.** Substrate probes it, then takes a snapshot of your running image. Every session starts from that snapshot instead of a cold start.
+3. **Task storage in the controller.** kagent keeps the task record in the controller, and it [suspends the actor](https://kagent.dev/docs/kagent/latest/operations/runtime/suspend-and-resume/) as soon as a task reaches a terminal state. Your image reports its tasks through the controller's TaskStore gRPC service.
+4. **State under `/data`.** It is the only directory that survives a suspend.
+5. **Optional: the bootstrap bundle.** It carries the system prompt from the `AgentTemplate`, so you can change the prompt without rebuilding.
+
+kagent ships helper libraries for Go and Python that do this plumbing. Java has no helper, so the example does it by hand: about 700 lines of commented Java in one package. You will read the interesting parts at the end of the post. First, let's see the agent run.
+
+## Part 1: Run it on your machine
+
+Everything in this part happens in `quarkus-agent/agent`. You will use two terminals: the agent runs in the first, and you type in the second.
+
+![A comparison table titled Same code, two places. Who calls it: curl on port 9999 locally, the kagent gateway over gRPC on port 80 in an actor. State: target/agent-data locally, /data kept across a suspend in an actor. Tasks: in memory locally, the controller's TaskStore in an actor. System prompt: built into the app locally, the AgentTemplate via the bootstrap bundle in an actor. Network: your network locally, closed with an EgressPolicy opening hosts in an actor. Model key: ANTHROPIC_API_KEY in your shell locally, a placeholder that the gateway replaces in an actor.](/images/blog/java-agent-kagent-byo-harness/03-local-vs-sandbox.png)
+
+The agent is one LangChain4j AI service, plus five tools: write, read and list files in a workspace, describe where it runs, and fetch a URL. Nothing in it knows about kagent. That is why the same code runs in both places in the picture above. One Quarkus profile, `actor`, switches the ports, the paths and the key handling, and the Harness turns it on in the sandbox.
+
+1. **Terminal 1.** Export your key and start the agent in Quarkus dev mode. The first run downloads Maven and the dependencies. After that the agent is ready in about two seconds.
+
+   ```bash
+   cd agent
+   export ANTHROPIC_API_KEY=<your Anthropic key>
+   ./mvnw quarkus:dev
+   ```
+
+2. **Terminal 2.** Check readiness. This is the endpoint on port 8081 that Substrate probes later:
+
+   ```bash
+   curl -s localhost:8081/readyz | jq -c .status
+   ```
+
+   You should see:
+
+   ```text
+   "UP"
+   ```
+
+3. Send the first message. The agent listens for A2A on port 9999, in both gRPC (what kagent uses) and JSON-RPC (what `curl` can speak). The `contextId` is the conversation. The `messageId` must be new for every message.
+
+   ```bash
+   curl -s localhost:9999/ -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","contextId":"local-1","role":"ROLE_USER","parts":[{"text":"Save a note called todo.txt that says: buy milk. Then tell me where you are running."}]}}}' \
+     | jq -r '.result.task.artifacts[0].parts[0].text'
+   ```
+
+   The agent tells you your own machine's host name and operating system. The wording changes from run to run, but it looks like this:
+
+   ```text
+   I saved todo.txt with "buy milk". I'm running on host <your host> (macOS aarch64), as user <you>,
+   with the workspace at .../quarkus-agent/agent/target/agent-data/workspace.
+   ```
+
+4. Send a second message in the same conversation. It only works if the agent remembers the first one:
+
+   ```bash
+   curl -s localhost:9999/ -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+     -d '{"jsonrpc":"2.0","id":2,"method":"SendMessage","params":{"message":{"messageId":"m2","contextId":"local-1","role":"ROLE_USER","parts":[{"text":"What was the first thing I asked you to do?"}]}}}' \
+     | jq -r '.result.task.artifacts[0].parts[0].text'
+   ```
+
+   ```text
+   You asked me to save a note called todo.txt that says "buy milk." Then you asked where I was running.
+   ```
+
+5. Look at what the agent kept on disk. The conversation is one JSON file per `contextId`, and the note is a file in the workspace:
+
+   ```bash
+   ls target/agent-data/*
+   cat target/agent-data/workspace/todo.txt
+   ```
+
+6. Ask it to fetch a page. On your machine the agent has your network, so this works:
+
+   ```bash
+   curl -s localhost:9999/ -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+     -d '{"jsonrpc":"2.0","id":3,"method":"SendMessage","params":{"message":{"messageId":"m3","contextId":"local-1","role":"ROLE_USER","parts":[{"text":"Fetch https://example.com and tell me the HTTP status."}]}}}' \
+     | jq -r '.result.task.artifacts[0].parts[0].text'
+   ```
+
+   ```text
+   The HTTP status for https://example.com is 200 (OK).
+   ```
+
+7. Stop the agent with `Ctrl+C` in terminal 1.
+
+Keep three results in mind, because the sandbox will change each of them: the host is your laptop, the files live in `target/`, and the fetch worked.
+
+## Part 2: Put it in a sandbox
+
+From here on you work in the `quarkus-agent` directory, one level above `agent/`. If you are still in `agent/` from Part 1, run `cd ..`.
+
+### Build and push your image
+
+The cluster pulls the image itself, so a local image will not do. Substrate also pins images by digest, so a tag will not do either. The image has to be in a registry that the cluster can reach.
+
+This section shows how to do that locally, with a throwaway registry on your machine that a `kind` cluster can reach. It is the quickest way to try the example, but you do not have to use it. Any registry that your cluster can reach works: a public one such as quay.io, Docker Hub or GHCR, or a private one. A private registry works as long as the Substrate Workers have the credentials to pull from it. The `imagePullSecrets` setting in [Tune Agent Substrate](https://kagent.dev/docs/kagent/latest/operations/tune-agent-substrate/) covers that.
+
+If you use your own registry, skip steps 1 to 4. In steps 5 and 6, replace `localhost:5001/quarkus-agent:0.1` with your own image name, such as `quay.io/<your-org>/quarkus-agent:0.1`, and run `docker login` first if the registry needs it. Step 7 is the same for everyone.
+
+For the local route, start here:
+
+1. Run a registry on your machine:
+
+   ```bash
+   docker run -d --restart=always -p 127.0.0.1:5001:5000 --name kind-registry registry:2
+   ```
+
+2. Put it on the `kind` network, so the cluster nodes can reach it as `kind-registry:5000`:
+
+   ```bash
+   docker network connect kind kind-registry
+   ```
+
+3. Tell the Substrate worker agent (`atelet`) to pull from it when an image name starts with `localhost`. This patch is a convenience for `kind`, and running `kagent install` again resets it:
+
+   ```bash
+   kubectl patch ds atelet -n ate-system --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--localhost-registry-replacement=kind-registry:5000"}]'
+   ```
+
+4. Wait for the `atelet` pods to restart:
+
+   ```bash
+   kubectl rollout status ds/atelet -n ate-system
+   ```
+
+5. Build the image. The build compiles the app inside Docker and matches the architecture of the machine that builds it:
+
+   ```bash
+   docker build -t localhost:5001/quarkus-agent:0.1 agent
+   ```
+
+6. Push it, and print its digest:
+
+   ```bash
+   docker push localhost:5001/quarkus-agent:0.1
+   docker inspect --format='{{index .RepoDigests 0}}' localhost:5001/quarkus-agent:0.1
+   ```
+
+7. Put the printed `<registry>/quarkus-agent@sha256:...` reference in the `workload.image` field of `manifests/agent.yaml`. This step is required. The file you cloned points at an image from the author's local registry, which does not exist on your machine, and the digest of your own build will be different.
+
+### Deploy the agent
+
+1. Create the Secret with your key. If you installed kagent with the Anthropic provider, a Secret with this name may already exist. Check with `kubectl get secret kagent-anthropic -n kagent`, and skip this step if it is there:
+
+   ```bash
+   kubectl create secret generic kagent-anthropic -n kagent --from-literal ANTHROPIC_API_KEY=<your Anthropic key>
+   ```
+
+2. Create the model configuration. It names the provider and the Secret, and that is what lets the egress gateway inject the key later:
+
+   ```bash
+   kubectl apply -f manifests/modelconfig-anthropic.yaml
+   ```
+
+3. Create the agent:
+
+   ```bash
+   kubectl apply -f manifests/agent.yaml
+   ```
+
+4. Check the agent until `READY` is `True`. The first time takes about 20 seconds:
+
+   ```bash
+   kagent agent get quarkus
+   ```
+
+That one file holds the whole deployment: three resources.
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: quarkus-harness
+  namespace: kagent
+spec:
+  byo: {}
+  workload:
+    image: <your registry>/quarkus-agent@sha256:...
+    command: ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/quarkus-run.jar"]
+  env:
+    - name: QUARKUS_PROFILE
+      value: actor
+    - name: AGENT_MODEL
+      value: claude-haiku-5-5
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: quarkus-template
+  namespace: kagent
+spec:
+  description: A Quarkus and LangChain4j note-taking agent, running on Agent Substrate.
+  systemPrompt: |
+    You are a note-taking agent. You keep notes as text files in your workspace, using your tools.
+    Check the workspace before you answer questions about files. Keep your answers short.
+  modelConfig:
+    name: anthropic-model-config
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: quarkus
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: quarkus-template
+  harnessRef:
+    name: quarkus-harness
+```
+
+The **Harness** says *how* the agent runs. `byo: {}` selects the bring-your-own harness, `workload.image` is your image, and `workload.command` is the entrypoint kagent runs in it. A BYO Harness has to set the command. The `-XX:MaxRAMPercentage=60` flag keeps the heap well under the 1 GiB that an actor gets by default. The `env` turns on the `actor` profile.
+
+The **AgentTemplate** says *what* the agent is: a description, a system prompt, and a model. A BYO image can ignore all of it. This one reads the system prompt and keeps the model in its own configuration.
+
+The **Agent** pairs the two.
+
+While the agent is not ready, kagent starts your image once, waits for `/readyz`, and takes the golden snapshot. That is why a new session is a restore, not a JVM cold start.
+
+### Look at it in the kagent UI
+
+The sandbox part is easiest to follow in the kagent UI, so that is where you will spend most of this section.
+
+1. Open the UI. This forwards the `kagent-ui` service to `http://localhost:8082` and opens your browser. Leave the command running:
+
+   ```bash
+   kagent dashboard
+   ```
+
+2. Choose **Agents** in the sidebar. The `quarkus` agent is in the list with `quarkus-template` as its template, `quarkus-harness` as its harness, and the status **Ready**.
+
+   ![The kagent Agents page. The quarkus agent is listed as Ready, with quarkus-template and quarkus-harness. A diagram on the page shows an AgentTemplate and a Harness combining into an Agent, and the Agent producing Sessions.](/images/blog/java-agent-kagent-byo-harness/shot-01-agents-list.png)
+
+3. Open the harness. The runtime is `byo`, the image is pinned by digest, and the snapshots go to the location in the manifest.
+
+   ![The kagent Harness page for quarkus-harness. Runtime is byo, with the image digest, the kagent-default worker pool, the snapshot location s3://ate-snapshots/kagent/, and the QUARKUS_PROFILE and AGENT_MODEL environment variables. It says Used by quarkus.](/images/blog/java-agent-kagent-byo-harness/shot-02-harness-byo.png)
+
+4. Go back and choose **quarkus**, then **Agent Details**. The UI labels it **Custom image runtime**, and it says **Tools: None**. That is expected. The five tools live inside your image, so the UI cannot list them, and the agent still has them.
+
+   ![The kagent Agent details page for quarkus. A Custom image runtime badge, the harness quarkus-harness, the template quarkus-template, the model config anthropic-model-config, the instructions, and Tools: None.](/images/blog/java-agent-kagent-byo-harness/shot-03-agent-details.png)
+
+### Chat with it, and watch it suspend
+
+Each conversation in the UI is one session, and one session is one actor.
+
+1. Open the agent and type the first message. The first turn restores the actor from the golden snapshot, so allow a few seconds:
+
+   ```text
+   Save a note called hello.txt that says: substrate. Then tell me where you are running.
+   ```
+
+   The answer comes from the sandbox, not from your laptop. The host is `actor`, the user is `root`, and the workspace is `/data/workspace`.
+
+   ![A kagent conversation. The user asks the agent to save hello.txt and say where it runs. The agent answers that it saved hello.txt with the text substrate, and that it runs on a Linux aarch64 host named actor, as user root, with the workspace at /data/workspace.](/images/blog/java-agent-kagent-byo-harness/shot-04-first-turn.png)
+
+2. Open **Substrate** in the sidebar, in a second browser tab. In the **Actors** table there is one row for your session. Once the turn has settled, its status is **Suspended** and it has no worker. The Running count is `0/1`. Use the refresh button if it still says Running.
+
+   ![The kagent Substrate page. Actors running 0 of 1. The session's actor is listed as Suspended with no worker pod, and the golden templates are Ready.](/images/blog/java-agent-kagent-byo-harness/shot-05-substrate-suspended.png)
+
+   Your agent is not running anywhere right now. Its memory and its files are in a snapshot.
+
+3. Go back to the conversation and send a second message:
+
+   ```text
+   Which file did I ask you to create, and what word does it contain? One sentence.
+   ```
+
+   The actor resumes from its snapshot, and the answer only works if the conversation and the note both came back:
+
+   ![The same kagent conversation after the actor resumed. The agent answers that the user asked it to create hello.txt, which contains the word substrate.](/images/blog/java-agent-kagent-byo-harness/shot-06-resumed.png)
+
+4. Choose **New conversation** to start another session. It gets its own actor and its own `/data`, and it does not see `hello.txt`.
+
+Why does it suspend at the right moment? kagent suspends the actor as soon as the task reaches a terminal state, so your agent has to tell the controller the truth, in the right order. That is the part of the Java worth reading, and we will get to it.
+
+If you prefer the terminal, the example README has the same walkthrough with `kagent agent session create`, `kagent agent invoke` and `kubectl ate get actors`. The actor's log is there too, with the dispatch ids and the task saves.
+
+## What the sandbox changes
+
+The agent code is the same. These differences are each a line of configuration.
+
+### The actor is isolated and has its own volume
+
+You saw it in the first turn: a different host, a different operating system, a different user, and `/data/workspace`. Each session has its own actor and its own `/data`, so two sessions never see each other's notes.
+
+### The network is closed, and the key stays outside
+
+The network policy of an actor is default-deny. An actor can reach the model provider that its `ModelConfig` names, and the kagent controller. Every other host is denied.
+
+![A diagram titled The network is closed. The key stays outside. The actor holds the Quarkus agent with a placeholder key, a JVM truststore built from the egress CA, and /data. Its HTTPS goes to the egress gateway, which checks the destination, re-signs TLS with its own CA, and swaps in the real key from the Secret kagent-anthropic. api.anthropic.com is allowed because the ModelConfig names it. example.com is denied by default with a ConnectException, and allowed with an EgressPolicy with HTTP 200.](/images/blog/java-agent-kagent-byo-harness/04-egress.png)
+
+Notice what the agent holds: a placeholder, `kagent-credential-injected`. The egress gateway sees the request to `api.anthropic.com` and swaps in the real key from the Secret. A snapshot of the actor at any moment contains only the placeholder.
+
+Try the fetch that worked on your laptop. In the UI, choose **New conversation** and ask:
+
+```text
+Fetch https://example.com and tell me the HTTP status.
+```
+
+![The kagent conversation. The agent reports that the fetch of example.com failed with a java.net.ConnectException.](/images/blog/java-agent-kagent-byo-harness/shot-07-egress-denied.png)
+
+It fails with a `java.net.ConnectException`. The same call returned `200` on your machine. The sandbox is the difference.
+
+### An EgressPolicy opens one more host
+
+An `EgressPolicy` lists the origins an agent can reach, and an `Agent` selects it with `egressPolicyRefs`. The example's policy is three lines:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: allow-example-com
+  namespace: kagent
+spec:
+  destinations:
+    - origin: https://example.com
+```
+
+1. Create it and select it from the agent:
+
+   ```bash
+   kubectl apply -f manifests/egresspolicy-example.yaml
+   kubectl patch agent quarkus -n kagent --type merge -p '{"spec":{"egressPolicyRefs":[{"name":"allow-example-com"}]}}'
+   ```
+
+2. In the UI, open **Policies**. The policy is listed, and its detail page shows the destination, `quarkus` under Used by, and the status **Applied**. (The [Policies page walkthrough](/blog/kagent-policies-ui-egress-policy-walkthrough) covers this screen in depth.)
+
+   ![The kagent EgressPolicy detail page for allow-example-com. The destination is https://example.com, it is used by the quarkus agent, and its status is Applied.](/images/blog/java-agent-kagent-byo-harness/shot-08-egress-policy.png)
+
+3. Start a **New conversation**. A session keeps the access it started with, so an old session does not get the new grant. Ask for the page again:
+
+   ```text
+   Fetch https://example.com and tell me the HTTP status and the page title.
+   ```
+
+   ![The kagent conversation after the policy. The agent answers that the HTTP status is 200 and the page title is Example Domain.](/images/blog/java-agent-kagent-byo-harness/shot-09-egress-allowed.png)
+
+4. To undo it:
+
+   ```bash
+   kubectl delete -f manifests/egresspolicy-example.yaml
+   kubectl patch agent quarkus -n kagent --type json -p '[{"op":"remove","path":"/spec/egressPolicyRefs"}]'
+   ```
+
+### The system prompt lives in the cluster
+
+The agent reads its system prompt from the bootstrap bundle, which kagent compiles from the `AgentTemplate`. Change the template, and new sessions follow it. No rebuild, no new image.
+
+1. Note the agent's current revision:
+
+   ```bash
+   kubectl get agent quarkus -n kagent -o jsonpath='{.status.latestSuccessfulRevision}'
+   ```
+
+2. Change the prompt in the template:
+
+   ```bash
+   kubectl patch agenttemplate quarkus-template -n kagent --type merge -p '{"spec":{"systemPrompt":"You are a pirate note-taker. Start every answer with the word Arr. Keep answers short."}}'
+   ```
+
+3. Run the command from step 1 until it prints a different revision. A session that starts before then uses the old prompt.
+
+4. In the UI, start a **New conversation** and ask: `What notes do you have?`
+
+   ![The kagent conversation. The agent answers in pirate style, beginning with Arr, that the workspace be empty and it has no notes stored yet.](/images/blog/java-agent-kagent-byo-harness/shot-10-prompt-from-template.png)
+
+Sessions that already exist keep the revision they started with. Applying `manifests/agent.yaml` again puts the original prompt back.
+
+## How the Java meets the contract
+
+Now the part for Java developers. The package `dev.kagent.examples.quarkus.kagent` holds the plumbing, and each class answers one question.
+
+**Am I in an actor?** `KagentRuntime` looks for the `KAGENT_BOOTSTRAP_JSON` environment variable and the file `/run/kagent/identity/name`. On your laptop neither exists, so the same code runs as a stand-alone agent with its tasks in memory. That is why Part 1 needed no cluster.
+
+**What does one turn look like?** The A2A SDK serves the gRPC service and hands each message to an `AgentExecutor`. Here is one turn, as the controller sees it. The order of the calls matters.
+
+![A sequence diagram titled One turn, as the controller sees it. Step 1, the gateway reserves a dispatch with the controller. Step 2, the gateway sends SendMessage with the x-kagent-dispatch-id header to the Quarkus agent. Step 3, the agent calls CreateTask with submitted and the dispatch id. Step 4, UpdateTask working. Step 5, the model call, with tools running in the actor. Step 6, UpdateTask completed, last. Step 7, SettleTask. Step 8, the controller suspends the actor.](/images/blog/java-agent-kagent-byo-harness/02-turn.png)
+
+`AssistantExecutor` implements it in four steps:
+
+1. **Read the dispatch id.** Before the gateway forwards a message, it reserves a *dispatch* in the controller. That stops the controller from suspending the actor while a message is on its way. The id arrives in the `x-kagent-dispatch-id` header, and the first task save has to repeat it.
+2. **Emit `submitted` and `working`, then wait until the controller has stored the task.** Only then call the model. Otherwise the controller could suspend the actor in the middle of a model call.
+3. **Run the agent** and emit the answer as an artifact.
+4. **Emit `completed` last.** The task store settles the task on that save, and the controller may suspend the actor right away. Nothing may happen after it.
+
+The agent itself is almost boring, which is the point. This is the whole interface:
+
+```java
+@ApplicationScoped
+@RegisterAiService(tools = AgentTools.class)
+public interface Assistant {
+
+    @SystemMessage("{instructions}")
+    String chat(@MemoryId String conversation, @V("instructions") String instructions,
+            @UserMessage String message);
+}
+```
+
+It takes a conversation id, a system prompt and a message, and returns text. The `contextId` of the A2A request becomes the memory id, and kagent sets the `contextId` to the session id. The prompt comes from the bootstrap bundle when kagent delivers one, and from a built-in default otherwise.
+
+### Three Java details to get right
+
+These are the three places where running on the JVM needs something extra. If you build your own, read this part twice.
+
+**The gateway sends a `tenant` that contains a slash.** kagent addresses an agent as `namespace/name` and sends that string as the A2A `tenant` on each request. The Java A2A SDK treats a tenant as a multi-tenancy key and rejects anything with a slash: `Tenant contains invalid characters`. An actor serves one agent, so there is nothing to separate. A gRPC interceptor clears the field:
+
+```java
+static Object withoutTenant(Object request) {
+    if (request instanceof Message message) {
+        FieldDescriptor tenant = message.getDescriptorForType().findFieldByName("tenant");
+        if (tenant != null && message.hasField(tenant)) {
+            return message.toBuilder().clearField(tenant).build();
+        }
+    }
+    return request;
+}
+```
+
+**The JVM ignores `SSL_CERT_FILE`.** The egress gateway re-signs HTTPS with its own certificate authority. kagent mounts that CA at `/run/kagent/egress/trust-bundle.pem` and points `SSL_CERT_FILE` and similar variables at it. Go, Python and Node read those variables. The JVM reads a Java keystore. So at start-up `EgressTrust` converts the PEM file into a PKCS12 truststore and sets the standard `javax.net.ssl.trustStore` properties, before any HTTPS client exists. Without it, the first model call fails the TLS handshake.
+
+**A LangChain4j AI service is request scoped by default.** Its chat memory is dropped when the request ends. The A2A SDK calls your agent from its own threads, and a conversation spans many calls, so the service has to live as long as the application. That is the `@ApplicationScoped` on the interface above. Miss it and the agent forgets everything between messages, which looks exactly like a broken suspend.
+
+One more, from the UI: the kagent UI sends every message as a streaming request, and the Java SDK refuses a streaming request unless the agent card declares `streaming: true`. If a conversation stays on **Sent**, that is the first thing to check. The agent still sends one finished answer, not tokens.
+
+## Clean up
+
+Delete the agent and the model configuration, and the egress policy if you still have it:
+
+```bash
+kubectl delete -f manifests/agent.yaml -f manifests/modelconfig-anthropic.yaml
+kubectl delete -f manifests/egresspolicy-example.yaml --ignore-not-found
+kubectl delete secret kagent-anthropic -n kagent   # only if you created it yourself, not the Helm chart
+```
+
+Delete any sessions you created with `kagent agent session delete <id>`. Wait until the **Substrate** page shows the session's actor as **Suspended** first: while the actor is still suspending, the command fails with `runtime suspension has not settled`, and you can run it again a few seconds later. If you started the `kind` registry, remove it with `docker rm -f kind-registry`.
+
+## Where to go from here
+
+You now have a Java agent that runs the same way on your laptop and in a sandbox, and you have seen what the sandbox adds without touching the code. Some places to take it next:
+
+- **Swap the tools.** `AgentTools` is the only place where the agent does anything. Replace the notes tools with one that calls your own service, and add its host to an `EgressPolicy`.
+- **Read the contract in the docs.** [Bring your own agent](https://kagent.dev/docs/kagent/latest/features/agents/bring-your-own-agent/) describes the A2A service that the `byo` harness expects, including the steps for a language without a helper. [Run your own agent image](https://kagent.dev/docs/kagent/latest/tutorials/connect-agents/a2a-byo/) builds the smallest possible BYO agent. [Agent harness](https://kagent.dev/docs/kagent/latest/features/agents/agent-harness/) covers the Harness resource, and [Egress control](https://kagent.dev/docs/kagent/latest/operations/runtime/networking-and-egress/) explains how the allowlist is built and enforced.
+- **Keep the troubleshooting page open.** The example's [TROUBLESHOOTING.md](https://github.com/hguerrero/kagent-examples/blob/main/quarkus-agent/TROUBLESHOOTING.md) lists the errors you are most likely to hit, and [Troubleshoot Agent Substrate on kagent](/blog/troubleshoot-agent-substrate-kagent) covers the platform side.
+- **Tell us what breaks.** If your Java agent hits a wall that this post does not cover, open an issue on the [example repo](https://github.com/hguerrero/kagent-examples) or find us on [Discord](https://discord.gg/Fu3k65f2k3).
+
+The full example, with the manifests, the Dockerfile, and the tests, is in [kagent-examples](https://github.com/hguerrero/kagent-examples/tree/main/quarkus-agent).

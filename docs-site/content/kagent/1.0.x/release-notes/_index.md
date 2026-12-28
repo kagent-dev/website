@@ -9,6 +9,8 @@ aliases:
   - /kagent/1.0.x/reference/release-notes/
 ---
 
+{{< tutorial-banner >}}
+
 Start with the release notes for the highlights, upgrade steps, and breaking changes of each release line. For every pull request that went into a release, see the changelog.
 
 {{< cards cols="2" >}}

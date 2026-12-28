@@ -75,7 +75,7 @@ Harness:
   link: "/docs/kagent/latest/overview/core-concepts/#harness"
 
 Worker:
-  short: "A pre-started, sandboxed pod that hosts at most one Actor at a time. Actors are multiplexed across a pool of Workers over time."
+  short: "A pre-started, sandboxed pod that hosts many Actors at once. An Actor that goes idle is suspended to a snapshot, so that its slot returns to the pool."
   link: "/docs/kagent/latest/overview/agent-substrate-architecture/#workers-and-workerpools"
 
 WorkerPool:

@@ -1,5 +1,7 @@
 A schedule sends a fixed prompt to an {{< gloss "Agent" >}}Agent{{< /gloss >}} on a cron schedule. Each execution of the schedule starts a new {{< gloss "Session" >}}Session{{< /gloss >}}. You can open that Session afterward and send more messages to the agent. You can also start an execution immediately, outside the schedule.
 
+## About schedules
+
 kagent stores schedules in its database, not as Kubernetes resources. You manage schedules in the kagent UI or through the `kagent.api.v1.ScheduledRunService` gRPC API. The `kagent` CLI does not manage schedules.
 
 ## Before you begin
@@ -246,6 +248,13 @@ The following rules control when an execution runs and what its record stores.
 * **A prompt is sent only once.** If the agent's runtime does not accept the prompt, kagent does not resend it, because a resend could duplicate the agent's work. <!-- REVIEW: at rc1, rc2, and main such an execution can stay RUNNING past its deadline indefinitely, because the deadline path suspends the Session first and the suspend fails on a crashed or unreachable Actor. Reproduced on rc1 2026-11-04. Once kagent fixes this, add "The execution stays in RUNNING until the timeout, and then ends as TIMED_OUT." -->
 * **An execution needs the Agent.** If the Agent is deleted after you create the schedule, or has no ready revision, each execution waits in `PENDING` until the timeout, and then ends as `TIMED_OUT`.
 * **History outlives its Sessions.** An execution keeps its `session_id` after the Session is deleted. The ID is a historical reference and does not mean that the Session still exists.
+
+## Clean up
+
+Delete each schedule that you created.
+
+* For a schedule that you created in the UI, open its page, and then click **Delete schedule** in the **Danger zone** section.
+* For a schedule that you created with the API, call `DeleteScheduledRun`, as in step 8 of [Manage schedules with the API](#manage-schedules-with-the-api).
 
 ## Next steps
 

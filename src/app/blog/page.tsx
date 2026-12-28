@@ -9,6 +9,24 @@ import { BlogIndex, type BlogCardPost, type Category } from "@/components/blog/b
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; image?: string }[] = [
     {
+        slug: 'deep-dive-egress-policies-agent-substrate',
+        image: '/images/blog/thumbnails/deep-dive-egress-policies-agent-substrate.webp',
+        publishDate: '2026-12-28',
+        title: 'Deep Dive: Egress Policies In Agent Substrate',
+        description: "What can this Agent access? A deep dive into Egress Policies in Agent Substrate: what an EgressPolicy is, where it's enforced, how agentgateway controls what an Actor can do, how credentials and token exchange stay out of the sandbox, and the full traffic flow, with two example policies.",
+        authorId: 'michaellevan',
+        category: 'Deep Dive',
+    },
+    {
+        slug: 'java-agent-kagent-byo-harness',
+        image: '/images/blog/thumbnails/java-agent-kagent-byo-harness.webp',
+        publishDate: '2026-12-23',
+        title: 'Bring Your Own Java Agent to kagent with Quarkus and LangChain4j',
+        description: 'Build an agent in Java with Quarkus and LangChain4j, run it on your laptop, then run the same image in an Agent Substrate sandbox through kagent\'s bring-your-own Harness and chat with it in the kagent UI.',
+        authorId: 'hugoguerrero',
+        category: 'Tutorial',
+    },
+    {
         slug: 'kagent-1-1-agent-guardrails',
         image: '/images/blog/thumbnails/kagent-1-1-agent-guardrails.webp',
         publishDate: '2026-12-21',
