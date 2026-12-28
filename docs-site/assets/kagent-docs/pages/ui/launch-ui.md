@@ -193,8 +193,8 @@ Select the mark to open the record behind it. The record shows the checkpoint's 
 > [!NOTE]
 > A checkpoint is always taken at the latest turn boundary, so the UI offers checkpoint controls on your own most recent message and not on earlier ones.
 
-{{% version exclude-if="1.0.x" %}}
-The **Share** action copies a link to the conversation as it stands at the latest finished turn. When the conversation moves on, the share dialog shows that the link is out of date and lets you update the same link. Select **Allow continuing conversation as a fork** to let a link holder continue from that shared point in a Session of their own. For the access model and the warning for custom images, see [Session sharing]({{< link path="features/agents/share-a-session#share-a-point-in-the-conversation" >}}).
+{{% version exclude-if="1.1.x,1.0.x" %}}
+The **Share** action copies a link to the conversation at its latest finished turn. In the share dialog, you can update an out-of-date link, select **Allow continuing conversation as a fork**, or select **Stop sharing**. For the access model and the warning for custom images, see [Share a point in the conversation]({{< link path="features/agents/share-a-session#share-a-point-in-the-conversation" >}}).
 {{% /version %}}
 
 The bell icon on the latest message of a task opens **Task notifications**. Use it to add, edit, or remove the callback URLs that kagent posts task updates to. A new callback receives only the updates that its task sends after you register it, and only when the task needs input or reaches a final state. After the task finishes, you can view and remove its callbacks, but you cannot add or edit them. For how kagent delivers and signs a callback, see [Register task callbacks]({{< link path="tutorials/connect-agents/a2a-agents#task-callbacks" >}}).
