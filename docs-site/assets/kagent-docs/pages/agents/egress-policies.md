@@ -164,7 +164,7 @@ The gateway intercepts HTTPS so that it can authorize each request and inject cr
 - Revoking a grant stops new connections only. An open connection continues until either side closes it or the Actor suspends.
 - The server name is the only name that the gateway checks. Behind a shared address, such as a content delivery network, a client can name a granted host in the handshake and reach another site inside the connection.
 
-Prefer a `destinations` entry whenever the client can trust the gateway certificate authority.
+Prefer a `destinations` entry whenever the client can trust the gateway CA.
 
 1. Create an EgressPolicy with a `tlsPassthrough` entry. The following policy grants HTTPS access to the npm registry and passes TLS through to the build cache.
    ```yaml
@@ -262,7 +262,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `rules` | The credential rules for the destination, from 1 to 16 entries. Each rule applies to every request to the origin. Header names must be unique, ignoring case. A destination cannot set both `rules` and the deprecated `authentication` field. |
    | `rules[].header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
    | `rules[].prefix` | Optional. Text that the gateway puts before the credential value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the credential value. |
-   | `rules[].secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. Each rule sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`. For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider). |{{% /version %}}
+   | `rules[].secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. Each rule sets exactly one of `secretKeyRef`, `actorJwt`, `tokenExchange`, and `credentialProvider`. For token alternatives, see [Inject the Actor's token](#inject-the-actors-token) and [Exchange the Actor token](#exchange-the-actor-token). For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider). |{{% /version %}}
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
    {{< tabs >}}
@@ -365,6 +365,71 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
    ```
 
 {{% version exclude-if="1.0.x" %}}
+### Exchange the Actor token {#exchange-the-actor-token}
+
+Some destinations trust only a token endpoint, not the Agent Substrate issuer directly. For these destinations, use `tokenExchange` to exchange the Actor token for an access token that the destination accepts, as defined by OAuth 2.0 Token Exchange (RFC 8693). The gateway does not send client credentials to the token endpoint, so the endpoint must accept the Actor token as the only credential. When the token endpoint uses a private CA, store the CA in a ClusterTrustBundle named `atenet-token-exchange-ca`. To use another ClusterTrustBundle or a ConfigMap key in the Agent Substrate namespace, set the Substrate chart's `atenetEgress.tokenExchangeCABundle` value. The gateway reads the CA at startup, so restart the `atenet-egress` Deployment after each change.
+
+1. Create an EgressPolicy with a credential rule that sets `tokenExchange`. The gateway sends the Actor token to the token endpoint as the `subject_token`, and replaces the header's placeholder value with the returned access token.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: EgressPolicy
+   metadata:
+     name: ticket-api
+     namespace: kagent
+   spec:
+     destinations:
+       - origin: https://tickets.example.com
+         rules:
+           - header: Authorization
+             prefix: "Bearer "
+             tokenExchange:
+               tokenUrl: https://sts.example.com/v1/token
+               subjectActorJwt:
+                 audiences: [ticket-sts]
+                 expirationSeconds: 900
+               audiences: [ticket-api]
+               resources: [https://tickets.example.com]
+               scopes: [read]
+               requestedTokenType: urn:ietf:params:oauth:token-type:access_token
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the Actor token's claims and how the token endpoint validates it, see [Actor tokens for other services]({{< link path="operations/runtime/identity#actor-tokens-for-other-services" >}}).
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `rules[].tokenExchange.tokenUrl` | The HTTPS token endpoint. The URL must use a DNS hostname and cannot include user information, a query string, or a fragment. The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. |
+   | `rules[].tokenExchange.subjectActorJwt.audiences` | The audiences for the Actor token that the gateway sends to the token endpoint. The token endpoint checks this audience. The API server rejects the reserved value `kagent-runtime`. |
+   | `rules[].tokenExchange.subjectActorJwt.expirationSeconds` | Optional. The Actor token lifetime, between 300 and 3600 seconds. Defaults to 900. Some token endpoints end the exchanged token when the Actor token expires. |
+   | `rules[].tokenExchange.audiences` | Optional. Target services of the exchanged token. Each value is sent as a separate `audience` parameter. |
+   | `rules[].tokenExchange.resources` | Optional. Target resources of the exchanged token. Each value must be an absolute Uniform Resource Identifier (URI) without a fragment, and is sent as a separate `resource` parameter. |
+   | `rules[].tokenExchange.scopes` | Optional. Permissions to request on the exchanged token. The gateway joins the values into the `scope` parameter. |
+   | `rules[].tokenExchange.requestedTokenType` | Optional. The `requested_token_type` parameter, such as `urn:ietf:params:oauth:token-type:access_token`. |
+   | `rules[].tokenExchange.additionalParameters` | Optional. Extra form parameters for the token endpoint, up to 16 entries. Names can repeat, but parameter names cannot be RFC 8693 parameters that `tokenExchange` sets through its own fields, such as `subject_token`, `resource`, `audience`, `scope`, or `requested_token_type`. Parameter values are stored in plain text, so do not put secrets in them. |
+
+2. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so include every policy that the resource needs.
+   {{< tabs >}}
+   {{% tab name="Agent" %}}
+   ```bash
+   kubectl patch agent my-first-agent -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{% tab name="Standalone sandbox" %}}
+   ```bash
+   kubectl patch sandboxtemplate python -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+3. In the client that sends the request, send the header with a placeholder value.
+   ```bash
+   curl -H 'Authorization: Bearer kagent-credential-injected' \
+     https://tickets.example.com/tickets
+   ```
+
 ### Use an external credential provider {#use-an-external-credential-provider}
 
 Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can use a registered provider. With each request, the gateway sends the provider the SPIFFE ID of the calling Actor. The provider must authorize the request by that identity.
