@@ -156,9 +156,9 @@ The grant reaches existing workloads as well as new ones. kagent updates the pol
 {{% version exclude-if="1.1.x,1.0.x" %}}
 ## Pass TLS through the gateway {#pass-tls-through-the-gateway}
 
-The gateway intercepts HTTPS so that it can authorize each request and inject credentials. A client that pins its server's certificate authority rejects the gateway's certificate, and a protocol over TLS that is not HTTP gives the gateway no request to read. For these destinations, add a `tlsPassthrough` entry to the EgressPolicy. The gateway matches the connection once, on the TLS server name and port, and forwards the connection without decrypting it. Passthrough has the following consequences:
+The gateway intercepts HTTPS so that it can authorize each request and inject credentials. A client that pins its server's certificate authority (CA) rejects the gateway's certificate, and a protocol over TLS that is not HTTP gives the gateway no request to read. For these destinations, add a `tlsPassthrough` entry to the EgressPolicy. The gateway matches the connection once, on the TLS server name and port, and forwards the connection without decrypting it. Passthrough has the following consequences:
 
-- The gateway cannot authorize, record, or change individual requests, so every path and every protocol on the server is reachable.
+- The gateway cannot authorize, record, or change individual requests, so the client can reach every path and protocol on a granted hostname and port.
 - An entry takes no credential rules. A credential that the client needs must already be in the runtime.
 - A connection that sends no server name, or that starts as cleartext and upgrades to TLS, does not match.
 - Revoking a grant stops new connections only. An open connection continues until either side closes it or the Actor suspends.
@@ -508,7 +508,7 @@ The API server rejects an `egressPolicyRefs` list that selects more than 16 poli
 | Limit | Value |
 | ----- | ----- |
 | Policies that one Agent or SandboxTemplate selects | 16 |
-| Destinations in one policy | 64{{% version exclude-if="1.1.x,1.0.x" %}}, counting each `tlsPassthrough` hostname and port pair{{% /version %}} |
+| Destinations in one policy | 64 |
 | Rules in the compiled policy of one Actor | 256 |
 | Credential headers for one origin | 16 |
 
