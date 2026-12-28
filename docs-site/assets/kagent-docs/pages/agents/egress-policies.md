@@ -72,7 +72,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
 
    | Field | Description |
    | ----- | ----------- |
-   | `destinations` | The destinations to grant, from 1 to 64 entries. |
+   | `destinations` | {{% version include-if="1.1.x,1.0.x" %}}The destinations to grant, from 1 to 64 entries.{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}Optional. The HTTP(S) destinations to grant, up to 64 entries. A policy must set `destinations`, `tlsPassthrough`, or both.{{% /version %}} |
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |{{% version include-if="1.0.x" %}}
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `destinations[].rules` | Optional. A list of 1 to 16 credential rules for the gateway to apply to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}
@@ -152,6 +152,51 @@ Create an EgressPolicy that lists the destinations that you want to grant access
    The update is asynchronous, so if the result still says `blocked`, wait a few seconds and send the request again.
 
 The grant reaches existing workloads as well as new ones. kagent updates the policy of every running and suspended Actor without restarting it. For an Agent, this update covers every {{< gloss "Session" >}}Session{{< /gloss >}}. For a SandboxTemplate, the update covers every Sandbox that was created from the template. The update is asynchronous, so a request that is sent immediately after the change might still use the previous policy. A grant is not part of a snapshot. If you revoke a grant while a Session or Sandbox is suspended, the grant stays revoked when the Session or Sandbox resumes.
+
+{{% version exclude-if="1.1.x,1.0.x" %}}
+## Pass TLS through the gateway {#pass-tls-through-the-gateway}
+
+The gateway intercepts HTTPS so that it can authorize each request and inject credentials. A client that pins its server's certificate authority (CA) rejects the gateway's certificate, and a protocol over TLS that is not HTTP gives the gateway no request to read. For these destinations, add a `tlsPassthrough` entry to the EgressPolicy. The gateway matches the connection once, on the TLS server name and port, and forwards the connection without decrypting it. Passthrough has the following consequences:
+
+- The gateway cannot authorize, record, or change individual requests, so the client can reach every path and protocol on a granted hostname and port.
+- An entry takes no credential rules. A credential that the client needs must already be in the runtime.
+- A connection that sends no server name, or that starts as cleartext and upgrades to TLS, does not match.
+- Revoking a grant stops new connections only. An open connection continues until either side closes it or the Actor suspends.
+- The server name is the only name that the gateway checks. Behind a shared address, such as a content delivery network, a client can name a granted host in the handshake and reach another site inside the connection.
+
+Prefer a `destinations` entry whenever the client can trust the gateway certificate authority.
+
+1. Create an EgressPolicy with a `tlsPassthrough` entry. The following policy grants HTTPS access to the npm registry and passes TLS through to the build cache.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: EgressPolicy
+   metadata:
+     name: node-dependencies
+     namespace: kagent
+   spec:
+     destinations:
+       - origin: https://registry.npmjs.org
+     tlsPassthrough:
+       - hostnames:
+           - cache.example.com
+         ports:
+           numbers:
+             - 443
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `tlsPassthrough` | Optional. TLS connections that the gateway forwards without decrypting. Each hostname and port pair counts as one destination toward the limit of 64 for each policy. A pair that is also an intercepted `destinations` origin conflicts. In the same policy, the `EgressPoliciesApplied` condition reports `InvalidEgressPolicy`. Across policies, or with a destination that kagent inferred from a model, MCP server, artifact, or control-plane call, the condition reports `EgressGrantConflict`. |
+   | `tlsPassthrough[].hostnames` | Required. DNS names that the client sends as the TLS server name. A wildcard can replace only the leftmost label, such as `*.example.com`, and does not conflict with an exact hostname that it matches. Do not include a scheme, port, path, IP address, or `*` alone. |
+   | `tlsPassthrough[].ports.numbers` | Required. The destination ports to grant, from 1 to 16 entries. Ports have no default. |
+
+2. Select the policy on the Agent or SandboxTemplate, as described in [Grant access to a destination](#grant-access-to-a-destination).
+
+{{% /version %}}
 
 ## Inject a credential
 
@@ -525,7 +570,7 @@ A wildcard can replace the leftmost label of the hostname. For example, `https:/
 
 A wildcard origin cannot take a credential, because the API server rejects {{% version include-if="1.0.x" %}}an `authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}a credential rule{{% /version %}} on a wildcard origin. When a wildcard and an exact origin with a credential both match a request, the exact origin's credential wins, and the gateway injects it. The credential applies only to that scheme, host, and port. A request to another host that the wildcard matches, or to the same host on another port, arrives with its placeholder unchanged.
 
-The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations. The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
+The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations.{{% version exclude-if="1.1.x,1.0.x" %}} Each `destinations` entry counts once, and each `tlsPassthrough` hostname and port pair counts once.{{% /version %}} The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
 
 | Limit | Value |
 | ----- | ----- |
@@ -536,11 +581,11 @@ The API server rejects an `egressPolicyRefs` list that selects more than 16 poli
 
 ## Manage policies in the UI {#manage-policies-in-the-ui}
 
-You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, {{% version include-if="1.0.x" %}}or **Actor JWT**{{% /version %}}{{% version exclude-if="1.0.x" %}}**Actor JWT**, or **Credential provider**{{% /version %}}. You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
+You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, {{% version include-if="1.0.x" %}}or **Actor JWT**{{% /version %}}{{% version exclude-if="1.0.x" %}}**Actor JWT**, or **Credential provider**{{% /version %}}.{{% version exclude-if="1.1.x,1.0.x" %}} The **Origins** column also lists each TLS passthrough hostname and port as `host:port`.{{% /version %}} You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
 
-Select a policy in the list to open its details page. The page lists each destination with {{% version include-if="1.0.x" %}}its header, prefix, and credential{{% /version %}}{{% version exclude-if="1.0.x" %}}its rules, and each rule with its header, prefix, and credential{{% /version %}}. The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
+Select a policy in the list to open its details page. The page lists each destination with {{% version include-if="1.0.x" %}}its header, prefix, and credential{{% /version %}}{{% version exclude-if="1.0.x" %}}its rules, and each rule with its header, prefix, and credential{{% /version %}}.{{% version exclude-if="1.1.x,1.0.x" %}} The page also lists TLS passthrough entries as read-only hostnames and ports.{{% /version %}} The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
 
-The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why.{{% version exclude-if="1.0.x" %}} A destination can have up to 16 rules, one for each header. When you save a policy that uses the deprecated `authentication` field, the form writes the credential as a `rules` entry.{{% /version %}} A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
+The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why.{{% version exclude-if="1.0.x" %}} A destination can have up to 16 rules, one for each header. When you save a policy that uses the deprecated `authentication` field, the form writes the credential as a `rules` entry.{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}} The form keeps existing TLS passthrough entries, but does not edit them. To change those entries, edit the policy YAML.{{% /version %}} A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
 
 If someone saves the policy after you open it, the form shows **Your copy is out of date** and asks you to reload. Reloading discards your unsaved changes, so make them again after the reload.
 
@@ -583,6 +628,9 @@ A grant conflict happens in the following cases:
 - Two policies set a different Secret or prefix for the same origin and header.
 - A grant sets a credential for an origin that already has a credential from the model or a tool. The credential from the model or the tool always takes precedence.
 - A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
+{{% version exclude-if="1.1.x,1.0.x" %}}
+- A grant passes TLS through to the same host and port that another grant intercepts as HTTP(S).
+{{% /version %}}
 - The compiled policy would exceed 256 rules.
 
 The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
