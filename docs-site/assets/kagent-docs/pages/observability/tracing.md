@@ -54,8 +54,9 @@ Each runtime creates spans for the request, the agent invocation, the model call
 
 | Span | Runtime | When it is created |
 | ---- | ------- | ------------------ |
-| `lf.a2a.v1.A2AService/SendMessage` | `kagent`, `codex`, `claude` | Once per request, as the root of the runtime's half of the trace. The runtime creates it when it accepts the A2A call from the controller. The controller reports spans of the same name for its own side of the call. |
-| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the `a2a.method` and `a2a.task.state` attributes. |
+| `lf.a2a.v1.A2AService/SendMessage` | `kagent`, `codex`, `claude` | Once per request, as the root of the runtime's half of the trace. The runtime creates it when it accepts the A2A call from the controller. The controller reports spans of the same name for its own side of the call. |{{% version include-if="1.0.x" %}}
+| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the `a2a.method` and `a2a.task.state` attributes. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+| `a2a.request` | `kagent` | Once per request. Records the A2A method and the final state of the task in the `a2a.method.name` and `a2a.task.state` attributes. |{{% /version %}}
 | `invoke_agent <agent>` | `kagent`, `codex`, `claude` | Once per request, named for the {{< gloss "Agent" >}}Agent{{< /gloss >}} that serves it, with each hyphen replaced by an underscore. The Agent `my-first-agent` produces `invoke_agent my_first_agent`, while its service name keeps the hyphens, so the two spellings differ. On the `codex` and `claude` runtimes, this span is the request span, in place of `a2a.request`. |
 | `generate_content <model>` | `kagent` | Once per model call, named for the model that was called. |
 | `chat <model>` | `codex`, `claude` | Once per model call, named for the model that was called. One span covers a call and its automatic retries. For a retried call, the span includes `kagent.inference.retry.count`. For a call that ends without final usage, the span includes `kagent.inference.usage_partial=true`, so its output tokens are a lower bound. |{{% version include-if="1.0.x" %}}
@@ -68,7 +69,8 @@ Each runtime creates spans for the request, the agent invocation, the model call
 Use attributes, not span names, to identify a request in a trace. The runtime copies the request attributes to every descendant span. The runtime identity and main Agent identity are resource attributes, so use them to filter all spans from the same runtime process.
 
 | Attribute | Where | Value |
-| --------- | ----- | ----- |
+| --------- | ----- | ----- |{{% version exclude-if="1.0.x" %}}
+| `a2a.method.name` | Span | The A2A method that started the request, such as `SendMessage` or `SendStreamingMessage`. |{{% /version %}}
 | `a2a.task.id` | Span | The A2A task ID, which identifies one turn of a conversation. |
 | `gen_ai.conversation.id` | Span | The A2A context ID, which identifies the conversation and is stable across its turns. |
 | `gen_ai.agent.id` | Span | The Agent, as `<namespace>/<name>`. The shorter `gen_ai.agent.name` carries the name alone. |
@@ -78,6 +80,9 @@ Use attributes, not span names, to identify a request in a trace. The runtime co
 | `kagent.genai.producer` | Resource | `runtime` on a native `codex` or `claude` process. The value shows that kagent writes the GenAI model and tool spans for that process. A collector can use the value to avoid counting the native spans as duplicate model calls. |
 
 The runtime also adds each scalar value in the A2A message's metadata as an `a2a.message.metadata.<key>` attribute, so a client can tag a request and search for it later. These tags stay on the `a2a.request` span alone, unlike the correlation attributes. A search on one therefore returns that span rather than the whole subtree.
+{{% version exclude-if="1.0.x" %}}
+Earlier releases recorded the A2A method as `a2a.method`. If a dashboard, query, Collector transform, or access rule still reads `a2a.method`, change it to read `a2a.method.name`.
+{{% /version %}}
 
 > [!WARNING]
 > When the `config.runtimeDefaults.telemetry.captureContent` Helm setting is `true`, prompts and replies reach your tracing backend. On the `kagent` runtime, the `generate_content` span of each model call then carries the conversation as the `gen_ai.input.messages` and `gen_ai.output.messages` attributes, and the Agent's system prompt as `gen_ai.system_instructions`. The setting defaults to `false`, which omits all three.
