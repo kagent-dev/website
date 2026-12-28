@@ -535,7 +535,7 @@ The UI Deployment runs as the `<fullname>-ui` ServiceAccount, where `<fullname>`
 {{% version exclude-if="1.1.x,1.0.x" %}}
 ## Increase UI request header buffers {#increase-ui-request-header-buffers}
 
-When the UI uses OIDC, a single `Cookie` request header can be larger than the nginx per-header buffer. To allow a larger individual request header, set `ui.nginx.largeClientHeaderBuffers` to the nginx buffer count and size.
+When the UI signs users in through OpenID Connect (OIDC), the browser can send a `Cookie` header that is larger than one nginx header buffer, even when the session is split across several cookies. The UI server then returns `400 Request Header Or Cookie Too Large`. To allow a larger header, set `ui.nginx.largeClientHeaderBuffers` to an nginx buffer count and size.
 
 ```yaml
 ui:
@@ -543,7 +543,7 @@ ui:
     largeClientHeaderBuffers: "4 16k"
 ```
 
-Leave `ui.nginx.largeClientHeaderBuffers` empty to use the nginx default. The chart fails to render when `ui.nginx.largeClientHeaderBuffers` is not a count and size, such as `16k` without the count.
+When the value is empty, nginx uses its default of `4 8k`. The chart fails to render when the value is not a count and size, such as `16k` alone.
 {{% /version %}}
 
 ## Customize UI probes {#customize-ui-probes}
