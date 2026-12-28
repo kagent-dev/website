@@ -23,7 +23,7 @@ This tutorial is the short path. For how skills load and the tools that they add
 
 1. [Install kagent]({{< link path="setup" >}}).
 
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to build the skill image.
+2. Install [Docker](https://docs.docker.com/get-docker/) to build the skill image.
 
 3. Choose a container registry that your cluster can reach over HTTPS, and set it as an environment variable. Replace the example value with your own repository.
    ```bash

@@ -1,6 +1,6 @@
 An {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}'s system prompt defines the agent's role and how it should behave. {{< reuse "kagent-docs/snippets/name-product.md" >}} resolves the prompt when it builds a {{< gloss "Revision" >}}revision{{< /gloss >}}, so the text that an agent runs with is fixed for the life of a {{< gloss "Session" >}}Session{{< /gloss >}}. Editing the prompt affects sessions created after the edit, but not ones that are already running.
 
-## Write an effective prompt
+## About system prompts
 
 A prompt that works tends to carry four things, in roughly this order.
 
@@ -10,6 +10,12 @@ A prompt that works tends to carry four things, in roughly this order.
 - **Response format.** What a good answer looks like. For example, ask for Markdown, or for a summary before detail.
 
 Two things are worth stating explicitly, because models otherwise guess: what the agent should do when it does not know an answer, and whether it should act or ask first when an action is consequential. For approval gates that the runtime enforces rather than the prompt, see [Human in the loop]({{< link path="features/agents/human-in-the-loop" >}}).
+
+## Before you begin
+
+1. [Create your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}), so that you have the `my-first-template` AgentTemplate and the `my-first-agent` Agent. The examples on this page show only the `spec` fields of the AgentTemplate that set the prompt.
+
+2. To read the Agent's conditions in [Troubleshooting](#troubleshooting), install [`jq`](https://jqlang.org/download/).
 
 ## Set the prompt inline
 
@@ -150,6 +156,14 @@ In the output, a failure sets the reason to `ReferenceResolutionFailed` and the 
 | `duplicate prompt template identifier "x/y"` | Two data sources expose the same `source/key` path. Give one of them an `alias`. |
 | `prompt template "x/y" not found, available: [...]` | An `include` path does not match any available key. The error lists every path that is available. |
 | `parse system message template: ...` | The template is not valid Go template syntax. |
+
+## Clean up
+
+An Agent whose AgentTemplate refers to a missing ConfigMap cannot build a new revision. Before you delete the `shared-prompts` ConfigMap, remove every `systemPromptFrom` and `dataSources` entry that refers to it.
+
+```bash
+kubectl delete configmap shared-prompts -n kagent
+```
 
 ## Next steps
 

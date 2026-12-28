@@ -1,6 +1,6 @@
 A **{{< gloss "Plugin" >}}plugin{{< /gloss >}}** is a bundle that an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} attaches with `spec.plugins`. A plugin contains {{< gloss "Skill" >}}skills{{< /gloss >}} and can also declare {{< gloss "Model Context Protocol" >}}Model Context Protocol{{< /gloss >}} (MCP) servers. Plugins follow the [Agent Plugins](https://agent-plugins.org) 1.0.0 specification. To attach a skill that is published on its own, see [Skills]({{< link path="features/skills-and-mcp/skills#attach-skills-to-an-agenttemplate" >}}).
 
-## Plugin contents
+## About plugins
 
 A plugin root contains a manifest, and optionally the skills and the MCP servers that the plugin contributes.
 
@@ -13,6 +13,15 @@ kagent reads `name` from the manifest and ignores the rest. A manifest that sets
 The name must be at most 64 characters. It must start and end with a lowercase letter or a digit, and the characters between can be lowercase letters, digits, dots, and hyphens. A name that contains `--` or `..` is rejected.
 
 The manifest's `$schema` must be exactly `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`. kagent compares that value literally. kagent does not fetch the schema, and it does not check the manifest against the schema.
+
+## Before you begin
+
+1. Publish the plugin to a source that kagent can fetch, and note its pinned reference. The example on this page uses a Git repository pinned to a full commit ID. For the source types and how to pin each one, see [Every source is immutable](#every-source-is-immutable).{{% upstream %}} To bundle and publish a plugin, see [Add a plugin]({{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}).{{% /upstream %}}
+
+2. Confirm that your installation has the `default-model-config` {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}}, which kagent creates from the model provider API key that you give at installation. The command returns the ModelConfig.
+   ```bash
+   kubectl get modelconfig default-model-config -n kagent
+   ```
 
 ## Attach a plugin to an AgentTemplate
 
@@ -109,3 +118,21 @@ kagent also sets `PLUGIN_ROOT` and `PLUGIN_DATA` as environment variables on eve
 kagent measures a plugin after fetching it and before mounting anything. A plugin is rejected if it contains more than 10,000 filesystem entries or more than 100 MB of regular files. A `.git` directory is skipped and counts toward neither. A symlink that resolves outside the artifact root is also rejected.
 
 {{< reuse "kagent-docs/snippets/artifact-sources.md" >}}
+
+## Clean up
+
+Delete the AgentTemplate that you created in [Attach a plugin to an AgentTemplate](#attach-a-plugin-to-an-agenttemplate).
+
+```bash
+kubectl delete agenttemplate incident-responder -n kagent
+```
+
+## Next steps
+
+{{< cards >}}
+{{% upstream %}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/add-a-plugin" >}}` title="Add a plugin" subtitle="Bundle skills into a plugin, publish it as an image, and attach it to an agent." >}}
+{{% /upstream %}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Attach a skill that is published on its own." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/about-tools" >}}` title="About tools" subtitle="Bind MCP tools and subagents alongside the plugin's skills." >}}
+{{< /cards >}}

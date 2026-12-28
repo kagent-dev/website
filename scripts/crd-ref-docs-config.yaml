@@ -25,3 +25,6 @@ render:
     - name: TypeMeta
       package: k8s.io/apimachinery/pkg/apis/meta/v1
       link: https://kubernetes.io/docs/reference/generated/kubernetes-api/v${KUBE_VERSION}/#typemeta-v1-meta
+    - name: JSON
+      package: k8s.io/apiextensions-api/pkg/apis/apiextensions/v1
+      link: https://pkg.go.dev/k8s.io/apiextensions-api/pkg/apis/apiextensions/v1#JSON

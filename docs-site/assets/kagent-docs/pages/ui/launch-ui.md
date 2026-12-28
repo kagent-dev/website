@@ -1,5 +1,11 @@
 The {{< reuse "kagent-docs/snippets/name-product.md" >}} UI is a read-and-write console for everything that the controller knows about, including the agents that you defined, the conversations that the agents hold, and the Agent Substrate capacity that those conversations run on. The kagent chart installs the UI alongside the controller, so a cluster that follows [Install kagent]({{< link path="setup" >}}) already runs a UI instance.
 
+## About the kagent UI
+
+The UI runs as its own service next to the controller, and it works on the same resources that `kubectl` and the kagent CLI do. Creating, editing, or deleting a resource in the UI changes the custom resource itself. The **Substrate** page also reads the Agent Substrate API, so it shows the Workers and Actors that run your conversations.
+
+The steps on this page forward the UI to your machine. To serve the UI from outside the cluster, see [Expose the UI outside the cluster](#expose-the-ui-outside-the-cluster). To serve it under a sub-path behind a reverse proxy, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy" >}}).
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="setup" >}}) in your cluster.
@@ -271,7 +277,7 @@ Different components between the browser and the model enforce the attachment li
 
 The UI falls back to the file extension when the browser does not report a media type for a file, or reports the wrong one. For example, browsers do not report a media type for `.md` files.
 
-If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#proxy-shapes" >}}).
+If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#configure-the-reverse-proxy" >}}).
 
 ## Check Agent Substrate capacity
 
@@ -348,6 +354,12 @@ ui:
 ```
 
 The `parentRefs` field is required when `enabled` is `true`, and it must reference a `Gateway` that already exists. The `HTTPRoute` resource also requires the Gateway API custom resource definitions (`gateway.networking.k8s.io/v1`) in the cluster.
+
+{{% version exclude-if="1.0.x" %}}
+## Clean up
+
+If you created the example agents with the [Quickstart](#quickstart), delete the resources that its **Summary** step listed.
+{{% /version %}}
 
 ## Next steps
 

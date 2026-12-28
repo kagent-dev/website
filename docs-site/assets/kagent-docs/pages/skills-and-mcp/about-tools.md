@@ -229,3 +229,11 @@ kubectl get agent <name> -n <namespace> \
 ```
 
 The Claude and Codex harnesses add restrictions. A bound agent cannot have tools, skills, or plugins of its own, and must use the same model provider and authentication as its parent. A tree that compiles on the kagent harness can therefore fail after you move it to a Harness that runs Claude or Codex.
+
+## Next steps
+
+{{< cards >}}
+  {{< card link=`{{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}` title="Your first MCP tool" subtitle="Bind an MCP server to an AgentTemplate." >}}
+  {{< card link=`{{< link path="tutorials/connect-agents/agent-delegation" >}}` title="Delegate work to another agent" subtitle="Bind one AgentTemplate to another as a subagent tool." >}}
+  {{< card link=`{{< link path="features/skills-and-mcp/skills" >}}` title="Skills" subtitle="Give an agent know-how alongside its tools." >}}
+{{< /cards >}}
