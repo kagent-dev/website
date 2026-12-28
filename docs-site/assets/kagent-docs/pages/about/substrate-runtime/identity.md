@@ -192,7 +192,7 @@ grpcurl -plaintext -rpc-header "Authorization: Bearer $ACTOR_TOKEN" -d '{}' \
 
 Example output:
 
-{{% version include-if="1.1.x,1.0.x,0.x" %}}
+{{% version include-if="1.1.x,1.0.x" %}}
 ```console
 {
   "agent": {
@@ -210,7 +210,7 @@ Example output:
   "runtimeRevision": "577c2a575fac1bf237a1fcac7674bc843feb1158b438f1c26d71bf73b735dc54"
 }
 ```
-{{% /version %}}{{% version exclude-if="1.1.x,1.0.x,0.x" %}}
+{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}
 ```console
 {
   "agent": {
@@ -231,11 +231,7 @@ Example output:
 ```
 {{% /version %}}
 
-{{% version include-if="1.1.x,1.0.x,0.x" %}}
-The response contains the Agent's namespace, name, UID, labels, and annotations, the Session ID, and the revision that the Actor runs. The labels and annotations are the Agent's current values, returned unchanged. They include `kubectl.kubernetes.io/last-applied-configuration` when you applied the Agent with `kubectl apply`, so the service can read the Agent's full manifest. Do not put values in an Agent's labels or annotations that the receiving service must not see. The Session ID does not give the service access to the Session.
-{{% /version %}}{{% version exclude-if="1.1.x,1.0.x,0.x" %}}
-The response contains the Agent's namespace, name, UID, labels, and annotations, the Session ID, the Session creator, and the revision that the Actor runs. The labels and annotations are the Agent's current values, returned unchanged. They include `kubectl.kubernetes.io/last-applied-configuration` when you applied the Agent with `kubectl apply`, so the service can read the Agent's full manifest. Do not put values in an Agent's labels or annotations that the receiving service must not see. The Session ID and Session creator do not give the service access to the Session.
-{{% /version %}}
+The response contains the Agent's namespace, name, UID, labels, and annotations, the Session ID,{{% version exclude-if="1.1.x,1.0.x" %}} the Session creator as described in [Creator ownership](#creator-ownership),{{% /version %}} and the revision that the Actor runs. The labels and annotations are the Agent's current values, returned unchanged. They include `kubectl.kubernetes.io/last-applied-configuration` when you applied the Agent with `kubectl apply`, so the service can read the Agent's full manifest. Do not put values in an Agent's labels or annotations that the receiving service must not see. The service cannot use the Session ID{{% version exclude-if="1.1.x,1.0.x" %}} or the Session creator{{% /version %}} to reach the Session.
 
 A token without the `kagent-agent-info` audience fails with `Invalid Agent identity credential`. A token from a deleted Session, or from an Agent that was deleted and recreated, also does not resolve.
 
