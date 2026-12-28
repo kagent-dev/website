@@ -1,5 +1,11 @@
 A {{< gloss "SandboxTemplate" >}}SandboxTemplate{{< /gloss >}} defines the tools environment that a Sandbox starts from. It names a tools image, the {{< gloss "WorkerPool" >}}WorkerPool{{< /gloss >}} that runs it, and the network access that it gets. An operator creates templates, and a caller picks one by namespace and name when it creates a Sandbox. This page shows how to set up the installation for Sandboxes, choose an image, and create a template.
 
+## About sandbox templates
+
+A SandboxTemplate divides the decisions about a Sandbox between an operator and a caller. The operator sets the tools image, the WorkerPool, and the outbound access in the template. The caller names only the template, and every Sandbox created from it inherits those settings.
+
+kagent prepares each template before callers can use it. kagent builds a {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} of the template's runtime, and reports the template `Ready` when the snapshot exists. Each Sandbox starts from that snapshot, so a Sandbox from a prepared template is usually ready as soon as the create call returns.
+
 ## Before you begin
 
 1. {{< reuse "kagent-docs/snippets/sandbox-config-step.md" >}}
@@ -178,6 +184,18 @@ To allow a destination, [create and attach an egress policy]({{< link path="feat
 When you edit a template, kagent prepares a new revision. New Sandboxes use the new revision after it is ready, and existing Sandboxes keep the revision that they were created from. If the new revision fails to prepare, callers keep creating Sandboxes from the last revision that succeeded.
 
 When you delete a template, callers can no longer create Sandboxes from it. Sandboxes that already exist keep running until they are deleted or expire.
+
+## Clean up
+
+> [!IMPORTANT]
+> Other guides start Sandboxes from the `python` template, including [Give an agent a sandbox]({{< link path="features/sandboxes/agent-sandbox-tools" >}}) and [Run commands with the CLI]({{< link path="features/sandboxes/cli" >}}). Unless you are finished with those guides, keep the template.
+
+Delete the templates and the Secret that you created.
+
+```bash
+kubectl delete sandboxtemplate python repo-python -n kagent --ignore-not-found
+kubectl delete secret github-git -n kagent --ignore-not-found
+```
 
 ## Next steps
 

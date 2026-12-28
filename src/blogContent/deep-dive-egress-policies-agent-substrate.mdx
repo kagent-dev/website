@@ -1,0 +1,207 @@
+export const metadata = {
+  title: "Deep Dive: Egress Policies In Agent Substrate",
+  publishDate: "2026-12-28T00:00:00Z",
+  description:
+    "What can this Agent access? A deep dive into Egress Policies in Agent Substrate: what an EgressPolicy is, where it's enforced, how agentgateway controls what an Actor can do, how credentials and token exchange stay out of the sandbox, and the full traffic flow, with two example policies.",
+  author: "Michael Levan",
+  authorIds: ["michaellevan"],
+};
+
+# Deep Dive: Egress Policies In Agent Substrate
+
+For the majority of teams and organizations running Agents in production, the number 1 question is "What can this Agent access?"
+
+Tools?
+
+LLMs?
+
+Other Agents?
+
+![Egress Policies in Agent Substrate, drawn as a highway sign held by an octopus with robot hand puppets: Exit 443, api.github.com only. A second sign reads No Policy, No Exit.](/images/blog/deep-dive-egress-policies-agent-substrate/egress-policies-agent-substrate.png)
+
+The ability to control and apply policies (overall policy enforcement) around what an Agent can and can't access is key to proper security and defense in depth for agentic workloads.
+
+In this blog post, you'll dive into Egress Policies within Agent Substrate and how they can help ensure Agents only access what is needed.
+
+## Prerequisites
+
+To follow along with the hands-on section, you will need:
+
+- A k8s cluster running v1.37 or above
+- Agent Substrate installed
+
+This blog is based on v1.1.0 (latest stable) using agentgateway as the proxy.
+
+## What Is An Egress Policy In Agent Substrate?
+
+When creating (or looking at) an Egress Policy, you will use/see the `EgressPolicy` object.
+
+```yaml
+# pseudo example:
+
+metadata:
+  # Must match the target Actor's atespace (global-scoped, not a k8s namespace)
+  atespace: team-a
+  # Always "default" because each policy binds 1:1 to a single Actor
+  name: default
+
+rules:
+  # Allow HTTPS to specific hostnames (defaults to port 443, intercepted by gateway)
+  - https:
+      hostnames:
+        - api.example.com
+        - "*.github.com"   # Wildcard matches one leftmost DNS label
+
+  # Allow cleartext HTTP across all ports for an internal hostname
+  - http:
+      hostnames:
+        - whoami.egress-target.svc.cluster.local
+      ports:
+        all: {}
+```
+
+However, the object is not a Kubernetes Custom Resource (CR). It's a record that's stored in Postgres and managed through gRPC. There's no `apiVersion`, `kind`, `spec`, etc., like a Kubernetes CR/CRD based object.
+
+<Aside type="tip">
+  When using kagent, there is an `EgressPolicy` object/k8s CR that you can use. It's within the `api.kagent.dev/v1alpha3` API/CRD.
+</Aside>
+
+The enforcement for an Egress Policy happens in three places:
+
+![A table of the three enforcement points. nftables in the sandbox netns rejects non-TCP and link-local traffic and redirects all other TCP to atunnel; when it breaks, there is no route out. The DNS relay in the worker decides on hostname and ignores port and protocol; if atelet is unreachable it serves the stale policy, and a policy that was never fetched denies. The egress gateway (atenet-egress) decides on the Actor cert, then SNI/Host plus the dialed port; a policy fetch error returns 503 and nothing is cached.](/images/blog/deep-dive-egress-policies-agent-substrate/egress-enforcement-points.png)
+
+Each WorkerPool also gets a `NetworkPolicy`. Worker egress only to `atenet-egress` (443/8443) and port 53. Because of that, it needs a suitable CNI that enforces/allows you to enable Network Policies.
+
+![The Agent Substrate architecture with the egress path highlighted: an Actor in a gVisor WorkerPool, the ateworker/atunnel process on port 8443, the atenet-egress gateway (agentgateway) reading the EgressPolicy from the ate API, the credential provider that resolves ate-secret:// URIs, and the upstream APIs.](/images/blog/deep-dive-egress-policies-agent-substrate/egress-architecture-components.png)
+
+These policies allow you to specify the overall destination that an Actor (where your Agent Harness runs) is allowed to reach and how it can reach it.
+
+## What Can The Actor Do?
+
+In the previous section, the statement of "what an Actor is allowed to reach and how it's allowed to reach it" was made, but that doesn't cover the "what the Actor is allowed to do" portion. That's where agentgateway comes into play.
+
+![One tool call, three checks: an Agent calls the get_issue tool on a GitHub MCP server. The Actor calls agentgateway.example.com with a placeholder Authorization header. Substrate egress enforces the EgressPolicy, allows only agentgateway.example.com, and replaces the placeholder with an actor JWT; any other host is blocked. agentgateway enforces the AgentgatewayPolicy, verifies the JWT, and allows get_issue and list_issues; any other tool, such as delete_repo, is rejected. GitHub, through its MCP server, enforces the token scope, so a read-only token cannot write.](/images/blog/deep-dive-egress-policies-agent-substrate/one-tool-call-three-checks.jpg)
+
+Agentgateway is the piece of the puzzle that enforces what an Actor can do on its way to the destination. For example, the Actor via an `EgressPolicy` is specified to go through a dedicated LLM gateway (using agentgateway):
+
+```text
+agentgateway.example.com
+```
+
+And as the Actor is traversing through the agentgateway proxy to reach its destination, that's where you can specify things like what tools (`get_issue`, `delete_repo`) it can use. This would be done with an `AgentgatewayPolicy`. Example:
+
+```yaml
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: github-tools
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: github-mcp
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - 'jwt.sub.startsWith("actor/team-a/") && mcp.tool.name in ["get_issue", "list_issues"]'
+```
+
+## What About Credentials?
+
+When it comes to any type of "credential" (API keys, passwords, secrets, LLM keys, etc.), those are NEVER stored in the sandbox container (where the Actor, and therefore your Harness, lives), so there needs to be a callout to capture/use those credentials before it gets to the destination (that is, of course, assuming the destination requires a credential and isn't open/public).
+
+You specify the credential URI within the Egress Policy.
+
+```yaml
+rules:
+- https:
+    hostnames: ["api.example.com"]
+    effects:
+      replaceHeaders:
+      - header: Authorization
+        prefix: "Bearer "
+        credentialUri: ate-secret://k8s.io/default/ns1/example-api/token
+```
+
+The credential provider/secret store is anything from a secret that exists in Kubernetes Secrets to an external provider like HashiCorp Vault. The "credential provider" component in Agent Substrate itself is a service that sits between the egress gateway and the secret store.
+
+![A table of credential sources and their mechanisms. credentialUri: the provider plugin fetches the secret. actorJwt: ateapi mints a JWT with a 300-3600s lifetime. tokenExchange (new in 1.1): the Actor JWT is swapped at an RFC 8693 endpoint with no client auth, so not Entra or AWS STS.](/images/blog/deep-dive-egress-policies-agent-substrate/credential-sources.png)
+
+You'll see in the box above token exchange, which doesn't use the credential provider Substrate component. The egress gateway (agentgateway) does the exchange, so it works even with no provider installed. Those creds come from your OIDC provider (Entra, Okta, Keycloak, etc.). The token endpoint needs Agent Substrate's public keys (they get generated from Agent Substrate by default) to verify the JWT, but the final token comes from an OAuth 2.0 token endpoint (RFC 8693).
+
+## The Traffic Flow
+
+With the knowledge of an Egress Policy, where to set permissions, and how it works, what about the overall traffic flow?
+
+![How egress policy is enforced for an Actor in Agent Substrate v1.1.0. A policy author runs kubectl ate create, update, or delete egress-policy; the ate-api-server validates the rules and stores them in Postgres. On the worker node, nftables redirects the Actor's TCP to atunnel, other traffic is rejected, and a DNS relay resolves only names that match a rule. atunnel opens an mTLS CONNECT to the atenet-egress gateway with an actor-specific client certificate. The gateway verifies the certificate, selects the https, http, or tlsPassthrough path, closes connections with no SNI match, injects credentials from the credential provider or an OAuth token endpoint, and dials the allowed destination by name.](/images/blog/deep-dive-egress-policies-agent-substrate/egress-policy-enforcement-flow.png)
+
+The request path is as follows:
+
+- Actor dials `IP:port`; nftables redirects it to atunnel.
+- atunnel opens mTLS CONNECT to gateway with a per-actor cert. Private key never enters the sandbox.
+- Gateway verifies cert, then calls `GetActor`. Actor must be `RUNNING` or `RESUMING`.
+- Gateway classifies first bytes:
+  - **Cleartext HTTP:** each request checked against `http` rules.
+  - **TLS, SNI matches `https`:** intercepted, then each request checked.
+  - **TLS, SNI matches `tlsPassthrough`:** relayed unread.
+  - **Other TLS:** closed during handshake.
+- Gateway re-resolves the authorized **name** and dials that. The actor's original IP is never used, so a forged Host can't authorize an arbitrary IP.
+
+## Example 1: Prompt-Injected Coding Agent
+
+The Agent uses Claude, GitHub and PyPI. A malicious README tells it to steal its API keys. It has no keys to steal and `evil.example` is unreachable.
+
+<Aside type="tip">
+  To deploy/run the policies, you use the `kubectl ate create egress-policy` command. Example:
+</Aside>
+
+```bash
+kubectl ate create egress-policy coder-1 -a team-a -f coding-agent.yaml
+```
+
+```yaml
+# coding-agent.yaml
+rules:
+- https:
+    hostnames: ["api.anthropic.com"]
+    effects:
+      replaceHeaders:
+      - header: x-api-key
+        credentialUri: ate-secret://k8s.io/default/agent-creds/anthropic/api-key
+- https:
+    hostnames: ["api.github.com"]
+    effects:
+      replaceHeaders:
+      - header: Authorization
+        prefix: "Bearer "
+        credentialUri: ate-secret://k8s.io/default/agent-creds/github/token
+- https:
+    hostnames: ["pypi.org", "files.pythonhosted.org"]
+```
+
+## Example 2: Same Code, Same Policy, Different Access
+
+Two tenants' Actors run from one template with an identical policy. Each reads only its own GCS bucket, and no cloud key is stored anywhere.
+
+```yaml
+# gcs-keyless.yaml
+rules:
+- https:
+    hostnames: ["storage.googleapis.com"]
+    effects:
+      replaceHeaders:
+      - header: Authorization
+        prefix: "Bearer "
+        tokenExchange:
+          tokenUrl: https://sts.googleapis.com/v1/token
+          subjectActorJwt:
+            audiences: ["https://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/ate/providers/actors"]
+            expirationSeconds: 3600
+          audiences: ["//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/ate/providers/actors"]
+          scopes: ["https://www.googleapis.com/auth/cloud-platform"]
+          requestedTokenType: urn:ietf:params:oauth:token-type:access_token
+```

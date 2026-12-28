@@ -1,5 +1,7 @@
 An agent's prompt grows with the conversation: every message, tool call, and tool result accumulates, and long sessions eventually exceed the model's context window or degrade answer quality. Context compaction solves that by summarizing older session events so the prompt stays bounded while the agent keeps enough recent context to stay coherent.
 
+## About context compaction
+
 This page applies to [declarative agents]({{< link path="features/agents/declarative-agents" >}}), which run on the `kagent` harness. Compaction is a `spec.kagent` setting, so a Harness that selects `codex`, `claude`, or `byo` does not take compaction settings. Omitting the `compaction` block leaves the history uncompacted.
 
 Compaction is configured on the {{< gloss "Harness" >}}Harness{{< /gloss >}}, not on the {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. The setting belongs to the runner that drives the root agent, so the same AgentTemplate compacts differently on two Harnesses that set different values. An AgentTemplate cannot enable, disable, or tune compaction on its own. [Agent memory]({{< link path="features/agents/agent-memory" >}}) follows the same Harness-versus-AgentTemplate split.
@@ -8,6 +10,14 @@ Two strategies ship, and both are configured on the same field:
 
 - **Sliding window** — `compactionInterval`, optionally with `overlapSize` — summarizes each group of completed user-initiated invocations, pulling already-compacted invocations back into the next window so consecutive summaries overlap.
 - **Tail retention** — `tokenThreshold` with `eventRetentionSize` — bounds the prompt once it passes a token count by summarizing the history but keeping the most recent events uncompacted.
+
+## Before you begin
+
+1. Create a Harness resource that selects the `kagent` harness, such as the `my-first-harness` Harness from [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}). The example on this page names the Harness `my-harness`. Replace the name with your own.
+
+2. Optional: To write the summaries with a different model than the agent's own, create a {{< gloss "ModelConfig" >}}ModelConfig{{< /gloss >}} for it, as described in [Configure model providers]({{< link path="setup/model-providers" >}}). The example on this page names it `summarizer-model-config`.
+
+3. To read the Agent's conditions in [Verify the configuration](#verify-the-configuration), install [`jq`](https://jqlang.org/download/).
 
 ## Configure compaction
 
@@ -93,6 +103,15 @@ kubectl get agent <agent-name> -n kagent -o jsonpath='{.status.conditions}' | jq
 ```
 
 For more information, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent" >}}).
+
+## Clean up
+
+To stop compacting, remove the `compaction` block from the Harness. Removing it builds a new revision for every Agent that uses the Harness.
+
+```bash
+kubectl patch harness my-harness -n kagent --type=json \
+  -p='[{"op": "remove", "path": "/spec/kagent/compaction"}]'
+```
 
 ## Next steps
 

@@ -1,5 +1,11 @@
 The {{< reuse "kagent-docs/snippets/name-product.md" >}} UI is a read-and-write console for everything that the controller knows about, including the agents that you defined, the conversations that the agents hold, and the Agent Substrate capacity that those conversations run on. The kagent chart installs the UI alongside the controller, so a cluster that follows [Install kagent]({{< link path="setup" >}}) already runs a UI instance.
 
+## About the kagent UI
+
+The UI runs as its own service next to the controller, and it works on the same resources that `kubectl` and the kagent CLI do. Creating, editing, or deleting a resource in the UI changes the custom resource itself. The **Substrate** page also reads the Agent Substrate API, so it shows the Workers and Actors that run your conversations.
+
+The steps on this page forward the UI to your machine. To serve the UI from outside the cluster, see [Expose the UI outside the cluster](#expose-the-ui-outside-the-cluster). To serve it under a sub-path behind a reverse proxy, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy" >}}).
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="setup" >}}) in your cluster.
@@ -193,6 +199,10 @@ Select the mark to open the record behind it. The record shows the checkpoint's 
 > [!NOTE]
 > A checkpoint is always taken at the latest turn boundary, so the UI offers checkpoint controls on your own most recent message and not on earlier ones.
 
+{{% version exclude-if="1.1.x,1.0.x" %}}
+The **Share** action copies a link to the conversation at its latest finished turn. In the share dialog, you can update an out-of-date link, select **Allow continuing conversation as a fork**, or select **Stop sharing**. For the access model and the warning for custom images, see [Share a point in the conversation]({{< link path="features/agents/share-a-session#share-a-point-in-the-conversation" >}}).
+{{% /version %}}
+
 The bell icon on the latest message of a task opens **Task notifications**. Use it to add, edit, or remove the callback URLs that kagent posts task updates to. A new callback receives only the updates that its task sends after you register it, and only when the task needs input or reaches a final state. After the task finishes, you can view and remove its callbacks, but you cannot add or edit them. For how kagent delivers and signs a callback, see [Register task callbacks]({{< link path="tutorials/connect-agents/a2a-agents#task-callbacks" >}}).
 
 The UI renders an agent's replies as markdown. A fenced code block whose language is `mermaid` appears as a diagram, in the light or dark theme that the UI uses. While a diagram loads, or when its source does not parse, the UI shows the source in a code block, so a reply never loses content.
@@ -271,7 +281,7 @@ Different components between the browser and the model enforce the attachment li
 
 The UI falls back to the file extension when the browser does not report a media type for a file, or reports the wrong one. For example, browsers do not report a media type for `.md` files.
 
-If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#proxy-shapes" >}}).
+If you host a reverse proxy in front of the UI, the proxy applies its own body-size limit. A default nginx allows only `1m`. To raise the limit, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy#configure-the-reverse-proxy" >}}).
 
 ## Check Agent Substrate capacity
 
@@ -348,6 +358,12 @@ ui:
 ```
 
 The `parentRefs` field is required when `enabled` is `true`, and it must reference a `Gateway` that already exists. The `HTTPRoute` resource also requires the Gateway API custom resource definitions (`gateway.networking.k8s.io/v1`) in the cluster.
+
+{{% version exclude-if="1.0.x" %}}
+## Clean up
+
+If you created the example agents with the [Quickstart](#quickstart), delete the resources that its **Summary** step listed.
+{{% /version %}}
 
 ## Next steps
 
