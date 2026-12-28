@@ -258,11 +258,14 @@ A subagent can pause only once in each call from its parent. If the subagent ask
 
 ## Clean up
 
-1. Delete the Sessions that the examples created against the Agent. Deleting the Agent does not delete its Sessions.
+1. Delete the Sessions that the examples created against the Agent. Deleting the Agent does not delete its Sessions. The following commands use [`jq`](https://jqlang.org/download/) to read each Session ID from the list.
    ```bash
-   kagent agent session list -o json \
-     | jq -r '.sessions[] | select(.agent.ref.name == "cluster-operator") | .id' \
-     | xargs -n1 kagent agent session delete
+   grpcurl -plaintext \
+     -d '{"agent": {"namespace": "kagent", "name": "cluster-operator"}}' \
+     localhost:8083 kagent.api.v1.SessionService/ListSessions \
+     | jq -r '.sessions[]?.id' \
+     | xargs -I{} grpcurl -plaintext -d '{"session_id": "{}"}' \
+         localhost:8083 kagent.api.v1.SessionService/DeleteSession
    ```
 
 2. Delete the Agent and the AgentTemplate.
