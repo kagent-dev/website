@@ -532,6 +532,20 @@ The chart fails to render when `oauth2-proxy.enabled` is `true` and the UI is di
 
 The UI Deployment runs as the `<fullname>-ui` ServiceAccount, where `<fullname>` is the full name of the release. The chart sets `automountServiceAccountToken: false` on the UI pod template, so the static UI and API proxy receive no Kubernetes API token. No Helm value re-enables token automounting.
 
+{{% version exclude-if="1.1.x,1.0.x" %}}
+## Increase UI request header buffers {#increase-ui-request-header-buffers}
+
+When the UI signs users in through OpenID Connect (OIDC), the browser can send a `Cookie` header that is larger than one nginx header buffer, even when the session is split across several cookies. The UI server then returns `400 Request Header Or Cookie Too Large`. To allow a larger header, set `ui.nginx.largeClientHeaderBuffers` to an nginx buffer count and size.
+
+```yaml
+ui:
+  nginx:
+    largeClientHeaderBuffers: "4 16k"
+```
+
+When the value is empty, nginx uses its default of `4 8k`. The chart fails to render when the value is not a count and size, such as `16k` alone.
+{{% /version %}}
+
 ## Customize UI probes {#customize-ui-probes}
 
 The UI image runs on a distroless base that has no shell and no `curl`, so an `exec` probe cannot run in the UI container. When you override `ui.startupProbe` or `ui.readinessProbe`, use an `httpGet` or `tcpSocket` probe. An override replaces the chart's default probe entirely. The defaults call `/health` on the `http` port.
