@@ -1,5 +1,11 @@
 The {{< reuse "kagent-docs/snippets/name-product.md" >}} UI is a read-and-write console for everything that the controller knows about, including the agents that you defined, the conversations that the agents hold, and the Agent Substrate capacity that those conversations run on. The kagent chart installs the UI alongside the controller, so a cluster that follows [Install kagent]({{< link path="setup" >}}) already runs a UI instance.
 
+## About the kagent UI
+
+The UI runs as its own service next to the controller, and it works on the same resources that `kubectl` and the kagent CLI do. Creating, editing, or deleting a resource in the UI changes the custom resource itself. The **Substrate** page also reads the Agent Substrate API, so it shows the Workers and Actors that run your conversations.
+
+The steps on this page forward the UI to your machine. To serve the UI from outside the cluster, see [Expose the UI outside the cluster](#expose-the-ui-outside-the-cluster). To serve it under a sub-path behind a reverse proxy, see [Serve the UI under a sub-path]({{< link path="features/ui/reverse-proxy" >}}).
+
 ## Before you begin
 
 1. [Install kagent]({{< link path="setup" >}}) in your cluster.

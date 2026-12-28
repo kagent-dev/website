@@ -51,11 +51,32 @@ The `codex` and `claude` harnesses compose the text differently. Both pass throu
 
 ## Before you begin
 
-1. Create an Agent named `cluster-operator` that pairs the `cluster-operator` AgentTemplate from [Require approval for a tool]({{< link path="features/agents/human-in-the-loop#require-approval-for-a-tool" >}}) with a Harness. The examples on this page send messages to that Agent.
+1. Apply the `cluster-operator` AgentTemplate from [Require approval for a tool]({{< link path="features/agents/human-in-the-loop#require-approval-for-a-tool" >}}).
 
-2. Install [grpcurl](https://github.com/fullstorydev/grpcurl). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+2. Create an Agent named `cluster-operator` that pairs the AgentTemplate with a Harness. The examples on this page send messages to that Agent. The following Agent uses the `kagent-default` Harness that `kagent install` creates. If you created a Harness yourself, use its name instead.
+   ```bash
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: Agent
+   metadata:
+     name: cluster-operator
+     namespace: kagent
+   spec:
+     template:
+       ref:
+         name: cluster-operator
+     harnessRef:
+       name: kagent-default
+   EOF
+   ```
 
-3. {{< reuse "kagent-docs/snippets/sandbox-api-port-forward.md" >}}
+3. Install [grpcurl](https://github.com/fullstorydev/grpcurl). {{< reuse "kagent-docs/snippets/grpcurl-reflection.md" >}}
+
+4. {{< reuse "kagent-docs/snippets/sandbox-api-port-forward.md" >}}
+
+5. {{< reuse "kagent-docs/snippets/sandbox-api-auth.md" >}}
+
+   {{% upstream %}}If you set `TOKEN`, add `-H "Authorization: Bearer $TOKEN"` to every `grpcurl` command in this guide.{{% /upstream %}}{{% downstream %}}Add `-H "Authorization: Bearer $TOKEN"` to every `grpcurl` command in this guide.{{% /downstream %}}
 
 ## Implement a client that supports human approval
 
@@ -71,7 +92,7 @@ A2A-Extensions: https://kagent.dev/extensions/hitl/v1
 
 kagent activates the extension only for calls that request it. kagent then echoes the activated URI back and attaches a structured pause payload only to an activated call. A declarative agent's card declares the extension, so a client can discover HITL support before it sends anything.
 
-A gRPC call specifies the {{< gloss "Agent" >}}Agent{{< /gloss >}} in the standard A2A `tenant` field, as `<namespace>/<name>`, and requests the extension through a header. Every A2A call also sends the `A2A-Version: 1.0` header. Port-forward the controller's gRPC port first, as in [Install kagent]({{< link path="setup" >}}).
+A gRPC call specifies the {{< gloss "Agent" >}}Agent{{< /gloss >}} in the standard A2A `tenant` field, as `<namespace>/<name>`, and requests the extension through a header. Every A2A call also sends the `A2A-Version: 1.0` header.
 
 ```bash
 grpcurl -plaintext \
@@ -184,7 +205,7 @@ The response message must list the extension URI in its `extensions` array as we
 A `url_elicitation_response` uses the same message shape.
 {{% /version %}}
 
-The following message answers the `ask_user_request` in [Answer a question](#answer-a-question). The `taskId` and `contextId` values come from the paused task, and the `id` in the payload comes from the request.
+The following message approves the `tool_approval_request` that the request in [Request the extension](#request-the-extension) raised. The `taskId` and `contextId` values come from the paused task, and each `id` in `approvals` comes from a pending call in the request.
 
 ```bash
 grpcurl -plaintext \
@@ -200,17 +221,16 @@ grpcurl -plaintext \
       "extensions": ["https://kagent.dev/extensions/hitl/v1"],
       "metadata": {
         "https://kagent.dev/extensions/hitl/v1": {
-          "type": "ask_user_response",
-          "id": "<request-id>",
-          "answers": [{ "answer": ["us-east-1"] }]
+          "type": "tool_approval_response",
+          "approvals": [{ "id": "<tool-id>", "approved": true }]
         }
       },
-      "parts": [{"text": "us-east-1"}]
+      "parts": [{"text": "Approved."}]
     }
   }' localhost:8083 lf.a2a.v1.A2AService/SendMessage
 ```
 
-The agent continues the turn with the answer. `SendMessage` returns after the turn finishes, with the task in `TASK_STATE_COMPLETED`.
+The agent runs the approved call and continues the turn. To answer an `ask_user_request` instead, put the `ask_user_response` from [Answer a question](#answer-a-question) in `metadata`. `SendMessage` returns after the turn finishes, with the task in `TASK_STATE_COMPLETED`.
 
 While the task waits, kagent suspends the {{< gloss "Actor" >}}Actor{{< /gloss >}} to a durable {{< gloss "Snapshot" >}}snapshot{{< /gloss >}} in the same way as at the end of a turn. The snapshot keeps the durable volume and discards the running process. Each harness records the pending request in that volume and continues the turn when the answer arrives.
 
@@ -235,6 +255,21 @@ The following A2A task states mean that the task has stopped and is waiting.
 An agent that a parent binds as a tool can raise a pause of its own. The request then includes a `nested` block that identifies the subagent, along with its task and context. A client can therefore tell the person which agent is asking.{{% version exclude-if="1.0.x" %}}
 
 A subagent can pause only once in each call from its parent. If the subagent asks for more input after its first pause is answered, the parent cancels the subagent's task and reports the tool call as failed, with an error that identifies the subagent and its task. The error also tells the model not to call the subagent again for this work, because another call would start a separate run.{{% /version %}}
+
+## Clean up
+
+1. Delete the Sessions that the examples created against the Agent. Deleting the Agent does not delete its Sessions.
+   ```bash
+   kagent agent session list -o json \
+     | jq -r '.sessions[] | select(.agent.ref.name == "cluster-operator") | .id' \
+     | xargs -n1 kagent agent session delete
+   ```
+
+2. Delete the Agent and the AgentTemplate.
+   ```bash
+   kubectl delete agent cluster-operator -n kagent
+   kubectl delete agenttemplate cluster-operator -n kagent
+   ```
 
 ## Next steps
 

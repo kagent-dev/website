@@ -19,7 +19,7 @@ When set, a single value controls the `<base href>` tag, the client-side router 
 
 ## Set the base path
 
-Put `ui.basePath` in the Helm values at install time, rather than in a follow-up `helm upgrade`. The Helm install steps are in [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}); the value is the only non-default setting this page needs.
+Put `ui.basePath` in the Helm values at install time, rather than in a follow-up `helm upgrade`. The value is the only non-default setting that this page needs. For the Helm install steps, see [Advanced Install]({{< link path="setup/installation#install-with-helm" >}}). The base path cannot start with a reserved prefix, such as `/api` or `/assets`. For the full list of reserved prefixes, see [Troubleshooting](#troubleshooting).
 
 ```bash
 helm upgrade --install kagent \

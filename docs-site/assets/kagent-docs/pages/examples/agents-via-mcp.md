@@ -4,7 +4,7 @@ The kagent controller runs a {{< gloss "Model Context Protocol" >}}Model Context
 
 This example runs in the opposite direction to [Your first MCP tool]({{< link path="tutorials/add-tools-and-skills/your-first-mcp-tool" >}}). There, kagent is the MCP client and an external server provides the tools. Here, kagent is the MCP server and your agents are the tools.
 
-An MCP client such as Claude Code or Cursor builds each call. To see each call, or to drive the endpoint without a client, send raw `curl` requests.
+An MCP client such as Claude Code, Codex, or Cursor builds each call. To see each call, or to drive the endpoint without a client, send raw `curl` requests.
 
 The MCP server runs on the controller's HTTP port, so a default installation already serves it at `/mcp` on port `8083`.
 
@@ -22,23 +22,23 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 
 3. Install [grpcurl](https://github.com/fullstorydev/grpcurl) to delete the checkpoint in [Clean up](#clean-up).
 
-4. {{< reuse "kagent-docs/snippets/sandbox-api-auth.md" >}}
-
 ## Connect a client
 
-A client reaches the MCP server through a port-forward to the controller's HTTP port. After the port-forward runs, register the endpoint in your client, or confirm the endpoint with a `curl` request.
+A client reaches the MCP server through a port-forward to the controller's HTTP port. After the port-forward runs, prepare authentication, and then register the endpoint in your client or confirm the endpoint with a `curl` request.
 
 1. {{< reuse "kagent-docs/snippets/sandbox-api-port-forward.md" >}}
 
-2. Add `http://localhost:8083/mcp` to your client.
+2. {{< reuse "kagent-docs/snippets/sandbox-api-auth.md" >}}
+
+3. Add `http://localhost:8083/mcp` to your client.
 
    {{< reuse "kagent-docs/snippets/mcp-client-connect.md" >}}
 
-For Claude Code, Codex, or Cursor, continue with [Use agents from Claude Code or Cursor](#use-agents-from-claude-code-or-cursor). For `curl`, continue with [Use agents from curl](#use-agents-from-curl).
+For Claude Code, Codex, or Cursor, continue with [Use agents from Claude Code, Codex, or Cursor](#use-agents-from-claude-code-codex-or-cursor). For `curl`, continue with [Use agents from curl](#use-agents-from-curl).
 
-## Use agents from Claude Code or Cursor
+## Use agents from Claude Code, Codex, or Cursor
 
-Claude Code and Cursor read the tool schemas and build each call, so you work in plain language. You discover the agents in your cluster, start a Session with one, answer the agent when it stops to ask you something, and checkpoint its Session.
+Claude Code, Codex, and Cursor read the tool schemas and build each call, so you work in plain language. You discover the agents in your cluster, start a Session with one, answer the agent when it stops to ask you something, and checkpoint its Session.
 
 ### List and invoke an agent
 
@@ -516,7 +516,7 @@ You can now safely [clean up these resources](#clean-up).
 
 ## Clean up
 
-The `curl` requests in the following steps pass the `MCP_AUTH` array. If you followed the Claude Code or Cursor steps, define the array first, as described in [Use agents from curl](#use-agents-from-curl).
+The `curl` requests in the following steps pass the `MCP_AUTH` array. If you followed the Claude Code, Codex, or Cursor steps, define the array first, as described in [Use agents from curl](#use-agents-from-curl).
 
 1. If you started a Session from the checkpoint, delete that Session with the `delete_session` tool. A checkpoint cannot be deleted while a Session that was started from it exists. While that Session exists, `delete_session_checkpoint` returns `Checkpoint not found`.
    ```bash
@@ -537,7 +537,7 @@ The `curl` requests in the following steps pass the `MCP_AUTH` array. If you fol
 
    The Session is removed in the background. If the next step returns `Checkpoint not found` while the checkpoint is still listed, wait a few seconds and try again.
 
-2. Delete the checkpoint that you created with the `delete_session_checkpoint` tool. If you used Claude Code or Cursor, set `CHECKPOINT_ID` to the ID that the client reported, or ask the client to delete the checkpoint.
+2. Delete the checkpoint that you created with the `delete_session_checkpoint` tool. If you used Claude Code, Codex, or Cursor, set `CHECKPOINT_ID` to the ID that the client reported, or ask the client to delete the checkpoint.
    ```bash
    curl -s -X POST http://localhost:8083/mcp \
      "${MCP_AUTH[@]}" \
@@ -554,7 +554,7 @@ The `curl` requests in the following steps pass the `MCP_AUTH` array. If you fol
      }'
    ```
 
-3. Remove the server entry from your client. In Claude Code, run `claude mcp remove kagent`. In Cursor, delete the `kagent` entry from your MCP settings.
+3. Remove the server entry from your client. In Claude Code, run `claude mcp remove kagent`. In Codex, run `codex mcp remove kagent`. In Cursor, delete the `kagent` entry from your MCP settings.
 
 4. Stop the port-forward with `Ctrl+C`.
 

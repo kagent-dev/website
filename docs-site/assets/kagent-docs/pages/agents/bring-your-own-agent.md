@@ -328,67 +328,66 @@ The kagent helpers also save the bundle to `/data/kagent/bootstrap/bundle.pb`, a
 
 A `byo` Harness takes the same fields as any other Harness. Its own block, `spec.byo`, is an empty object, because the image defines the behavior that the other harnesses take settings for.
 
-Save your image, pinned by its `sha256` digest, in an environment variable.
+1. Save your image, pinned by its `sha256` digest, in an environment variable.
+   ```bash
+   export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
+   ```
 
-```bash
-export AGENT_IMAGE=<your-registry>/my-agent@sha256:<digest>
-```
+2. Create a Harness that runs the image.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: Harness
+   metadata:
+     name: my-byo-harness
+     namespace: kagent
+   spec:
+     byo: {}
+     workload:
+       image: $AGENT_IMAGE
+       command: ["/my-agent"]
+     substrate:
+       workerPoolRef:
+         name: kagent-default
+       snapshotPolicy:
+         location: s3://ate-snapshots/kagent/
+   EOF
+   ```
 
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: api.kagent.dev/v1alpha3
-kind: Harness
-metadata:
-  name: my-byo-harness
-  namespace: kagent
-spec:
-  byo: {}
-  workload:
-    image: $AGENT_IMAGE
-    command: ["/my-agent"]
-  substrate:
-    workerPoolRef:
-      name: kagent-default
-    snapshotPolicy:
-      location: s3://ate-snapshots/kagent/
-EOF
-```
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
 
-{{< reuse "kagent-docs/snippets/review-table.md" >}} For the fields that every Harness shares, see [Configure a Harness]({{< link path="features/agents/agent-harness#configure-a-harness" >}}).
+   | Field | Required | Description |
+   | ----- | -------- | ----------- |
+   | `byo` | Yes | Selects this harness. The object is always empty, and naming a second harness alongside it is rejected. |
+   | `workload.image` | Yes | Your image, pinned by `sha256` digest. A tag alone is rejected, because a revision must be reproducible. |{{% version include-if="1.0.x" %}}
+   | `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for every other harness. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
+   | `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for the `kagent` harness. The `claude` and `codex` harnesses reject this field. |{{% /version %}}
+   | `env` | No | Any setting that your image reads. Each entry takes a literal `value` only. Put credentials in a ModelConfig or a RemoteMCPServer instead. |
 
-| Field | Required | Description |
-| ----- | -------- | ----------- |
-| `byo` | Yes | Selects this harness. The object is always empty, and naming a second harness alongside it is rejected. |
-| `workload.image` | Yes | Your image, pinned by `sha256` digest. A tag alone is rejected, because a revision must be reproducible. |{{% version include-if="1.0.x" %}}
-| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for every other harness. |{{% /version %}}{{% version exclude-if="1.0.x" %}}
-| `workload.command` | Yes | The entrypoint to run, up to 32 entries. Required for `byo` and optional for the `kagent` harness. The `claude` and `codex` harnesses reject this field. |{{% /version %}}
-| `env` | No | Any setting that your image reads. Each entry takes a literal `value` only. Put credentials in a ModelConfig or a RemoteMCPServer instead. |
-
-An opaque agent's AgentTemplate sets only a description for the agent card. An Agent then pairs it with the Harness.
-
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: api.kagent.dev/v1alpha3
-kind: AgentTemplate
-metadata:
-  name: my-byo-template
-  namespace: kagent
-spec:
-  description: An agent that my own image implements.
----
-apiVersion: api.kagent.dev/v1alpha3
-kind: Agent
-metadata:
-  name: my-byo-agent
-  namespace: kagent
-spec:
-  template:
-    ref:
-      name: my-byo-template
-  harnessRef:
-    name: my-byo-harness
-EOF
-```
+3. Create an AgentTemplate that sets only a description for the agent card, and an Agent that pairs it with the Harness.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: AgentTemplate
+   metadata:
+     name: my-byo-template
+     namespace: kagent
+   spec:
+     description: An agent that my own image implements.
+   ---
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: Agent
+   metadata:
+     name: my-byo-agent
+     namespace: kagent
+   spec:
+     template:
+       ref:
+         name: my-byo-template
+     harnessRef:
+       name: my-byo-harness
+   EOF
+   ```
 
 To configure the agent from Kubernetes instead, add the fields that any AgentTemplate takes, and read `/config/config.json` in the image. For what those fields mean, see [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}).
 

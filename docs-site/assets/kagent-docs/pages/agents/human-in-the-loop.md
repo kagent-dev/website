@@ -4,9 +4,9 @@ Some agents only answer questions, and those can run unattended. Others call too
 
 A working HITL setup needs support from both the agent and the client. To make the agent pause, set `requireApproval` on a tool binding in an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}}. The client must support the Agent2Agent (A2A) human-in-the-loop extension, so that the client can present the request to a person and return the decision to the agent. Before you configure an agent to pause, confirm that the client that you plan to use supports the extension. For the clients that support the extension, see [Client support](#client-support).
 
-Each pause raises one of the following requests, and the client answers it with the matching response. For the payload of each request and response, see [Read the pause]({{< link path="features/agents/human-in-the-loop-client#read-the-pause" >}}).
-
 An agent pauses either to get permission before it acts or to ask a question. A tool approval and a question raise different requests, but both pause and resume in the same way. A client that handles one handles the other with a different payload.
+
+Each pause raises one of the following requests, and the client answers it with the matching response. For the payload of each request and response, see [Read the pause]({{< link path="features/agents/human-in-the-loop-client#read-the-pause" >}}).
 
 | Request | Raised when | The client answers with |
 | ------- | ----------- | ----------------------- |
@@ -57,6 +57,8 @@ metadata:
   name: cluster-operator
   namespace: kagent
 spec:
+  modelConfig:
+    name: default-model-config
   tools:
     - mcp:
         server:
@@ -85,7 +87,7 @@ A tool runs without a pause unless a binding that sets `requireApproval` exposes
 
 ## Disable questions
 
-When an agent runs unattended, nobody answers its question, so the task waits at `INPUT_REQUIRED`. To stop agents on the `kagent` harness from asking questions, set the `config.runtimeDefaults.builtinTools.disableAskUser` Helm value to `true`. The value removes the `ask_user` tool from every agent and subagent in the installation, and an AgentTemplate cannot override it. The value defaults to `false`.
+When an agent runs unattended, nobody answers its question, so the task waits at `INPUT_REQUIRED`. For the states of a paused task, see [Task states]({{< link path="features/agents/human-in-the-loop-client#task-states" >}}). To stop agents on the `kagent` harness from asking questions, set the `config.runtimeDefaults.builtinTools.disableAskUser` Helm value to `true`. The value removes the `ask_user` tool from every agent and subagent in the installation, and an AgentTemplate cannot override it. The value defaults to `false`.
 
 ```yaml
 config:
