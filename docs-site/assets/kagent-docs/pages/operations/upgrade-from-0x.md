@@ -166,7 +166,7 @@ ModelConfig and RemoteMCPServer keep most of the fields that `v1alpha2` sets. `v
 - `spec.tls.caCertSecretRef` and `spec.tls.caCertSecretKey`
 - `spec.tls.disableSystemCAs`
 
-kagent 1.0 cannot pass a mounted credential or certificate file to an agent. In place of `tokenExchange`, use an endpoint that accepts a static API key. For what to use in place of a custom certificate authority bundle, see [Credentials that kagent rejects]({{< link path="setup/model-providers/about-model-providers#credentials-that-kagent-rejects" >}}).
+kagent 1.0 cannot pass a mounted credential or certificate file to an agent. In place of `tokenExchange`, use an endpoint that accepts a static API key.{{% version exclude-if="1.0.x" %}} After you convert the resource, you can configure the new root `spec.tokenExchange` field on the ModelConfig for an endpoint that accepts OAuth 2.0 Token Exchange (RFC 8693).{{% /version %}} For what to use in place of a custom certificate authority bundle, see [Credentials that kagent rejects]({{< link path="setup/model-providers/about-model-providers#credentials-that-kagent-rejects" >}}).
 
 `v1alpha3` reshapes ModelProviderConfig. Model discovery accepts only the `OpenAI` type, which covers any OpenAI-compatible endpoint. A ModelProviderConfig of another type does not have a `v1alpha3` equivalent. The `spec.secretRef` field becomes two explicit credential settings. The `spec.discoveryAuth.secretRef` field authenticates model discovery. The `spec.modelConfigTemplate.auth.secretRef` field sets invocation credentials on the ModelConfigs that discovery creates. Generated ModelConfigs do not inherit discovery credentials for invocation.
 

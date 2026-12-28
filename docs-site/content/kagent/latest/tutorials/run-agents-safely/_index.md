@@ -10,8 +10,6 @@ disableCards: true
 
 {{< tutorial-banner >}}
 
-Run code in isolation, see how Agent Substrate suspends and forks a Session, and control what an agent can reach.
-
 {{< cards cols="2" >}}
   {{< card title="Set up a sandbox template" subtitle="Create a template and run a command in a Sandbox." path="/tutorials/run-agents-safely/sandbox-template/" icon="/icons/tutorial-sandbox.svg" >}}
   {{< card title="Agent Substrate" subtitle="Example: suspend an Actor, checkpoint its state, and fork a Session." path="/tutorials/run-agents-safely/agent-substrate/" icon="/icons/example-substrate.svg" >}}

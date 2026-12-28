@@ -1,5 +1,7 @@
 An {{< gloss "Agent" >}}Agent{{< /gloss >}} reaches only the destinations that its AgentTemplate needs, such as its model provider, its Model Context Protocol (MCP) servers, and its skill sources. {{< reuse "kagent-docs/snippets/name-product.md" >}} infers these destinations and compiles them into the agent's [egress policy]({{< link path="operations/runtime/networking-and-egress#policy-generation" >}}). The egress gateway denies every other destination.
 
+## About egress policies
+
 To grant an Agent or SandboxTemplate access to destinations beyond the inferred set, create an EgressPolicy resource. The Agent or SandboxTemplate selects one or more policies by name in its `spec.egressPolicyRefs` field. An EgressPolicy only adds access, and cannot remove a destination that kagent inferred from the model or the tools.
 
 A policy can also have the gateway add a credential to each request. The credential can be a value from a Kubernetes Secret, a token that identifies the calling agent{{% version exclude-if="1.0.x" %}}, or a value from an [external credential provider](#use-an-external-credential-provider){{% /version %}}. The credential never enters the agent's sandbox. Typical uses include a package registry that a skill installs from, or an internal API that a tool script calls.
@@ -70,7 +72,7 @@ Create an EgressPolicy that lists the destinations that you want to grant access
 
    | Field | Description |
    | ----- | ----------- |
-   | `destinations` | The destinations to grant, from 1 to 64 entries. |
+   | `destinations` | {{% version include-if="1.1.x,1.0.x" %}}The destinations to grant, from 1 to 64 entries.{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}}Optional. The HTTP(S) destinations to grant, up to 64 entries. A policy must set `destinations`, `tlsPassthrough`, or both.{{% /version %}} |
    | `destinations[].origin` | A scheme, a DNS hostname, and an optional port, such as `https://registry.npmjs.org` or `https://search.example.com:8443`. An origin has no path, and a wildcard can replace only the leftmost label of the hostname, such as `https://*.example.com`. For all of the accepted forms and the limits, see [Origin format and limits](#origin-format). |{{% version include-if="1.0.x" %}}
    | `destinations[].authentication` | Optional. A credential for the gateway to add to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}{{% version exclude-if="1.0.x" %}}
    | `destinations[].rules` | Optional. A list of 1 to 16 credential rules for the gateway to apply to each request. For more information, see [Inject a credential](#inject-a-credential). |{{% /version %}}
@@ -151,6 +153,51 @@ Create an EgressPolicy that lists the destinations that you want to grant access
 
 The grant reaches existing workloads as well as new ones. kagent updates the policy of every running and suspended Actor without restarting it. For an Agent, this update covers every {{< gloss "Session" >}}Session{{< /gloss >}}. For a SandboxTemplate, the update covers every Sandbox that was created from the template. The update is asynchronous, so a request that is sent immediately after the change might still use the previous policy. A grant is not part of a snapshot. If you revoke a grant while a Session or Sandbox is suspended, the grant stays revoked when the Session or Sandbox resumes.
 
+{{% version exclude-if="1.1.x,1.0.x" %}}
+## Pass TLS through the gateway {#pass-tls-through-the-gateway}
+
+The gateway intercepts HTTPS so that it can authorize each request and inject credentials. A client that pins its server's certificate authority (CA) rejects the gateway's certificate, and a protocol over TLS that is not HTTP gives the gateway no request to read. For these destinations, add a `tlsPassthrough` entry to the EgressPolicy. The gateway matches the connection once, on the TLS server name and port, and forwards the connection without decrypting it. Passthrough has the following consequences:
+
+- The gateway cannot authorize, record, or change individual requests, so the client can reach every path and protocol on a granted hostname and port.
+- An entry takes no credential rules. A credential that the client needs must already be in the runtime.
+- A connection that sends no server name, or that starts as cleartext and upgrades to TLS, does not match.
+- Revoking a grant stops new connections only. An open connection continues until either side closes it or the Actor suspends.
+- The server name is the only name that the gateway checks. Behind a shared address, such as a content delivery network, a client can name a granted host in the handshake and reach another site inside the connection.
+
+Prefer a `destinations` entry whenever the client can trust the gateway CA.
+
+1. Create an EgressPolicy with a `tlsPassthrough` entry. The following policy grants HTTPS access to the npm registry and passes TLS through to the build cache.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: EgressPolicy
+   metadata:
+     name: node-dependencies
+     namespace: kagent
+   spec:
+     destinations:
+       - origin: https://registry.npmjs.org
+     tlsPassthrough:
+       - hostnames:
+           - cache.example.com
+         ports:
+           numbers:
+             - 443
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `tlsPassthrough` | Optional. TLS connections that the gateway forwards without decrypting. Each hostname and port pair counts as one destination toward the limit of 64 for each policy. A pair that is also an intercepted `destinations` origin conflicts. In the same policy, the `EgressPoliciesApplied` condition reports `InvalidEgressPolicy`. Across policies, or with a destination that kagent inferred from a model, MCP server, artifact, or control-plane call, the condition reports `EgressGrantConflict`. |
+   | `tlsPassthrough[].hostnames` | Required. DNS names that the client sends as the TLS server name. A wildcard can replace only the leftmost label, such as `*.example.com`, and does not conflict with an exact hostname that it matches. Do not include a scheme, port, path, IP address, or `*` alone. |
+   | `tlsPassthrough[].ports.numbers` | Required. The destination ports to grant, from 1 to 16 entries. Ports have no default. |
+
+2. Select the policy on the Agent or SandboxTemplate, as described in [Grant access to a destination](#grant-access-to-a-destination).
+
+{{% /version %}}
+
 ## Inject a credential
 
 The gateway can add a credential to each request for an origin. The agent sends the header with a placeholder value, and the gateway replaces this value as the request passes through. The credential is not stored in the agent's revision and never reaches the sandbox. The following steps inject a value from a Kubernetes Secret. To inject a token that identifies the calling agent, see [Inject the Actor's token](#inject-the-actors-token).
@@ -215,7 +262,7 @@ The gateway can add a credential to each request for an origin. The agent sends 
    | `rules` | The credential rules for the destination, from 1 to 16 entries. Each rule applies to every request to the origin. Header names must be unique, ignoring case. A destination cannot set both `rules` and the deprecated `authentication` field. |
    | `rules[].header` | The request header that carries the credential, such as `Authorization` or `X-API-Key`. The API server rejects the headers that control routing and framing, such as `Host` and `Content-Length`, and the `Proxy-Authorization`, `Proxy-Authenticate`, and `Cookie` headers. |
    | `rules[].prefix` | Optional. Text that the gateway puts before the credential value. The prefix is literal. Include the trailing space, as in `"Bearer "`. When the prefix is omitted or empty, the header contains only the credential value. |
-   | `rules[].secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. Each rule sets exactly one of `secretKeyRef`, `actorJwt`, and `credentialProvider`. For the token alternative, see [Inject the Actor's token](#inject-the-actors-token). For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider). |{{% /version %}}
+   | `rules[].secretKeyRef` | The Secret and key that store the credential. Both `name` and `key` are required, and the reference cannot be optional. Each rule sets exactly one of `secretKeyRef`, `actorJwt`, `tokenExchange`, and `credentialProvider`. For token alternatives, see [Inject the Actor's token](#inject-the-actors-token) and [Exchange the Actor token](#exchange-the-actor-token). For a credential that is not stored in a Secret, see [Use an external credential provider](#use-an-external-credential-provider). |{{% /version %}}
 
 3. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so the command also keeps `node-dependencies`. Include every policy that the resource needs.
    {{< tabs >}}
@@ -318,6 +365,71 @@ The gateway mints, injects, and refreshes the token, so the policy needs no Secr
    ```
 
 {{% version exclude-if="1.0.x" %}}
+### Exchange the Actor token {#exchange-the-actor-token}
+
+Some destinations trust only a token endpoint, not the Agent Substrate issuer directly. For these destinations, use `tokenExchange` to exchange the Actor token for an access token that the destination accepts, as defined by OAuth 2.0 Token Exchange (RFC 8693). The gateway does not send client credentials to the token endpoint, so the endpoint must accept the Actor token as the only credential. When the token endpoint uses a private CA, store the CA in a ClusterTrustBundle named `atenet-token-exchange-ca`. To use another ClusterTrustBundle or a ConfigMap key in the Agent Substrate namespace, set the Substrate chart's `atenetEgress.tokenExchangeCABundle` value. The gateway reads the CA at startup, so restart the `atenet-egress` Deployment after each change.
+
+1. Create an EgressPolicy with a credential rule that sets `tokenExchange`. The gateway sends the Actor token to the token endpoint as the `subject_token`, and replaces the header's placeholder value with the returned access token.
+   ```yaml
+   kubectl apply -f - <<EOF
+   apiVersion: api.kagent.dev/v1alpha3
+   kind: EgressPolicy
+   metadata:
+     name: ticket-api
+     namespace: kagent
+   spec:
+     destinations:
+       - origin: https://tickets.example.com
+         rules:
+           - header: Authorization
+             prefix: "Bearer "
+             tokenExchange:
+               tokenUrl: https://sts.example.com/v1/token
+               subjectActorJwt:
+                 audiences: [ticket-sts]
+                 expirationSeconds: 900
+               audiences: [ticket-api]
+               resources: [https://tickets.example.com]
+               scopes: [read]
+               requestedTokenType: urn:ietf:params:oauth:token-type:access_token
+   EOF
+   ```
+
+   {{< reuse "kagent-docs/snippets/review-table.md" >}} For the Actor token's claims and how the token endpoint validates it, see [Actor tokens for other services]({{< link path="operations/runtime/identity#actor-tokens-for-other-services" >}}).
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `rules[].tokenExchange.tokenUrl` | The HTTPS token endpoint. The URL must use a DNS hostname and cannot include user information, a query string, or a fragment. The token endpoint does not need its own egress destination, because the gateway calls the endpoint directly. |
+   | `rules[].tokenExchange.subjectActorJwt.audiences` | The audiences for the Actor token that the gateway sends to the token endpoint. The token endpoint checks this audience. The API server rejects the reserved value `kagent-runtime`. |
+   | `rules[].tokenExchange.subjectActorJwt.expirationSeconds` | Optional. The Actor token lifetime, between 300 and 3600 seconds. Defaults to 900. Some token endpoints end the exchanged token when the Actor token expires. |
+   | `rules[].tokenExchange.audiences` | Optional. Target services of the exchanged token. Each value is sent as a separate `audience` parameter. |
+   | `rules[].tokenExchange.resources` | Optional. Target resources of the exchanged token. Each value must be an absolute Uniform Resource Identifier (URI) without a fragment, and is sent as a separate `resource` parameter. |
+   | `rules[].tokenExchange.scopes` | Optional. Permissions to request on the exchanged token. The gateway joins the values into the `scope` parameter. |
+   | `rules[].tokenExchange.requestedTokenType` | Optional. The `requested_token_type` parameter, such as `urn:ietf:params:oauth:token-type:access_token`. |
+   | `rules[].tokenExchange.additionalParameters` | Optional. Extra form parameters for the token endpoint, up to 16 entries. Names can repeat, but parameter names cannot be RFC 8693 parameters that `tokenExchange` sets through its own fields, such as `subject_token`, `resource`, `audience`, `scope`, or `requested_token_type`. Parameter values are stored in plain text, so do not put secrets in them. |
+
+2. Select the policy. A merge patch replaces the whole `egressPolicyRefs` list, so include every policy that the resource needs.
+   {{< tabs >}}
+   {{% tab name="Agent" %}}
+   ```bash
+   kubectl patch agent my-first-agent -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{% tab name="Standalone sandbox" %}}
+   ```bash
+   kubectl patch sandboxtemplate python -n kagent --type merge \
+     -p '{"spec":{"egressPolicyRefs":[{"name":"node-dependencies"},{"name":"ticket-api"}]}}'
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+3. In the client that sends the request, send the header with a placeholder value.
+   ```bash
+   curl -H 'Authorization: Bearer kagent-credential-injected' \
+     https://tickets.example.com/tickets
+   ```
+
 ### Use an external credential provider {#use-an-external-credential-provider}
 
 Some credentials are minted on demand and never stored in a Kubernetes Secret, such as a GitHub App installation token. For these credentials, the gateway can fetch the value from an external credential provider that an administrator registers with Agent Substrate. Every namespace in the installation can use a registered provider. With each request, the gateway sends the provider the SPIFFE ID of the calling Actor. The provider must authorize the request by that identity.
@@ -448,35 +560,6 @@ EOF
 The gateway does not add a missing header. Send each header in the request with a placeholder value.
 {{% /version %}}
 
-## Troubleshoot a grant
-
-The `EgressPoliciesApplied` condition on the Agent or SandboxTemplate reports whether kagent admitted the grants. This condition is independent of `Ready`. An Agent with a missing or invalid policy still reports `Ready`, and it still serves Sessions with its inferred destinations. The UI follows the same rule, so an Agent whose condition is `False` does not appear as failed.
-
-The condition message names the affected policies, and the reason identifies the problem.
-
-| Status | Reason | Meaning |
-| ------ | ------ | ------- |
-| `True` | `Applied` | kagent admitted every selected policy. |
-| `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
-| `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
-| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
-| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. |{{% /version %}}
-
-A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
-
-A grant conflict happens in the following cases:
-
-- Two policies set a different Secret or prefix for the same origin and header.
-- A grant sets a credential for an origin that already has a credential from the model or a tool. The credential from the model or the tool always takes precedence.
-- A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
-- The compiled policy would exceed 256 rules.
-
-The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
-
-In a Session or a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`, and BusyBox `wget` reports `bad address`. A plain HTTP request that still reaches the gateway, such as one sent to an IP address, is refused with `403 Forbidden`. An HTTPS request to an IP address fails during the TLS handshake. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="operations/runtime/networking-and-egress#diagnose-a-denied-request" >}}).
-
-A destination that redirects to another origin needs a grant for that origin as well. For example, a package registry often serves downloads from a separate host, so an install fails at that host until the policy grants it too.
-
 ## Origin format and limits {#origin-format}
 
 An origin can have only one value for each scheme, host, and port. The scheme must be `http` or `https`. When the port is omitted, kagent uses `443` for `https` and `80` for `http`. The API server rejects an origin that contains a path, a query, a fragment, user information, or an IP address.
@@ -485,7 +568,7 @@ A wildcard can replace the leftmost label of the hostname. For example, `https:/
 
 A wildcard origin cannot take a credential, because the API server rejects {{% version include-if="1.0.x" %}}an `authentication` block{{% /version %}}{{% version exclude-if="1.0.x" %}}a credential rule{{% /version %}} on a wildcard origin. When a wildcard and an exact origin with a credential both match a request, the exact origin's credential wins, and the gateway injects it. The credential applies only to that scheme, host, and port. A request to another host that the wildcard matches, or to the same host on another port, arrives with its placeholder unchanged.
 
-The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations. The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
+The API server rejects an `egressPolicyRefs` list that selects more than 16 policies and a policy that lists more than 64 destinations.{{% version exclude-if="1.1.x,1.0.x" %}} Each `destinations` entry counts once, and each `tlsPassthrough` hostname and port pair counts once.{{% /version %}} The compiled policy limit also counts the destinations that kagent inferred, so an Agent with many tools reaches it sooner.
 
 | Limit | Value |
 | ----- | ----- |
@@ -496,11 +579,11 @@ The API server rejects an `egressPolicyRefs` list that selects more than 16 poli
 
 ## Manage policies in the UI {#manage-policies-in-the-ui}
 
-You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, {{% version include-if="1.0.x" %}}or **Actor JWT**{{% /version %}}{{% version exclude-if="1.0.x" %}}**Actor JWT**, or **Credential provider**{{% /version %}}. You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
+You can create, edit, and delete EgressPolicy resources in the **Policies** page of the kagent UI without `kubectl`. The **Egress Policies** tab on the page lists the policies that you can read, with each policy's name, namespace, origins, and authentication type, which can be **None**, **Secret key**, {{% version include-if="1.0.x" %}}or **Actor JWT**{{% /version %}}{{% version exclude-if="1.0.x" %}}**Actor JWT**, or **Credential provider**{{% /version %}}.{{% version exclude-if="1.1.x,1.0.x" %}} The **Origins** column also lists each TLS passthrough hostname and port as `host:port`.{{% /version %}} You can filter the list by name, origins, or namespaces by using the search box. For how to open the UI, see [Launch the UI]({{< link path="features/ui/launch-ui" >}}).
 
-Select a policy in the list to open its details page. The page lists each destination with {{% version include-if="1.0.x" %}}its header, prefix, and credential{{% /version %}}{{% version exclude-if="1.0.x" %}}its rules, and each rule with its header, prefix, and credential{{% /version %}}. The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
+Select a policy in the list to open its details page. The page lists each destination with {{% version include-if="1.0.x" %}}its header, prefix, and credential{{% /version %}}{{% version exclude-if="1.0.x" %}}its rules, and each rule with its header, prefix, and credential{{% /version %}}.{{% version exclude-if="1.1.x,1.0.x" %}} The page also lists TLS passthrough entries as read-only hostnames and ports.{{% /version %}} The **Used by** table lists the Agents and SandboxTemplates in the policy's namespace that select the policy, and shows **Applied**, **Not applied**, or **Not reported yet** for each one. The table includes only the resources that you can read, so it can list fewer resources than actually use the policy.
 
-The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why.{{% version exclude-if="1.0.x" %}} A destination can have up to 16 rules, one for each header. When you save a policy that uses the deprecated `authentication` field, the form writes the credential as a `rules` entry.{{% /version %}} A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
+The form checks each destination before it saves the policy. When an origin is a wildcard, the form turns off authentication for that destination and explains why.{{% version exclude-if="1.0.x" %}} A destination can have up to 16 rules, one for each header. When you save a policy that uses the deprecated `authentication` field, the form writes the credential as a `rules` entry.{{% /version %}}{{% version exclude-if="1.1.x,1.0.x" %}} The form keeps existing TLS passthrough entries, but does not edit them. To change those entries, edit the policy YAML.{{% /version %}} A destination that uses Actor JWT authentication needs a header and at least one audience. Its **Token lifetime (seconds)** must be 300 to 3600, and a blank value uses 900 seconds. Saving an edit replaces the policy's whole destination list with the destinations that the form shows.
 
 If someone saves the policy after you open it, the form shows **Your copy is out of date** and asks you to reload. Reloading discards your unsaved changes, so make them again after the reload.
 
@@ -521,6 +604,38 @@ To control who can read and change EgressPolicy resources through the **Policies
 {{% /downstream %}}
 
 The gateway keeps a credential out of the sandbox, but it cannot stop an allowed destination from returning the credential in a response. Grant a credential only to a destination that you trust with it.
+
+## Troubleshooting
+
+The `EgressPoliciesApplied` condition on the Agent or SandboxTemplate reports whether kagent admitted the grants. This condition is independent of `Ready`. An Agent with a missing or invalid policy still reports `Ready`, and it still serves Sessions with its inferred destinations. The UI follows the same rule, so an Agent whose condition is `False` does not appear as failed.
+
+The condition message names the affected policies, and the reason identifies the problem.
+
+| Status | Reason | Meaning |
+| ------ | ------ | ------- |
+| `True` | `Applied` | kagent admitted every selected policy. |
+| `False` | `EgressPolicyNotFound` | A selected policy does not exist, or is being deleted. |
+| `False` | `InvalidEgressPolicy` | A policy, a Secret reference, or the `egressPolicyRefs` list is invalid. For example, the Secret or its key does not exist. |
+| `False` | `EgressGrantConflict` | A new grant conflicts with an existing one. kagent holds the new grants, and keeps the previously admitted grants that are still selected and compatible. |{{% version exclude-if="1.0.x" %}}
+| `False` | `InvalidKind` | A reference sets a `group` or `kind` other than those of an EgressPolicy. |{{% /version %}}
+
+A problem with one policy does not block the others. A policy that is missing or invalid does not grant any access, and the remaining policies still apply. An `egressPolicyRefs` list that is itself invalid revokes every grant for that resource.{{% version include-if="1.0.x" %}} For example, one name that is not a valid Kubernetes resource name, such as `Node-Deps`, revokes the grants of every other policy in the list.{{% /version %}}{{% version exclude-if="1.0.x" %}} A name that is not a valid Kubernetes resource name, such as `Node-Deps`, never reaches the controller, because the API server rejects the resource when you apply it.{{% /version %}}
+
+A grant conflict happens in the following cases:
+
+- Two policies set a different Secret or prefix for the same origin and header.
+- A grant sets a credential for an origin that already has a credential from the model or a tool. The credential from the model or the tool always takes precedence.
+- A grant sets a credential for an origin that uses token passthrough. Token passthrough and a Secret credential cannot share an origin.
+{{% version exclude-if="1.1.x,1.0.x" %}}
+- A grant passes TLS through to the same host and port that another grant intercepts as HTTP(S).
+{{% /version %}}
+- The compiled policy would exceed 256 rules.
+
+The `EgressPoliciesApplied` condition reports admission, not delivery. The admission check confirms that the Secret and its key exist, but not the value. When the gateway cannot produce a credential that a request needs, it denies the request with `503 Service Unavailable` instead of sending the placeholder upstream. The denial happens, for example, when the Secret key holds an empty value, or when the credential provider is unavailable for a credential that the gateway has not cached. A request without the credential header still goes through.
+
+In a Session or a standalone Sandbox, a destination that no grant allows does not resolve. A client therefore reports a name-resolution error, not an HTTP error. For example, `curl` fails with `Could not resolve host` and exit code `6`, and BusyBox `wget` reports `bad address`. A plain HTTP request that still reaches the gateway, such as one sent to an IP address, is refused with `403 Forbidden`. An HTTPS request to an IP address fails during the TLS handshake. For how to find a denied request in the gateway's log, see [Diagnose a denied request]({{< link path="operations/runtime/networking-and-egress#diagnose-a-denied-request" >}}).
+
+A destination that redirects to another origin needs a grant for that origin as well. For example, a package registry often serves downloads from a separate host, so an install fails at that host until the policy grants it too.
 
 ## Clean up
 

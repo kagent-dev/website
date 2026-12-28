@@ -61,7 +61,7 @@ The `openAI` block takes the following optional settings. For every field, inclu
 | `n` | How many completions to request. |
 | `timeout` | How long to wait on a request to the provider. |
 
-The `openAI` block in `v1alpha3` does not include the `tokenExchange` field that 0.x accepted. When a ModelConfig sets `tokenExchange`, the API server rejects the ModelConfig and reports the field as unknown.
+{{% version include-if="1.0.x" %}}The `openAI` block in `v1alpha3` does not include the `tokenExchange` field that 0.x accepted. When a ModelConfig sets `tokenExchange`, the API server rejects the ModelConfig and reports the field as unknown.{{% /version %}}{{% version exclude-if="1.0.x" %}}The `openAI` block in `v1alpha3` does not include the `tokenExchange` field that 0.x accepted. To exchange an Actor token for an OpenAI-compatible provider token, set the root `spec.tokenExchange` field on the ModelConfig. For more information, see [Exchange the Actor token]({{< link path="setup/model-providers/about-model-providers#exchange-the-actor-token" >}}).{{% /version %}}
 
 ## Send a file to the model
 

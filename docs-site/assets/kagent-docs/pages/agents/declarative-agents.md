@@ -1,6 +1,6 @@
 A declarative agent is an agent that you describe rather than build. In an {{< gloss "AgentTemplate" >}}AgentTemplate{{< /gloss >}} resource, you write a system prompt, name a model, and bind the tools, skills, and plugins that the agent can use. The `kagent` {{< gloss "Harness" >}}Harness{{< /gloss >}} then runs kagent's built-in Go engine, which reads the AgentTemplate configuration and runs the agentic loop from it. To change what the agent does, you edit the AgentTemplate.
 
-## Declarative agents and BYO agents
+## About declarative agents
 
 kagent runs an agent in one of two ways depending on who owns the agentic loop. A declarative agent hands the loop to kagent. A [BYO agent]({{< link path="features/agents/bring-your-own-agent" >}}) keeps the loop inside a container image that you build and maintain, and kagent runs the image instead.
 
@@ -15,6 +15,14 @@ kagent runs an agent in one of two ways depending on who owns the agentic loop. 
 Both routes receive the same resolved agent configuration, run in the same sandbox, follow the same snapshot policy, and route through the same gateway. For how a BYO image reads that configuration, and what its agent card leaves out, see [Compare BYO and declarative agents]({{< link path="features/agents/bring-your-own-agent#compare-byo-and-declarative-agents" >}}).
 
 The `codex` and `claude` harnesses provide a third route, in which a coding agent owns the loop and takes its configuration from the AgentTemplate. To compare all options side by side, see [Choose a harness]({{< link path="features/agents/agent-harness#choose-a-harness" >}}).
+
+## Before you begin
+
+1. Create the `kagent-openai` Secret that holds your OpenAI API key, as described in [OpenAI]({{< link path="setup/model-providers/openai#create-the-modelconfig" >}}). The ModelConfig in [Apply a complete declarative agent](#apply-a-complete-declarative-agent) reads its key from that Secret.
+
+2. Install the kagent CLI, which the steps on this page use to check the Agent.
+
+   {{< reuse "kagent-docs/snippets/install-cli.md" >}}
 
 ## Configure the kagent harness
 
@@ -109,7 +117,18 @@ To confirm that the Agent is ready, run the following command. In the output, `R
 kagent agent get my-agent
 ```
 
-A `READY` value of `False` immediately after you apply the Agent is expected, because kagent builds a snapshot of the agent before it reports the Agent ready. If `READY` stays `False`, read the conditions on the Agent to find the stage that failed, asdescribed in [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}). To start a conversation with the agent, see [Create a Session]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-session" >}}).
+A `READY` value of `False` immediately after you apply the Agent is expected, because kagent builds a snapshot of the agent before it reports the Agent ready. If `READY` stays `False`, read the conditions on the Agent to find the stage that failed, as described in [Your first agent]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-harness-an-agenttemplate-and-an-agent" >}}). To start a conversation with the agent, see [Create a Session]({{< link path="tutorials/build-and-configure/your-first-agent#create-a-session" >}}).
+
+## Clean up
+
+Delete the resources that you created in [Apply a complete declarative agent](#apply-a-complete-declarative-agent).
+
+```bash
+kubectl delete agent my-agent -n kagent
+kubectl delete agenttemplate kagent-template -n kagent
+kubectl delete harness kagent-harness -n kagent
+kubectl delete modelconfig kagent-model-config -n kagent
+```
 
 ## Next steps
 

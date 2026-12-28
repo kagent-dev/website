@@ -137,6 +137,10 @@ Turn the token on for one destination in one of the following places:
 - A RemoteMCPServer, in its `actorJwt` field. For more information, see [Actor token authentication]({{< link path="features/skills-and-mcp/about-tools#actor-token-authentication" >}}).
 - An EgressPolicy destination, in its {{% version include-if="1.0.x" %}}`authentication.actorJwt`{{% /version %}}{{% version exclude-if="1.0.x" %}}`rules[].actorJwt`{{% /version %}} field. For more information, see [Inject the Actor's token]({{< link path="features/policies#inject-the-actors-token" >}}).
 
+{{% version exclude-if="1.0.x" %}}
+When the destination does not accept an Actor token directly, use `tokenExchange`. The egress gateway sends the Actor token to an OAuth 2.0 Token Exchange (RFC 8693) endpoint as the `subject_token`, and injects the returned access token into the outbound request.
+{{% /version %}}
+
 All three fields accept the same two settings, and only `audiences` is required.
 
 | Field | Description |
