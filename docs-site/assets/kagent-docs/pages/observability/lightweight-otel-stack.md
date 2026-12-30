@@ -311,7 +311,7 @@ helm upgrade substrate-atelet \
   --namespace ate-system \
   --reuse-values \
   --set otel.endpoint=http://otel-collector.telemetry.svc.cluster.local:4317 \
-  --set otel.traces.samplingRatio=1.0 \
+  --set-json otel.traces.samplingRatio=1.0 \
   --wait --timeout 10m
 helm upgrade substrate \
   {{< reuse "kagent-docs/snippets/helm-substrate.md" >}} \
@@ -319,7 +319,7 @@ helm upgrade substrate \
   --namespace ate-system \
   --reuse-values \
   --set otel.endpoint=http://otel-collector.telemetry.svc.cluster.local:4317 \
-  --set otel.traces.samplingRatio=1.0 \
+  --set-json otel.traces.samplingRatio=1.0 \
   --wait --timeout 10m
 ```
 
@@ -395,13 +395,13 @@ Check each signal in turn: traces in Jaeger, metrics in Prometheus, and logs in 
      --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
      --namespace ate-system --reuse-values \
      --set otel.endpoint="" \
-     --set otel.traces.samplingRatio=0.01
+     --set-json otel.traces.samplingRatio=0.01
    helm upgrade substrate \
      {{< reuse "kagent-docs/snippets/helm-substrate.md" >}} \
      --version {{< reuse "kagent-docs/versions/agent-substrate-chart.md" >}} \
      --namespace ate-system --reuse-values \
      --set otel.endpoint="" \
-     --set otel.traces.samplingRatio=0.01
+     --set-json otel.traces.samplingRatio=0.01
    ```
 
 2. Remove the role binding, the collector, the backends, and the `telemetry` namespace.
