@@ -635,9 +635,10 @@ To send kagent's own logs to Loki, complete the following steps.
      --set otel.traces.samplingRatio=0.01
    ```
 
-2. Remove the collector, the backends, and the `telemetry` namespace.
+2. Remove the collector, the backends, and the `telemetry` namespace. Delete the Prometheus resource first, while the Prometheus Operator still runs. The resource carries a finalizer that only the operator removes, so if the operator is uninstalled first, the `telemetry` namespace stays in `Terminating`.
    ```bash
    kubectl delete servicemonitor otel-collector -n telemetry
+   kubectl delete prometheus kube-prometheus-stack-prometheus -n telemetry
    helm uninstall otel-collector kube-prometheus-stack loki tempo -n telemetry
    kubectl delete namespace telemetry
    ```
