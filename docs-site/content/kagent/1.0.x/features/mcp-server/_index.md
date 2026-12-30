@@ -21,7 +21,7 @@ The MCP server runs on the controller's HTTP port, so a default installation alr
 - **Transport**: Clients connect over Streamable HTTP. Standalone Server-Sent Events (SSE) and stdio are unsupported.
 - **State**: The handler is stateless. Each request stands alone, and a client does not need to establish an MCP session first.
 - **Extensions**: The server advertises the `io.modelcontextprotocol/tasks` extension, so a client can invoke an agent without waiting for the reply. For more information, see [Invoke without waiting]({{< link path="features/mcp-server/agents#invoke-without-waiting" >}}).
-- **Authentication**: The server uses the controller's authentication mode. When authentication is on, the client sends an `Authorization: Bearer <token>` header. For the available modes, see [Controller authentication modes]({{< link path="operations/runtime/identity#controller-authentication-modes" >}}).
+- **Authentication**: The server uses the controller's authentication mode. When authentication is on, the client sends an `Authorization: Bearer <token>` header.{{% upstream %}} For the available modes, see [Controller authentication modes]({{< link path="operations/runtime/identity#controller-authentication-modes" >}}).{{% /upstream %}}
 
 {{< reuse "kagent-docs/snippets/examples/mcp-endpoint-warning.md" >}}
 
