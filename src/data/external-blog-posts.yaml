@@ -26,4 +26,5 @@ externalPosts:
     description: "kagent Agent Substrate is built to run thousands of AI agents on tens of pods. I stood it up on kind: snapshot restores, autoscaling, and every gotcha I hit."
     publishDate: "2026-08-27"
     url: "https://webofmike.com/kagent-agent-substrate/"
+    tags: ["Agent Substrate"]
     author: "Mike Moore"
