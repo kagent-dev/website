@@ -1,0 +1,577 @@
+export const metadata = {
+  title: "Give Your Java Agent Sandboxes with kagent's MCP Server",
+  publishDate: "2026-12-30T00:00:00Z",
+  description:
+    "Build a Java agent with Quarkus and LangChain4j that runs the code it writes in kagent sandboxes. It manages them through kagent's own MCP server: one sandbox per conversation, suspended when the chat goes quiet, resumed with its files intact. You will watch every step in the kagent dashboard and read the Java that does it.",
+  author: "Hugo Guerrero",
+  authorIds: ["hugoguerrero"],
+};
+
+# Give Your Java Agent Sandboxes with kagent's MCP Server
+
+![A Quarkus agent connected to kagent's MCP server, which manages one sandbox per conversation: one ready, two suspended](/images/blog/java-agent-kagent-mcp-sandboxes/00-hero.png)
+
+*A hands-on tutorial. You build a Java agent that runs the code it writes in kagent sandboxes, and you watch the sandboxes start, suspend, and resume in the kagent dashboard.*
+
+An agent that writes code needs a place to run it. That place should not be the agent's own process. Generated code can loop forever, fill the disk, or exit the interpreter. It should run somewhere isolated, with limits, that you can throw away.
+
+In [the last post](/blog/java-agent-kagent-byo-harness) the Java agent ran *inside* a sandbox, as a bring-your-own Harness. This post shows the other direction. The agent runs *outside*, on your laptop or in your own service, and it *asks kagent for sandboxes*. kagent 1.1 can do this for any client, because it has standalone sandboxes and a [built-in MCP server](https://kagent.dev/docs/kagent/latest/features/mcp-server/sandboxes/) that exposes them as tools.
+
+The agent is a small [Quarkus](https://quarkus.io) service with [LangChain4j](https://docs.langchain4j.dev). It never runs generated code itself. For each conversation it creates a sandbox through the MCP server, sends the code there, and gives the output back to the model.
+
+## What you will build
+
+You will:
+
+1. Turn on sandboxes in kagent and create a `SandboxTemplate` that holds Python, `numpy`, and `pandas`.
+2. Check kagent's MCP server, in the dashboard and with `curl`, before you write any Java.
+3. Run the agent and chat with it. Each chat session gets its own sandbox.
+4. Watch the sandboxes in the kagent dashboard as they run, suspend when idle, and resume with their files.
+5. See who owns a sandbox, and what happens when one disappears.
+6. Read the Java that does it, so you can do the same for your own agent.
+
+Everything here comes from a working example, [`quarkus-mcp-sandbox-agent` in kagent-examples](https://github.com/hguerrero/kagent-examples/tree/main/quarkus-mcp-sandbox-agent). It has the full code, the manifests, and the tests. This post is the guided tour.
+
+## Before you begin
+
+You need:
+
+- **A Kubernetes cluster with kagent 1.1.0 or later.** The [installation guide](https://kagent.dev/docs/kagent/latest/setup/installation/) lists the cluster requirements. The examples in this post ran on `kind`. After the install, run `kagent version` and check that it reports 1.1.0 or later. The resources are `v1alpha3`, so check field names against your version if you use a later release.
+- **On your machine:** Java 17 or later, Docker, `kubectl`, `helm`, `jq`, and the `kagent` CLI. You do not need Maven: the project carries the Maven wrapper.
+- **An [Anthropic API key](https://console.anthropic.com/).** To use another model provider, swap the `quarkus-langchain4j-anthropic` extension in `agent/pom.xml` and the `quarkus.langchain4j.*` properties.
+
+Get the code:
+
+```bash
+git clone https://github.com/hguerrero/kagent-examples ~/git/kagent-examples
+cd ~/git/kagent-examples/quarkus-mcp-sandbox-agent
+```
+
+Run every command in this post from that folder.
+
+## How the pieces fit
+
+![A diagram with two boxes. On your laptop, the Quarkus agent uses an MCP client over kubectl port-forward. In the cluster, the kagent controller serves MCP at port 8083 slash mcp, creates sandboxes from a SandboxTemplate, and places them in a gVisor worker pool. The dashboard reads the same sandboxes as actors. One path joins the two boxes: MCP tool calls.](/images/blog/java-agent-kagent-mcp-sandboxes/01-architecture.png)
+
+There is one path from the agent to every sandbox, and one credential. Lifecycle calls, running a process, and moving files all go through the same MCP endpoint, `/mcp` on the controller's HTTP port, 8083. The agent reaches it with `kubectl port-forward`. It holds no kubeconfig and no Kubernetes credentials.
+
+kagent keeps three things apart:
+
+- A **`SandboxTemplate`** is the environment: an image pinned by digest and the worker pool to run it on. It is a resource you apply once.
+- A **`Sandbox`** is one temporary workspace made from a template. It belongs to the identity that created it, it has a time limit, and it is not a Kubernetes resource. You create and manage it through the MCP tools, the `kagent` CLI, or the gRPC API.
+- The **dashboard** shows the result. Each sandbox is an *actor* on the **Substrate** page, which is where you will watch them.
+
+### The model gets four tools, not thirteen
+
+kagent's MCP server offers 13 sandbox tools, and the sandbox tools ask the caller to handle base64, process ids, and output offsets. The Quarkus MCP extension can hand all of them to the model. This example does not.
+
+![A diagram in three columns. The model sees four tools: runPython, runShell, writeFile, readFile. The SandboxManager in the middle turns them into calls. On the right are the twelve kagent MCP tools it uses, in three groups: lifecycle, processes, and files.](/images/blog/java-agent-kagent-mcp-sandboxes/02-tools.png)
+
+There are three reasons:
+
+- With the raw tools, the model would see sandbox ids and could address any sandbox that the identity owns. Here it sees only the session it is in.
+- Running one command takes four or five calls: write the code, start a process, poll it, read the output, decode it. A model does that unreliably. A `SandboxManager` class does it the same way every time.
+- The lifecycle is the agent's job: suspend when idle, replace when expired. Leave it to the model and it will forget.
+
+## Part 1: Set up kagent
+
+### Turn on sandboxes
+
+The Helm chart has no default guest image, and a `SandboxTemplate` does not become `Ready` until one is set. The guest is the small program that kagent starts in every sandbox to run processes and move files. `config/sandbox-values.yaml` sets the image that the [kagent docs](https://kagent.dev/docs/kagent/latest/features/sandboxes/templates/) publish. Check its digest against the release you installed. Then upgrade your release and keep its other values:
+
+```bash
+helm upgrade kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
+  --namespace kagent --version 1.1.0 --reuse-values \
+  -f config/sandbox-values.yaml --wait
+kubectl rollout status deployment/kagent-controller -n kagent
+```
+
+A later `kagent install` runs with its own values and does not keep this one. If the template stops being `Ready` after a reinstall, run this step again.
+
+### Build the tools image
+
+The tools image holds the programs that the agent's code can use. A sandbox has no network, so nothing can be installed at run time. `sandbox-image/Dockerfile` adds `numpy` and `pandas` to the Python image.
+
+kagent runs the image itself, so it must be in a registry that your cluster can pull from, and the template needs it pinned by digest. A local image will not work, and neither will a tag. On `kind`, the quickest way is a throwaway registry on your machine:
+
+```bash
+docker run -d --restart=always -p 127.0.0.1:5001:5000 --name kind-registry registry:2
+docker network connect kind kind-registry
+kubectl patch ds atelet -n ate-system --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--localhost-registry-replacement=kind-registry:5000"}]'
+kubectl rollout status ds/atelet -n ate-system
+```
+
+The patch tells the Substrate worker agent, `atelet`, to pull from that registry when an image name starts with `localhost`. It is a convenience for `kind`, and running `kagent install` again resets it. With another registry, such as quay.io or GHCR, skip these four commands, use your own image name below, and run `docker login` first if it needs it.
+
+Build and push the image, and print its digest:
+
+```bash
+docker build -t localhost:5001/python-data:0.1 sandbox-image
+docker push localhost:5001/python-data:0.1
+docker inspect --format='{{index .RepoDigests 0}}' localhost:5001/python-data:0.1
+```
+
+Put the printed `<registry>/python-data@sha256:...` reference in the `workload.image` field of `manifests/sandboxtemplate.yaml`. This step is required: the file points at an example image, and the digest of your own build is different.
+
+### Create the template
+
+This is the whole template:
+
+```yaml
+apiVersion: api.kagent.dev/v1alpha3
+kind: SandboxTemplate
+metadata:
+  name: python-data
+  namespace: kagent
+spec:
+  workload:
+    image: localhost:5001/python-data@sha256:e9454fba...
+  env:
+  - name: LANG
+    value: C.UTF-8
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+  # No egressPolicyRefs: the sandbox cannot reach any network, and that is the point.
+```
+
+Apply it and wait for it to become `Ready`:
+
+```bash
+kubectl apply -f manifests/sandboxtemplate.yaml
+kubectl wait sandboxtemplate/python-data -n kagent --for=condition=Ready --timeout=180s
+```
+
+The first time takes up to a minute. kagent starts the image once and takes a *golden snapshot*. Every sandbox the agent creates later is a restore from that snapshot, which is why creating one takes about 100 ms. If the template does not become `Ready`, read the `reason`: `PreparationFailed` usually means the guest image from the first step is missing, and `ActorTemplateRetrying` usually means the cluster cannot pull your image.
+
+## Part 2: Look at the MCP server
+
+You have not written any Java yet, and you can already see what the agent will use. Open the kagent dashboard. This forwards the `kagent-ui` service to `http://localhost:8082` and opens your browser. Leave the command running:
+
+```bash
+kagent dashboard
+```
+
+Open **MCP Servers** and type `sandbox` in the search box. kagent's own MCP server is listed as `kagent-api`, and the page shows the 13 tools that match, with their descriptions.
+
+![The kagent dashboard on the MCP servers page, filtered by the word sandbox. The kagent-api server is expanded and lists 13 tools: create_sandbox, delete_sandbox, get_sandbox, get_sandbox_process, kill_sandbox_process, list_sandbox_templates, list_sandboxes, read_sandbox_file, read_sandbox_outputs, resume_sandbox, start_sandbox_process, suspend_sandbox, and write_sandbox_file.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-01-dashboard-mcp-tools.png)
+
+Now call it yourself. The controller serves MCP at `/mcp` on port 8083. Forward that port in a new terminal and leave it running. The agent will use the same forward:
+
+```bash
+kubectl port-forward -n kagent svc/kagent-controller 8083:8083
+```
+
+With the default controller (`server.auth.mode: insecure`) there is no token. The caller's identity is the `X-User-Id` header, and kagent scopes every sandbox to that identity. The agent sends `quarkus-sandbox-agent`. Ask for the tool list and for the templates. These are plain `curl` calls, and the replies come back as server-sent events, so `sed` takes out the `data:` line and `jq` formats it:
+
+```bash
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: quarkus-sandbox-agent' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+  | sed -n 's/^data: //p' | jq -r '.result.tools[].name' | grep sandbox
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: quarkus-sandbox-agent' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq '.result.structuredContent'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_sandbox_templates","arguments":{}}}
+EOF
+```
+
+![A terminal. The first curl call lists the tools of the MCP server that contain the word sandbox, thirteen names from create_sandbox to write_sandbox_file. The second call, list_sandbox_templates, returns one template: python-data in the kagent namespace.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-02-mcp-raw.png)
+
+The screenshot shortens the commands and prints the template list on one line. Yours prints it indented. The server is stateless Streamable HTTP, so a plain `POST` works. The agent will use the same endpoint through an MCP client library.
+
+If your controller requires authentication, get a token as [the controller authentication modes](https://kagent.dev/docs/kagent/latest/operations/runtime/identity#controller-authentication-modes) describe, and start the agent with it:
+
+```bash
+export QUARKUS_LANGCHAIN4J_MCP_KAGENT_HEADER_AUTHORIZATION="Bearer <token>"
+```
+
+This example was run only against `insecure` mode.
+
+## Part 3: Run the agent and chat with it
+
+In a third terminal, export your key, build the agent, and start it:
+
+```bash
+export ANTHROPIC_API_KEY=...
+(cd agent && ./mvnw package)
+java -jar agent/target/quarkus-app/quarkus-run.jar
+```
+
+At start-up the agent reads kagent's tool list and warns if the sandbox tools are missing, which means that sandboxes are not enabled. Then it lists the sandboxes it already owns and takes them over. Start a chat in a fourth terminal. The session id, `alice`, picks the chat memory and the sandbox:
+
+```bash
+./scripts/chat.sh alice
+```
+
+Send these two prompts, one at a time. Wait for the first answer before you send the second. The wording of the answers will differ from the screenshot, and the numbers should match:
+
+```text
+What is the sum of the first 50 prime numbers? Run the code to check.
+```
+
+```text
+Make a pandas DataFrame with ann 81, bob 92, cy 77, dee 88 as scores, save it to /data/workspace/scores.csv, and tell me the mean.
+```
+
+![A terminal chat. The user asks for the sum of the first 50 prime numbers and the agent answers 5117, with the 50th prime being 229. The user then asks for a pandas DataFrame with four names and scores saved to scores.csv, and the agent answers with the table and the mean, 84.5. Each reply ends with the sandbox id and the state READY.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-03-chat.png)
+
+The agent wrote the code, ran it in the sandbox, and answered from the output. The line under each reply is the sandbox id and its state.
+
+### What happened in that turn
+
+![A sequence diagram of one chat turn with five participants: you, the Quarkus agent, the model API, kagent MCP, and the sandbox. The model asks for runPython. The agent calls get_sandbox, then create or resume if needed, write_sandbox_file, start_sandbox_process, get_sandbox_process, and read_sandbox_outputs. kagent runs python3 in the sandbox. The output goes back to the model as the tool result, and the model writes the answer.](/images/blog/java-agent-kagent-mcp-sandboxes/04-turn.png)
+
+The model asked for `runPython`. The agent made sure the session had a usable sandbox, wrote the code to `.runs/run-0001.py` in it, started `python3` on that file as a process, polled until the process exited, read its output, and returned the output as the tool result. The model never saw any of the MCP calls.
+
+Now open a second chat, `bob`, and ask it for the file that `alice` saved. The session id picks the sandbox, so `bob` gets a different one:
+
+```bash
+./scripts/chat.sh bob
+```
+
+Ask:
+
+```text
+Read /data/workspace/scores.csv and show me what is in it.
+```
+
+![A terminal chat with the session bob. The user asks to read /data/workspace/scores.csv. The agent says the file does not exist and that the workspace holds only a .runs folder with its own script. The reply ends with a different sandbox id from alice's.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-05-isolation.png)
+
+`bob` has a different sandbox id and an empty workspace. The agent chose the sandbox from the session id, and the model cannot see or change it, so one session cannot reach another's files.
+
+### See them in the dashboard
+
+Go to the dashboard and open **Substrate**. kagent runs sandboxes on Agent Substrate, so each sandbox is an *actor* here, and the page shows what the sandboxes are made of. Under **Worker pools** is `kagent-default`. Under **Actor templates** is `sandbox-f8676c5a…`, the template that kagent built from your `SandboxTemplate`. Under **Actors** are the sandboxes, and the **Running** ones hold a worker pod.
+
+![The kagent Substrate page in the dashboard. Actors running shows 2 of 6. The Actors table lists six actors. Two are Running on the template that starts with sandbox. Four older ones are Suspended.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-04-dashboard-running.png)
+
+**Actors running** says 2 of 6: one for `alice` and one for `bob`. The four older **Suspended** rows are sessions from other examples on this cluster. Yours will show only your own. **Workers busy** says 1 of 1, because both sandboxes run on the one worker in the pool.
+
+### Match a reply to a row
+
+![A diagram that joins a chat reply to a dashboard row. The sandbox id in the reply is the suffix of the actor name on the Substrate page. Three notes: match on the id, because the sandbox name is not on the dashboard; the API says READY and the dashboard says Running; every sandbox from one SandboxTemplate shares one actor template.](/images/blog/java-agent-kagent-mcp-sandboxes/05-dashboard-map.png)
+
+The actor is named `session-` followed by the sandbox id. The id in the chat reply is the key. The sandbox *name*, `qsa-alice`, does not appear in the dashboard.
+
+### Replay a turn by hand
+
+The model never sees the MCP calls, but you can make the same ones with `curl`. This replays the first turn, step by step. It uses a different identity, `replay-demo`, so it does not touch the sandboxes of `alice` and `bob`. It also leaves a sandbox on the **Substrate** page until the last command deletes it. The request body is a heredoc, so the shell fills in `$ID` and the other variables.
+
+Create a sandbox from the template and keep its id. The `request_id` makes the call safe to repeat, and `ttl_seconds` is the time limit:
+
+```bash
+ID=$(curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.id'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_sandbox","arguments":{"namespace":"kagent","template":"python-data","name":"qsa-replay","ttl_seconds":600,"request_id":"$(uuidgen)"}}}
+EOF
+)
+echo "$ID"
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.state'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_sandbox","arguments":{"sandbox_id":"$ID"}}}
+EOF
+```
+
+The agent makes this call on the first message of a session. Now write the code to a file and run it as a process. Writing the code to a file means that a traceback names a line. A relative path is inside `/data/workspace`. `start_sandbox_process` returns at once with a process id:
+
+```bash
+CODE='print(sum([p for p in range(2, 300) if all(p % d for d in range(2, int(p ** 0.5) + 1))][:50]))'
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq '.result.structuredContent'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"write_sandbox_file","arguments":{"sandbox_id":"$ID","path":".runs/run-0001.py","data_base64":"$(printf '%s' "$CODE" | base64 | tr -d '\n')"}}}
+EOF
+
+PROC=$(curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.process_id'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"start_sandbox_process","arguments":{"sandbox_id":"$ID","command":["python3",".runs/run-0001.py"]}}}
+EOF
+)
+echo "$PROC"
+```
+
+The agent then polls the process until it exits, and reads its output. The output comes back base64-encoded, and the last command decodes it:
+
+```bash
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq '.result.structuredContent'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_sandbox_process","arguments":{"sandbox_id":"$ID","process_id":"$PROC"}}}
+EOF
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.stdout_base64' | base64 -d
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_sandbox_outputs","arguments":{"sandbox_id":"$ID","process_id":"$PROC","stdout_offset":0,"stderr_offset":0}}}
+EOF
+```
+
+```text
+{
+  "exit_code": 0,
+  "process_id": "proc-...",
+  "state": "PROCESS_STATE_EXITED"
+}
+5117
+```
+
+If the state is `PROCESS_STATE_RUNNING`, run the `get_sandbox_process` call again. The sum of the first 50 primes is 5117, the same answer as in the chat.
+
+The lifecycle calls that the agent makes by itself look the same. Suspend, resume, read the file back, and delete the sandbox:
+
+```bash
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.state'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"suspend_sandbox","arguments":{"sandbox_id":"$ID"}}}
+EOF
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.state'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"resume_sandbox","arguments":{"sandbox_id":"$ID"}}}
+EOF
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.content[0].text'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_sandbox_file","arguments":{"sandbox_id":"$ID","path":".runs/run-0001.py"}}}
+EOF
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: replay-demo' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.state'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"delete_sandbox","arguments":{"sandbox_id":"$ID"}}}
+EOF
+```
+
+```text
+RUNTIME_STATE_SUSPENDED
+RUNTIME_STATE_READY
+1	print(sum([p for p in range(2, 300) if all(p % d for d in range(2, int(p ** 0.5) + 1))][:50]))
+RUNTIME_STATE_DELETED
+```
+
+## Part 4: Watch a sandbox suspend and resume
+
+Stop typing and wait 60 seconds. The agent suspends a sandbox when its session is idle. Reload the **Substrate** page.
+
+![The kagent Substrate page. Actors running shows 0 of 6. All six actors are Suspended, and the Worker pod column shows a dash for each. The Suspended count in the legend is 6.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-06-dashboard-suspended.png)
+
+Both sandboxes are **Suspended**, and the **Worker pod** column is empty. **Workers busy** is back to 0 of 1. A suspended sandbox holds no worker, so it costs nothing while nobody is talking. Its files are in a snapshot.
+
+Now go back to `alice` with the same session id. The file is still there, and the agent has to resume the sandbox to read it:
+
+```bash
+./scripts/chat.sh alice
+```
+
+```text
+Who has the highest score in scores.csv, and what is the median?
+```
+
+![A terminal chat with the session alice, after the suspend. The user asks who has the highest score in scores.csv and what the median is. The agent answers Bob with 92, and a median of 84.5. Below the chat, the agent log shows qsa-alice suspended after 72 seconds idle in 74 milliseconds, and resumed in 89 milliseconds.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-07-resume.png)
+
+The agent log shows the cost. The suspend took 74 ms and the resume took 89 ms. The dashboard agrees:
+
+![The kagent Substrate page after the follow-up question. Actors running shows 1 of 6. One actor is Running on a worker pod. The other five are Suspended, including the bob session.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-08-dashboard-resumed.png)
+
+`alice` is **Running** again, on a worker pod. `bob` is still **Suspended**, because nobody asked it anything.
+
+### What a snapshot keeps
+
+![A diagram of the life of one sandbox: create_sandbox in 75 to 100 ms, suspend_sandbox after 60 seconds idle in 60 to 110 ms, resume_sandbox on the next message in about 90 ms, and delete_sandbox after 30 minutes idle. Three notes: what a snapshot keeps, what the agent does by itself, and what happens when the agent restarts. A box below shows the path when a sandbox is gone.](/images/blog/java-agent-kagent-mcp-sandboxes/03-lifecycle.png)
+
+A kagent sandbox snapshot keeps **files**, not memory. Files under `/data`, which means your work in `/data/workspace`, survive a suspend. Python variables and running processes do not, and a process handle from before a suspend is no longer valid after the resume. That is why each Python run in this agent is a new process, and why the system prompt tells the model to keep what it needs in a file:
+
+```text
+- Each Python run is a new process. Variables from an earlier call are gone, but files
+  in /data/workspace stay. Keep what you need later in a file: write data to CSV or JSON,
+  and keep reusable code in a module you import.
+```
+
+The same file explains the restart behavior. When you stop the agent with `Ctrl+C`, it suspends its running sandboxes before it exits. When you start it again, it lists the sandboxes it owns by name and takes them over, so a session finds its sandbox again.
+
+### When a sandbox is gone
+
+kagent deletes a sandbox when its time limit ends, however busy it is. The agent sets 2 hours. Someone can also delete one from outside the app. The next call finds out from `get_sandbox`, which reports `DELETED` or "not found". The agent then creates a new, empty sandbox, and the tool result starts with a note, so the model can tell the user that the files are gone instead of guessing. The agent log shows the replacement:
+
+```text
+sandbox qsa-alice is DELETED; creating a new one
+sandbox qsa-alice created in 101 ms
+```
+
+## Part 5: Who owns a sandbox
+
+Every sandbox belongs to the identity that created it. In `insecure` mode that identity is the `X-User-Id` header. Ask for the same sandboxes as two different callers. Only the `X-User-Id` header changes:
+
+```bash
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: quarkus-sandbox-agent' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -c '.result.structuredContent.sandboxes[] | {name, state}'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_sandboxes","arguments":{}}}
+EOF
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: someone-else' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq '.result.structuredContent'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_sandboxes","arguments":{}}}
+EOF
+
+ALICE=$(curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: quarkus-sandbox-agent' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq -r '.result.structuredContent.sandboxes[] | select(.name == "qsa-alice") | .id'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_sandboxes","arguments":{}}}
+EOF
+)
+echo "$ALICE"
+
+curl -s http://localhost:8083/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-User-Id: someone-else' \
+  -d @- <<EOF | sed -n 's/^data: //p' | jq '.result'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_sandbox","arguments":{"sandbox_id":"$ALICE"}}}
+EOF
+```
+
+![A terminal with three MCP calls. list_sandboxes as quarkus-sandbox-agent returns qsa-alice and qsa-bob. list_sandboxes as someone-else returns an empty list. get_sandbox as someone-else, with the id of qsa-alice, returns an error: Sandbox or process not found.](/images/blog/java-agent-kagent-mcp-sandboxes/shot-09-identity.png)
+
+The other caller sees an empty list. Asking for `alice`'s sandbox by id gets the same answer as asking for a sandbox that does not exist. The `kagent sandbox` CLI works the same way: to see the agent's sandboxes there, pass `--user-id quarkus-sandbox-agent`.
+
+The dashboard is a different view. In this setup the **Substrate** page lists every actor in the cluster that you are allowed to see, whoever owns the sandbox behind it. Treat it as the operator's view, and treat the MCP tools and the CLI as the owner's view.
+
+## What a sandbox gives you
+
+The code runs as root, inside a [gVisor](https://gvisor.dev) sandbox, with these limits:
+
+- **No network.** The template has no `egressPolicyRefs`, so the code cannot reach any host. To let it reach one, add an [`EgressPolicy`](https://kagent.dev/docs/kagent/latest/operations/runtime/networking-and-egress/).
+- **No Kubernetes access.** The agent holds no kubeconfig, and the sandbox has no network to reach the cluster API with.
+- **A time limit.** kagent expires the sandbox even while it is busy.
+- **A deadline per command.** The agent kills a process that runs longer than 120 s, and tells the model.
+
+## Read the Java
+
+The whole integration with kagent is two classes and a few lines of configuration.
+
+**The MCP connection** is configuration. This is the part of `application.properties` that points the Quarkus MCP client at kagent:
+
+```properties
+quarkus.langchain4j.mcp.kagent.transport-type=streamable-http
+quarkus.langchain4j.mcp.kagent.url=${KAGENT_MCP_URL:http://localhost:8083/mcp}
+quarkus.langchain4j.mcp.kagent.tool-execution-timeout=120s
+# kagent's /mcp is stateless. It has no server-to-client stream to open.
+quarkus.langchain4j.mcp.kagent.subsidiary-channel=false
+quarkus.langchain4j.mcp.kagent.header.X-User-Id=${KAGENT_USER_ID:quarkus-sandbox-agent}
+```
+
+**The agent** declares that the model gets only its own tools. Without `NoToolProviderSupplier`, the MCP extension adds every kagent tool to the model's list:
+
+```java
+@RegisterAiService(tools = SandboxTools.class,
+        toolProviderSupplier = RegisterAiService.NoToolProviderSupplier.class)
+public interface CodingAgent {
+    String chat(@MemoryId String sessionId, @UserMessage String message);
+}
+```
+
+**`KagentSandboxes`** is a typed wrapper around `tools/call`. kagent reports a failed call as a normal response with `isError` set, so a failure is read from the result and not from an exception:
+
+```java
+private ToolExecutionResult callRaw(String tool, Map<String, Object> args) {
+    ToolExecutionResult result = mcp.executeTool(ToolExecutionRequest.builder()
+            .name(tool)
+            .arguments(json.writeValueAsString(args))
+            .build());
+    if (result.isError()) {
+        throw new KagentException(tool + " failed: " + result.resultText());
+    }
+    return result;
+}
+```
+
+**`SandboxManager`** runs one command as a process. It starts the process, polls it with a short back-off, kills it at the deadline, and reads the output in pages:
+
+```java
+String processId = kagent.startProcess(sb.id, command);
+while (true) {
+    process = kagent.process(sb.id, processId);
+    if (process.exited()) break;
+    if (Instant.now().isAfter(deadline)) {
+        timedOut = true;
+        kagent.kill(sb.id, processId);
+        process = awaitExit(sb, processId);
+        break;
+    }
+    sleep(delay);
+    delay = Math.min(delay * 2, 500);
+}
+```
+
+On `kind`, running a short command through these calls takes 20 to 100 ms. The time the program itself needs comes on top: importing `pandas` adds about 0.4 to 0.9 s.
+
+**Before every command**, `ensureUsable` makes sure the sandbox can run it. It calls `get_sandbox`, and then repeats the call that kagent's tool descriptions ask for until the sandbox is `READY`: `create_sandbox` for a new one, `resume_sandbox` for a suspended one. Repeating a lifecycle call is how you move kagent's state machine forward, and `create_sandbox` is safe to repeat because the agent sends the same `request_id` for the same sandbox:
+
+```java
+SandboxInfo info = kagent.get(sb.id);
+if (info.usable()) { return notice; }
+if (info.gone()) {                       // DELETED or expired
+    forget(sb);                          // new request_id, new sandbox
+    notice = REPLACED;
+    continue;
+}
+if (info.state().equals("SUSPENDED") || info.operation().equals("SUSPEND")
+        || info.operation().equals("RESUME")) {
+    kagent.resume(sb.id);
+}
+```
+
+The tests cover this logic. `KagentSandboxesTest` fakes the MCP client and `SandboxManagerTest` fakes kagent, so you can run `(cd agent && ./mvnw test)` without a cluster.
+
+## Clean up
+
+Stop the agent with `Ctrl+C`. It suspends its running sandboxes before it exits. Then delete every sandbox the agent owns, and the template:
+
+```bash
+for id in $(kagent sandbox list --user-id quarkus-sandbox-agent -o json | jq -r '.sandboxes[].id'); do
+  kagent sandbox delete "$id" --user-id quarkus-sandbox-agent
+done
+kubectl delete -f manifests/sandboxtemplate.yaml
+```
+
+Reload the **Substrate** page. The actors that the agent owned are gone. Stop the two `kubectl port-forward` commands and the `kagent dashboard` command. If you started the `kind` registry, remove it with `docker rm -f kind-registry`. The `guestImage` value stays in your Helm release. To remove it, run the `helm upgrade` again with `config.sandboxes.guestImage=""`.
+
+## Where to go from here
+
+You now have a Java agent that rents sandboxes from kagent through MCP, and you have watched each one in the dashboard. Some places to take it next:
+
+- **Change what is in the sandbox.** The template is the only place that decides it. Add the libraries your agent needs to the Dockerfile, push a new digest, and create another `SandboxTemplate`.
+- **Let one host out.** Add an `EgressPolicy` to the template for the one API your agent should reach. See [Egress control](https://kagent.dev/docs/kagent/latest/operations/runtime/networking-and-egress/).
+- **Use a different client.** The same MCP server works for Claude Code, Codex, and Cursor. [Use sandboxes from an MCP client](https://kagent.dev/docs/kagent/latest/features/mcp-server/sandboxes/) shows how. For the other tools in the server, see the [MCP server overview](https://kagent.dev/docs/kagent/latest/features/mcp-server/).
+- **Read about templates and the API.** [Sandbox templates](https://kagent.dev/docs/kagent/latest/features/sandboxes/templates/) lists every field. The [gRPC API](https://kagent.dev/docs/kagent/latest/features/sandboxes/grpc/) is the other way to manage sandboxes from code.
+- **Run the agent in a sandbox too.** [Bring Your Own Java Agent to kagent](/blog/java-agent-kagent-byo-harness) runs a Java agent inside a sandbox as a Harness. [Troubleshoot Agent Substrate on kagent](/blog/troubleshoot-agent-substrate-kagent) covers the platform side when something does not start.
+- **Tell us what breaks.** If your agent hits a wall that this post does not cover, open an issue on the [example repo](https://github.com/hguerrero/kagent-examples) or find us on [Discord](https://discord.gg/Fu3k65f2k3).
+
+The full example, with the manifests, the Dockerfile, and the tests, is in [kagent-examples](https://github.com/hguerrero/kagent-examples/tree/main/quarkus-mcp-sandbox-agent).

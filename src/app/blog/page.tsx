@@ -9,6 +9,15 @@ import { BlogIndex, type BlogCardPost, type Category, type Tag } from "@/compone
 
 const posts: { slug: string; publishDate: string; title: string; description: string; authorId: string; category: Category; tags?: Tag[]; image?: string }[] = [
     {
+        slug: 'java-agent-kagent-mcp-sandboxes',
+        image: '/images/blog/thumbnails/java-agent-kagent-mcp-sandboxes.webp',
+        publishDate: '2026-12-30',
+        title: 'Give Your Java Agent Sandboxes with kagent\'s MCP Server',
+        description: 'Build a Java agent with Quarkus and LangChain4j that runs the code it writes in kagent sandboxes. It manages them through kagent\'s own MCP server: one sandbox per conversation, suspended when the chat goes quiet, resumed with its files intact. You will watch every step in the kagent dashboard and read the Java that does it.',
+        authorId: 'hugoguerrero',
+        category: 'Tutorial',
+    },
+    {
         slug: 'deep-dive-egress-policies-agent-substrate',
         image: '/images/blog/thumbnails/deep-dive-egress-policies-agent-substrate.webp',
         publishDate: '2026-12-28',
